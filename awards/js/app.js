@@ -1,32 +1,314 @@
 "use strict";
-async function edicao() {
-  const [d, votos, venc, gente] = await Promise.all([
-    fetch("2026.json").then((r) => r.json()),
-    sb.from("aw_votos").select("pessoa,categoria,indicado").eq("ano", 2026).limit(5000),
-    sb.from("aw_vencedores").select("categoria,indicado").eq("ano", 2026),
-    sb.from("dx_pessoas").select("id,slug,nick,avatar"),
+// Awards: indicados, votação, resultados e BinGEx, separados por edição.
+let edicoes = []; // mais nova primeiro
+let pessoas = [];
+let fichas = {};
+const anos = {}; // ano -> { cats, inds, venc, votos, bingo, ocultas }
+const BUCKET = "aw-imagens";
+
+// ---------- dados ----------
+const agora = () => Date.now();
+const ms = (d) => (d ? new Date(d).getTime() : null);
+// mesma conta da função aw_fase do banco (é ele quem decide de verdade)
+function fase(e) {
+  if (e.fechada) return "fechada";
+  if (!e.indicados_ate || agora() < ms(e.indicados_ate)) return "indicados";
+  return e.votacao_aberta && (!e.votacao_ate || agora() < ms(e.votacao_ate)) ? "votacao" : "encerrada";
+}
+const edicao = (ano) => edicoes.find((e) => e.ano === ano);
+const pessoa = (id) => pessoas.find((p) => p.id === id);
+const saiu = (e) => ["encerrada", "fechada"].includes(fase(e));
+
+async function todas(montar) {
+  // o Supabase devolve no máximo 1000 linhas por vez
+  const linhas = [];
+  for (let i = 0; ; i += 1000) {
+    const { data, error } = await montar().range(i, i + 999);
+    if (error) throw error;
+    linhas.push(...data);
+    if (data.length < 1000) return linhas;
+  }
+}
+async function carregarAno(ano) {
+  const de = (t, c, o) => () => sb.from(t).select(c).eq("ano", ano).order(o);
+  const [cats, inds, venc, votos, bingo, oc] = await Promise.all([
+    todas(de("aw_categorias", "id,nome,descricao,ordem", "ordem")),
+    todas(() => de("aw_indicados", "categoria,indicado", "categoria")().order("indicado")),
+    todas(de("aw_vencedores", "categoria,indicado", "categoria")),
+    todas(() => de("aw_votos", "pessoa,categoria,indicado", "pessoa")().order("categoria")),
+    todas(de("aw_bingo", "*", "id")),
+    sb.rpc("aw_bingo_ocultas", { p_ano: ano }),
   ]);
-  const pessoas = gente.data || [];
-  const [goty, ...resto] = d.vencedores;
-  const certo = Object.fromEntries((venc.data || []).map((v) => [v.categoria, v.indicado]));
-  const pts = {};
-  for (const v of votos.data || []) pts[v.pessoa] = (pts[v.pessoa] || 0) + (certo[v.categoria] === v.indicado);
-  const rank = pessoas.filter((p) => p.id in pts).sort((a, b) => pts[b.id] - pts[a.id]);
+  const visiveis = new Set(pessoas.map((p) => p.id));
+  if (eu) visiveis.add(eu.id);
+  anos[ano] = { cats, inds, venc: Object.fromEntries(venc.map((v) => [v.categoria, v.indicado])), votos: votos.filter((v) => visiveis.has(v.pessoa)), bingo, ocultas: oc.data || [] };
+}
+async function carregarBase() {
+  const [e, p, f] = await Promise.all([
+    todas(() => sb.from("aw_edicoes").select("*").order("ano", { ascending: false })),
+    todas(() => sb.from("dx_pessoas").select("id,slug,nick,avatar").order("nick")),
+    todas(() => sb.from("aw_fichas").select("*").order("titulo")),
+  ]);
+  edicoes = e;
+  pessoas = p;
+  fichas = Object.fromEntries(f.map((x) => [x.id, x]));
+}
+async function recarregar(ano = anoDaTela()) {
+  await carregarBase();
+  if (edicao(ano)) await carregarAno(ano);
+  render();
+}
+const ficha = (id) => fichas[id] || { id, titulo: id, sub: "", imagem: "" };
+const urlImg = (f) => (!f.imagem ? "" : f.imagem.startsWith("up/") ? `${SUPA_URL}/storage/v1/object/public/${BUCKET}/${f.imagem}` : RAIZ + "img/awards/" + f.imagem);
+function capa(f, extra = {}) {
+  const u = urlImg(f);
+  if (!u) return el("span", { class: "semcapa", "aria-hidden": "true" }, f.titulo.slice(0, 2));
+  return el("img", { src: u, alt: "", loading: "lazy", ...extra });
+}
+const indicados = (d, cat) => d.inds.filter((i) => i.categoria === cat).map((i) => ficha(i.indicado)).sort((a, b) => a.titulo.localeCompare(b.titulo, "pt"));
+const votosDe = (d, cat, ind) => d.votos.filter((v) => v.categoria === cat && (!ind || v.indicado === ind));
+const meuVoto = (d, cat) => eu && d.votos.find((v) => v.categoria === cat && v.pessoa === eu.id)?.indicado;
+function acertos(d) {
+  const r = {};
+  for (const v of d.votos) r[v.pessoa] = (r[v.pessoa] || 0) + (d.venc[v.categoria] === v.indicado);
+  return Object.entries(r).map(([id, n]) => ({ p: pessoa(id), n })).filter((x) => x.p).sort((a, b) => b.n - a.n || a.p.nick.localeCompare(b.p.nick));
+}
+
+// ---------- pecinhas ----------
+const dataCurta = (d) => new Date(d).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(",", " às");
+function falta(d) {
+  const s = Math.max(0, ms(d) - agora()) / 1000;
+  const dias = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
+  return dias > 1 ? `${dias} dias` : dias === 1 ? `1 dia e ${h} h` : h ? `${h} h e ${m} min` : `${Math.max(1, m)} min`;
+}
+const bt = (texto, fn, classe = "") => {
+  const b = el("button", { type: "button", class: ("bt " + classe).trim() }, texto);
+  b.addEventListener("click", () => tentar(b, () => fn(b)));
+  return b;
+};
+function perguntar(titulo, texto, ok) {
+  const j = $("#janela");
+  return new Promise((r) => {
+    const fim = (v) => { j.onclose = null; j.close(); r(v); };
+    j.onclose = () => r(false);
+    j.replaceChildren(el("h2", {}, titulo), el("p", {}, texto), el("div", { class: "linha" },
+      el("button", { class: "bt", onclick: () => fim(true) }, ok), el("button", { class: "bt vazio", onclick: () => fim(false) }, "Cancelar")));
+    j.showModal();
+  });
+}
+function rostos(ids, max = 9) {
+  const g = ids.map(pessoa).filter(Boolean);
+  return el("span", { class: "rostos" }, g.slice(0, max).map((p) => { const f = foto(p, 64); f.alt = p.nick; f.title = p.nick; return f; }), g.length > max && el("small", {}, "+" + (g.length - max)));
+}
+function trocaAno(ano, base, lista) {
+  if (lista.length < 2) return null;
+  return el("nav", { class: "anos", "aria-label": "Edições" }, lista.map((e) => el("a", { href: `#/${base}/${e.ano}`, "aria-current": e.ano === ano && "page" }, String(e.ano))));
+}
+
+// ---------- votação ----------
+function inicio(e, d) {
+  const f = fase(e);
+  if (f === "fechada") return resultados(e, d);
+  const total = d.cats.length;
+  const feitos = eu ? d.cats.filter((c) => meuVoto(d, c.id)).length : 0;
+  const prox = d.cats.find((c) => !meuVoto(d, c.id)) || d.cats[0];
+  const frase = {
+    indicados: e.indicados_ate ? `Os indicados fecham em ${falta(e.indicados_ate)}. Depois a votação abre.` : "Os indicados ainda estão sendo escolhidos.",
+    votacao: e.votacao_ate ? `A votação fecha em ${falta(e.votacao_ate)}.` : "Votação aberta.",
+    encerrada: "Votação encerrada. Os vencedores aparecem conforme são anunciados.",
+  }[f];
+  app.replaceChildren(el("div", { class: "edicao" },
+    el("header", { class: "abre" }, el("h1", {}, f === "indicados" ? "Indicados " + e.ano : e.nome), el("p", {}, frase),
+      f === "votacao" && (eu
+        ? el("div", { class: "andamento" }, medidor(feitos, total), el("a", { class: "bt", href: "#/votar/" + prox.id }, feitos === 0 ? "Começar a votar" : feitos < total ? "Continuar votando" : "Rever meus votos"))
+        : el("button", { class: "bt", onclick: entrar }, "Entrar com Discord para votar"))),
+    el("ul", { class: "cats" }, d.cats.map((c) => {
+      const mostra = d.venc[c.id] || meuVoto(d, c.id);
+      const inds = indicados(d, c.id);
+      const arte = mostra ? capa(ficha(mostra)) : el("span", { class: "leque" }, inds.slice(0, 4).map((i) => capa(i)));
+      return el("li", {}, el("a", { class: mostra ? "cat votada" : "cat", href: "#/votar/" + c.id }, arte, el("b", {}, c.nome),
+        el("span", {}, d.venc[c.id] ? "Venceu " + ficha(mostra).titulo : mostra ? "Seu voto: " + ficha(mostra).titulo : inds.length + " indicados")));
+    }))));
+}
+function medidor(n, t) {
+  const m = el("div", { class: "medidor", role: "img", "aria-label": `${n} de ${t} categorias votadas` }, el("i"), el("b", {}, `${n} de ${t}`));
+  m.style.setProperty("--w", (t ? (n / t) * 100 : 0) + "%");
+  return m;
+}
+function categoria(e, d, id) {
+  const i = d.cats.findIndex((c) => c.id === id);
+  if (i < 0) return naoAchei();
+  const c = d.cats[i], f = fase(e), venc = d.venc[id], meu = meuVoto(d, id);
+  const base = e === edicoes[0] ? "#/votar/" : `#/ver/${e.ano}/`;
+  const viz = (k) => d.cats[(i + k + d.cats.length) % d.cats.length];
+  const seta = (k, nome, desenhoSeta) => el("a", { class: "passo", href: base + viz(k).id, "aria-label": `${nome}: ${viz(k).nome}` }, desenho(desenhoSeta));
+  let lista = indicados(d, id);
+  if (saiu(e)) lista = lista.sort((a, b) => (b.id === venc) - (a.id === venc) || votosDe(d, id, b.id).length - votosDe(d, id, a.id).length);
+  const card = (n) => {
+    const quem = votosDe(d, id, n.id).map((v) => v.pessoa);
+    const dentro = [capa(n, { loading: "eager" }), el("span", { class: "pe" }, el("b", {}, n.titulo), n.sub && el("span", {}, n.sub), n.id === venc && el("em", {}, "Vencedor"), n.id === meu && el("em", { class: "meu" }, "Seu voto"), quem.length > 0 && rostos(quem))];
+    const classe = "indicado" + (n.id === venc ? " venceu" : "") + (n.id === meu ? " escolhido" : "");
+    if (f !== "votacao") return el("li", {}, el("div", { class: classe }, dentro));
+    return el("li", {}, el("button", { class: classe, "aria-pressed": String(n.id === meu), onclick: () => (eu ? votar(e, d, id, n.id === meu ? null : n.id) : entrar()) }, dentro));
+  };
+  app.replaceChildren(el("div", { class: "edicao" },
+    el("header", { class: "abre cat-topo" }, el("a", { class: "volta", href: e === edicoes[0] ? "#/" : "#/resultados/" + e.ano }, "Todas as categorias"),
+      el("div", { class: "cat-nome" }, seta(-1, "Anterior", "M15 4l-8 8 8 8"), el("h1", {}, c.nome), seta(1, "Próxima", "M9 4l8 8-8 8")), c.descricao && el("p", {}, c.descricao)),
+    el("ul", { class: "indicados" }, lista.map(card))));
+}
+async function votar(e, d, cat, ind) {
+  const antes = d.votos;
+  d.votos = d.votos.filter((v) => !(v.categoria === cat && v.pessoa === eu.id));
+  if (ind) d.votos.push({ pessoa: eu.id, categoria: cat, indicado: ind });
+  render();
+  try { await chamar("aw_votar", { p_ano: e.ano, p_categoria: cat, p_indicado: ind }); } catch (x) {
+    d.votos = antes;
+    render();
+    return toast(x.message);
+  }
+  if (ind && d.cats.every((c) => meuVoto(d, c.id))) toast("Você votou em todas as categorias");
+}
+
+// ---------- resultados ----------
+function resultados(e, d) {
+  const com = d.cats.filter((c) => d.venc[c.id]);
+  if (!com.length) return app.replaceChildren(el("div", { class: "edicao" }, el("header", { class: "abre" }, el("h1", {}, e.nome), el("p", {}, "Nenhum vencedor anunciado ainda."))));
+  const [prim, ...resto] = com, goty = ficha(d.venc[prim.id]);
+  const rank = acertos(d), max = Math.max(1, d.cats.length);
   app.replaceChildren(el("article", { class: "edicao" },
-    el("div", { class: "goty" }, el("div", {}, el("p", {}, `${goty.categoria} ${d.ano}`), el("h1", {}, goty.vencedor)), goty.img && el("img", { src: RAIZ + goty.img, alt: "" })),
-    rank.length > 0 && el("section", { class: "bloco" }, el("h2", {}, "Quem mais acertou"), el("ol", { class: "placar" }, rank.map((p) => {
-      const barra = el("i", {}, String(pts[p.id]));
-      barra.style.setProperty("--w", (pts[p.id] / d.vencedores.length) * 100 + "%");
+    trocaAno(e.ano, "resultados", edicoes.filter(saiu)),
+    el("div", { class: "goty" }, el("div", {}, el("p", {}, `${prim.nome} ${e.ano}`), el("h1", {}, goty.titulo)), goty.imagem && capa(goty, { loading: "eager" })),
+    rank.length > 0 && el("section", { class: "bloco" }, el("h2", {}, "Quem mais acertou"), el("ol", { class: "placar" }, rank.map(({ p, n }) => {
+      const barra = el("i", {}, String(n));
+      barra.style.setProperty("--w", (n / max) * 100 + "%");
       return el("li", {}, foto(p, 80), el("a", { href: RAIZ + "#/p/" + p.slug }, p.nick), barra);
     }))),
-    el("section", { class: "bloco" }, el("h2", {}, "Vencedores"), el("ul", { class: "lista" }, resto.map((v) =>
-      el("li", {}, v.img ? el("img", { src: RAIZ + v.img, alt: "", loading: "lazy" }) : el("span"), el("span", {}, v.categoria), el("b", {}, v.vencedor)))))));
+    resto.length > 0 && el("section", { class: "bloco" }, el("h2", {}, "Vencedores"), el("ul", { class: "lista" }, resto.map((c) => {
+      const v = ficha(d.venc[c.id]);
+      return el("li", {}, el("a", { href: `#/ver/${e.ano}/${c.id}` }, capa(v), el("span", {}, c.nome), el("b", {}, v.titulo)));
+    }))),
+    el("div", { class: "linha fim" }, eu && d.votos.some((v) => v.pessoa === eu.id) && bt("Baixar meus votos", () => baixarVotos(e, d, eu), "vazio"), bt("Baixar resultado", () => baixarResultado(e, d), "vazio"))));
+}
+
+// ---------- BinGEx ----------
+const LINHAS = [0, 1, 2, 3, 4].flatMap((i) => [[0, 1, 2, 3, 4].map((j) => i * 5 + j), [0, 1, 2, 3, 4].map((j) => j * 5 + i)]).concat([[0, 6, 12, 18, 24], [4, 8, 12, 16, 20]]);
+function linhasFeitas(d) {
+  const m = new Set(d.bingo.filter((b) => b.marcada).map((b) => b.posicao));
+  return LINHAS.filter((l) => l.every((x) => m.has(x)));
+}
+function bingex(e, d) {
+  const f = fase(e), adm = eu?.admin && f !== "fechada";
+  const feitas = linhasFeitas(d), acesas = new Set(feitas.flat());
+  const casas = Array.from({ length: 25 }, (_, i) => {
+    const b = d.bingo.find((x) => x.posicao === i);
+    const oculta = !b && d.ocultas.some((o) => o.posicao === i);
+    const cl = "casa" + (b?.marcada ? " marcada" : "") + (acesas.has(i) ? " linha-feita" : "") + (b || oculta ? "" : " livre");
+    const dentro = b ? [el("b", {}, b.texto), b.contador > 0 && el("small", {}, b.contador + "×"), b.oculta && el("small", {}, "Oculta"), pessoa(b.autor) && rostos([b.autor])] : [oculta ? "?" : ""];
+    return el("li", {}, adm && b ? el("button", { class: cl, "aria-pressed": String(b.marcada), onclick: () => mexerBingo(e, d, b) }, dentro) : el("div", { class: cl }, dentro));
+  });
+  const grupo = (titulo, st) => {
+    const l = d.bingo.filter((b) => b.status === st);
+    return l.length > 0 && el("section", { class: "bloco" }, el("h2", {}, titulo), el("ul", { class: "sugestoes" }, l.map((b) =>
+      el("li", {}, pessoa(b.autor) ? foto(pessoa(b.autor), 64) : el("span"), el("span", {}, b.texto, b.oculta && " (oculta)"), adm && el("button", { class: "bt vazio", onclick: () => mexerBingo(e, d, b) }, "Avaliar")))));
+  };
+  const txt = el("input", { maxlength: 60, required: true, "aria-label": "Sua sugestão", placeholder: "O que vai rolar no evento?" });
+  const ok = el("button", { class: "bt" }, "Sugerir");
+  const total = d.bingo.filter((b) => b.status === "aprovada").length + (eu?.admin ? 0 : d.ocultas.length);
+  app.replaceChildren(el("div", { class: "edicao" },
+    trocaAno(e.ano, "bingex", edicoes),
+    el("header", { class: "abre" }, el("h1", {}, "BinGEx " + e.ano),
+      el("p", {}, feitas.length ? `${feitas.length} ${feitas.length === 1 ? "linha fechada" : "linhas fechadas"}, ${d.bingo.filter((b) => b.marcada).length} de 25 casas marcadas.` : total ? `${d.bingo.filter((b) => b.marcada).length} de 25 casas marcadas.` : "A cartela ainda está vazia. Mande a primeira sugestão.")),
+    ["indicados", "votacao"].includes(f) && (eu
+      ? el("form", { class: "sugerir", onsubmit: (ev) => { ev.preventDefault(); tentar(ok, async () => { await chamar("aw_bingo_sugerir", { p_ano: e.ano, p_texto: txt.value }); toast("Sugestão enviada"); await recarregar(); }); } }, txt, ok)
+      : el("button", { class: "bt", onclick: entrar }, "Entrar com Discord para sugerir")),
+    el("ol", { class: "cartela" }, casas), grupo("Esperando o admin", "pendente"), grupo("Ficaram de fora", "recusada"),
+    total > 0 && el("div", { class: "linha fim" }, bt("Baixar a cartela", () => baixarBingo(e, d), "vazio"))));
+}
+function mexerBingo(e, d, b) {
+  const j = $("#janela");
+  const livres = Array.from({ length: 25 }, (_, i) => i).filter((i) => i === b.posicao || !d.bingo.some((x) => x.posicao === i));
+  const st = el("select", {}, [["pendente", "Esperando"], ["aprovada", "Na cartela"], ["recusada", "Fora"]].map(([v, t]) => el("option", { value: v, selected: v === (b.status === "pendente" && livres.length ? "aprovada" : b.status) }, t)));
+  const casa = el("select", {}, livres.map((i) => el("option", { value: i, selected: i === b.posicao }, `Linha ${Math.floor(i / 5) + 1}, coluna ${(i % 5) + 1}`)));
+  const marcada = el("input", { type: "checkbox", checked: b.marcada }), oculta = el("input", { type: "checkbox", checked: b.oculta });
+  const cont = el("input", { type: "number", min: 0, max: 999, value: b.contador });
+  const lc = el("label", {}, "Casa", casa);
+  const ver = () => (lc.hidden = st.value !== "aprovada");
+  st.addEventListener("change", ver);
+  ver();
+  const ok = el("button", { class: "bt" }, "Salvar");
+  j.replaceChildren(el("form", { onsubmit: (ev) => { ev.preventDefault(); tentar(ok, async () => {
+    await chamar("aw_bingo_mudar", { p_id: b.id, p_status: st.value, p_posicao: st.value === "aprovada" ? +casa.value : null, p_marcada: marcada.checked, p_oculta: oculta.checked, p_contador: +cont.value || 0 });
+    j.close();
+    await recarregar();
+  }); } }, el("h2", {}, b.texto), el("label", {}, "Situação", st), lc, el("label", { class: "caixa" }, marcada, "Aconteceu"), el("label", { class: "caixa" }, oculta, "Esconder o texto de todo mundo"), el("label", {}, "Quantas vezes rolou", cont),
+    el("div", { class: "linha" }, ok, el("button", { type: "button", class: "bt vazio", onclick: () => j.close() }, "Cancelar"))));
+  j.showModal();
+}
+
+// ---------- rotas ----------
+const rota = () => location.hash.replace(/^#\/?/, "").split("?")[0].split("/");
+function anoDaTela() {
+  const [r, x] = rota();
+  const dado = ["resultados", "bingex", "ver"].includes(r) ? +x : 0;
+  if (edicao(dado)) return dado;
+  if (r === "resultados") return edicoes.find(saiu)?.ano ?? edicoes[0]?.ano;
+  return edicoes[0]?.ano;
+}
+const naoAchei = () => app.replaceChildren(el("div", { class: "edicao" }, el("header", { class: "abre" }, el("h1", {}, "Não tem nada aqui"), el("a", { class: "bt", href: "#/" }, "Voltar para o Awards"))));
+function abas() {
+  const [r] = rota(), e = edicoes[0], f = fase(e);
+  const l = [["", f === "fechada" ? "Resultados" : f === "indicados" ? "Indicados" : "Votação", ["", "votar"]], ["bingex", "BinGEx", ["bingex"]]];
+  if (f !== "fechada" && edicoes.some(saiu)) l.push(["resultados", "Resultados", ["resultados", "ver"]]);
+  else l[0][2].push("resultados", "ver");
+  if (eu?.admin) l.push(["admin", "Admin", ["admin"]]);
+  $("#abas").replaceChildren(...l.map(([h, t, rs]) => el("a", { href: "#/" + h, "aria-current": rs.includes(r) && "page" }, t)));
+}
+let virada;
+async function render() {
+  if (!edicoes.length) return app.replaceChildren(el("div", { class: "edicao" }, el("header", { class: "abre" }, el("h1", {}, "Awards"), el("p", {}, "Nenhuma edição por enquanto."))));
+  const ano = anoDaTela();
+  if (!anos[ano]) await carregarAno(ano);
+  const e = edicao(ano), d = anos[ano], [r, x, y] = rota();
+  abas();
+  document.title = `DiEx Awards ${ano}`;
+  if (r === "votar") categoria(e, d, x);
+  else if (r === "ver") categoria(e, d, y);
+  else if (r === "resultados") saiu(e) ? resultados(e, d) : naoAchei();
+  else if (r === "bingex") bingex(e, d);
+  else if (r === "admin") await admin(x, y);
+  else inicio(e, d);
+  // quando um prazo vence com a página aberta, a tela muda sozinha
+  clearTimeout(virada);
+  const prox = [ms(edicoes[0].indicados_ate), ms(edicoes[0].votacao_ate)].filter((t) => t && t > agora()).sort((a, b) => a - b)[0];
+  if (prox && prox - agora() < 2e9) virada = setTimeout(() => recarregar().catch(() => {}), prox - agora() + 1500);
+}
+addEventListener("hashchange", () => render().then(() => { scrollTo(0, 0); app.focus({ preventScroll: true }); }));
+
+// mudou algo no banco: atualiza sem atrapalhar quem está digitando
+let espera;
+function aoVivo() {
+  const canal = sb.channel("awards");
+  for (const t of ["aw_edicoes", "aw_votos", "aw_vencedores", "aw_bingo"]) canal.on("postgres_changes", { event: "*", schema: "public", table: t }, () => {
+    clearTimeout(espera);
+    espera = setTimeout(async () => {
+      if (rota()[0] === "admin" || $("#janela").open || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) return;
+      const y = scrollY;
+      await recarregar().catch(() => {});
+      scrollTo(0, y);
+    }, 900);
+  });
+  canal.subscribe();
 }
 
 (async () => {
   conta(null);
   const { data } = await sb.auth.getSession();
-  await Promise.all([edicao(), identificar(data.session)]);
+  await Promise.all([carregarBase(), identificar(data.session)]);
+  await render();
+  aoVivo();
 })()
-  .catch(() => app.replaceChildren(el("p", { class: "vazio-msg" }, "Não deu para carregar o Awards. Atualize a página.")))
+  .catch((e) => {
+    console.error(e);
+    app.replaceChildren(el("div", { class: "edicao" }, el("header", { class: "abre" }, el("h1", {}, "Awards"), el("p", {}, "Não deu para carregar. Atualize a página."))));
+  })
   .finally(() => window.fimCarregamento());
