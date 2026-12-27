@@ -1,0 +1,90 @@
+/* Visual do DiEx aplicado ao Amigo Oculto e ao ProvEx (carrega depois do style.css de cada um) */
+@font-face { font-family: "Bricolage"; font-weight: 600; font-display: swap; src: url("../fonts/bricolage-grotesque-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Bricolage"; font-weight: 800; font-display: swap; src: url("../fonts/bricolage-grotesque-latin-800-normal.woff2") format("woff2"); }
+:root {
+  --bg: #06141b;
+  --bg-2: #0e2b35;
+  --surface: #0b222b;
+  --surface-2: #143844;
+  --line: #2a4a54;
+  --fg: #f6ebe0;
+  --muted: #a7bcc1;
+  --fita: #ff7a33;
+  --fita-ink: #1d0b02;
+  --ouro: #ffc08a;
+  --display: "Bricolage", "Inter", system-ui, sans-serif;
+  --raio: 20px;
+  --metal: linear-gradient(105deg, #ff8a45, #ffd9b0 38%, #fff4e6 50%, #9fdbe2 68%, #2f95a3);
+}
+html { background: var(--bg); }
+body { background: none; }
+#fundo { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; }
+.sem-webgl body { background: radial-gradient(60% 80% at 0 60%, #5a2a12, transparent), radial-gradient(60% 80% at 100% 30%, #0f444d, transparent), var(--bg); background-attachment: fixed; }
+::selection { background: var(--fita); color: var(--fita-ink); }
+:focus-visible { outline: 3px solid var(--fita); outline-offset: 3px; }
+
+/* topo sem a fita; vira uma linha de luz */
+.topo { padding: 18px 0; }
+.topo::after { height: 1px; bottom: 0; border: 0; background: linear-gradient(90deg, transparent, #ff7a33 22%, #ffd9b0 46%, #2f95a3 78%, transparent); opacity: 0.7; }
+.topo .marca-icone, .marca-tag { display: none; }
+.marca-txt { font-size: 26px; letter-spacing: -0.04em; }
+.marca-txt em, .rodape .marca span { color: transparent; background: var(--metal); -webkit-background-clip: text; background-clip: text; padding-right: 0.06em; }
+.volta-diex { font: 800 20px/1 var(--display); letter-spacing: -0.04em; color: var(--fg); }
+
+h1, h2, h3, .cartao h2, .secao > h2 { font-family: var(--display); font-weight: 800; letter-spacing: -0.03em; }
+main h1 { font-size: clamp(42px, 8vw, 92px); line-height: 0.95; letter-spacing: -0.05em; }
+.eyebrow, .mini, .rodape h2 { letter-spacing: 0; text-transform: none; font-size: 14px; }
+
+/* botões */
+button, .botao-link { border-radius: 999px; }
+button.primario, .botao-link.primario { color: var(--fita-ink); border-color: transparent; box-shadow: none; background: linear-gradient(100deg, #ff7a33, #ffc58f 60%, #ffe9d2); background-size: 180% 100%; transition: background-position 0.4s; }
+button.primario:hover:not(:disabled), .botao-link.primario:hover { border-color: transparent; box-shadow: none; background: linear-gradient(100deg, #ff7a33, #ffc58f 60%, #ffe9d2); background-size: 180% 100%; background-position: 100% 0; }
+button.primario:active:not(:disabled) { box-shadow: none; }
+button.primario.perigo-forte, button.primario.perigo-forte:hover:not(:disabled) { background: var(--vermelho); box-shadow: none; }
+button.aprovar, button.reprovar { box-shadow: none; }
+button.ghost { background: #ffffff0f; border-color: transparent; }
+button.ghost:hover:not(:disabled) { background: #ffffff1f; border-color: transparent; }
+input, textarea, select { background: #06141b; border-radius: 12px; }
+
+/* cartões: vidro escuro com luz na borda de cima */
+.cartao, .f-cartao { background: linear-gradient(165deg, #173f4bd9, #0a1f28e6 55%); border: 0; border-radius: var(--raio); box-shadow: inset 0 1px 0 #ffffff24, 0 20px 50px #0005; }
+.cartao.presente { background: linear-gradient(150deg, #7a3413, #3a1a0d 42%, #0d2a34); padding-left: 18px; }
+.cartao.presente::before { display: none; }
+.cartao.presente.centro { padding-top: 18px; }
+.abas { gap: 22px; padding-top: 14px; }
+.abas a { padding: 10px 0; border-radius: 0; }
+.abas a.ativa { background: none; box-shadow: inset 0 -2px 0 var(--fita); }
+
+.rodape { background: none; }
+.rodape a, .rodape .rodape-link { text-decoration: none; }
+
+/* títulos grandes, rótulos sem caixa alta */
+#app h1 { font-size: clamp(40px, 7.4vw, 84px); line-height: 0.95; letter-spacing: -0.05em; }
+#app .admin-topo h1 { font-size: 34px; }
+#app .f-cartao h1 { font-size: clamp(36px, 5vw, 58px); }
+#app .cronograma span, #app .gostos dt, #app .f-num, #app .rp-total span { text-transform: none; letter-spacing: 0; font-size: 13px; }
+
+/* capas */
+.capa, .res-capa { background: linear-gradient(160deg, #1f5564, #0a1f28); border-color: transparent; }
+.capa-vazia { display: grid; place-items: center; width: 100%; height: 100%; }
+
+/* resultados: fundo escuro, o status vira uma luz e um selo */
+.res-painel { background: none; border: 0; box-shadow: none; padding-inline: 0; }
+.res-item { border: 0; border-radius: 22px; box-shadow: 0 18px 44px #0006; }
+.res-pessoa { color: var(--fg); background: radial-gradient(120% 90% at 0 100%, color-mix(in srgb, var(--cor) 34%, transparent), transparent 70%), linear-gradient(165deg, #173f4b, #0a1f28 60%); }
+.res-pessoa::before, .res-pessoa::after { display: none; }
+.res-pessoa .res-status { background: var(--cor); color: #06141b; }
+.res-pessoa.espera .res-status { color: var(--fg); }
+.res-nick { font-size: 26px; letter-spacing: -0.03em; }
+.res-anos button.ativa { background: var(--fg); border-color: var(--fg); color: #06141b; }
+
+/* topo e rodapé enxutos */
+.botao-awards, .rodape .outro-site, .rodape-creditos { display: none; }
+.botao-admin, .botao-admin:hover { background: #ffffff1a; color: var(--fg); border: 0; border-radius: 999px; box-shadow: none; }
+.rodape .marca-icone { display: none; }
+.rodape-cols { grid-template-columns: 1.4fr 1fr; }
+@media (max-width: 760px) {
+  .rodape-cols { grid-template-columns: 1fr; }
+  .marca-txt { font-size: 21px; }
+  .volta-diex { margin-right: 8px; padding-right: 10px; font-size: 17px; }
+}

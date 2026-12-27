@@ -127,14 +127,61 @@ function inicio() {
       el("a", { class: "porta", href: "provex/" }, el("div", { class: "nota", "aria-hidden": "true" }, "10"), el("h2", {}, "ProvEx")))
   );
   if (pessoas.length) {
-    const piscina = el("div", { class: "piscina", "aria-hidden": "true" });
-    app.append(el("section", { class: "galera" }, el("h2", {}, "A galera"), piscina,
-      el("ul", { class: "nomes" }, pessoas.map((p) => el("li", {}, el("a", { href: "#/p/" + p.slug }, p.nick))))));
-    pararPiscina = ligarPiscina(piscina);
+    const palco = el("div", { class: "palco" });
+    const modos = el("div", { class: "modos", role: "group", "aria-label": "Como ver os membros" },
+      Object.keys(VISTAS).map((m) => el("button", { "data-m": m, onclick: () => trocar(m) }, VISTAS[m][0])));
+    const trocar = (m, guardar = true) => {
+      pararPiscina?.();
+      pararPiscina = null;
+      if (guardar) try { localStorage.setItem("dx-membros", m); } catch { /* sem armazenamento: só não lembra */ }
+      modos.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.m === m));
+      VISTAS[m][1](palco);
+    };
+    app.append(el("section", { class: "membros" }, el("div", { class: "cabeca" }, el("h2", {}, "Membros"), modos), palco));
+    trocar(vistaSalva(), false);
   }
   app.append(rodape());
 }
 const rodape = () => el("footer", {}, "Feito por ArthasEx para o DiEx.");
+
+// três jeitos de ver os membros; a escolha fica guardada no navegador
+const VISTAS = { bolinhas: ["Bolinhas", verBolinhas], lista: ["Lista", verLista], carrossel: ["Carrossel", verCarrossel] };
+function vistaSalva() {
+  let m;
+  try { m = localStorage.getItem("dx-membros"); } catch { /* segue no padrão */ }
+  return VISTAS[m] ? m : matchMedia("(prefers-reduced-motion: reduce)").matches ? "lista" : "bolinhas";
+}
+const tituloDe = (p) => feitos[p.titulo]?.titulo;
+const feitosDe = (p) => new Set(ganhos.filter((g) => g.pessoa === p.id).map((g) => g.feito)).size;
+const quantos = (n) => (n ? n + (n === 1 ? " feito" : " feitos") : "Sem feitos ainda");
+function verBolinhas(palco) {
+  const piscina = el("div", { class: "piscina", "aria-hidden": "true" });
+  palco.replaceChildren(piscina, el("ul", { class: "nomes" }, pessoas.map((p) => el("li", {}, el("a", { href: "#/p/" + p.slug }, p.nick)))));
+  pararPiscina = ligarPiscina(piscina);
+}
+function verLista(palco) {
+  palco.replaceChildren(el("ul", { class: "linhas" }, pessoas.map((p) =>
+    el("li", {}, el("a", { href: "#/p/" + p.slug }, foto(p, 128), el("b", {}, p.nick), el("span", { class: "tit" }, tituloDe(p) || ""), el("span", {}, quantos(feitosDe(p))))))));
+}
+function verCarrossel(palco) {
+  const trilho = el("ul", { class: "trilho" }, pessoas.map((p) =>
+    el("li", {}, el("a", { href: "#/p/" + p.slug, draggable: "false" }, foto(p, 128), foto(p, 256), el("b", {}, p.nick), el("span", {}, tituloDe(p) || quantos(feitosDe(p)))))));
+  const andar = (d) => trilho.scrollBy({ left: d * trilho.clientWidth * 0.8, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  palco.replaceChildren(trilho, el("div", { class: "setas" }, el("button", { class: "bt vazio", onclick: () => andar(-1) }, "Anterior"), el("button", { class: "bt vazio", onclick: () => andar(1) }, "Próximo")));
+  // no toque o navegador já arrasta; com o mouse, a gente arrasta
+  let ini = null, andou = 0;
+  trilho.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse" && e.button === 0) { ini = { x: e.clientX, s: trilho.scrollLeft }; andou = 0; } });
+  trilho.addEventListener("pointermove", (e) => {
+    if (!ini) return;
+    if (!e.buttons) return soltar();
+    andou = Math.max(andou, Math.abs(e.clientX - ini.x));
+    if (andou > 5) { trilho.classList.add("puxando"); trilho.scrollLeft = ini.s - (e.clientX - ini.x); }
+  });
+  const soltar = () => { ini = null; trilho.classList.remove("puxando"); };
+  trilho.addEventListener("pointerup", soltar);
+  trilho.addEventListener("pointerleave", soltar);
+  trilho.addEventListener("click", (e) => { if (andou > 5) { e.preventDefault(); andou = 0; } });
+}
 
 // membros como bolas: dá para pegar, arremessar e clicar
 function ligarPiscina(caixa) {
@@ -221,8 +268,10 @@ function carta(f, lista) {
   return el("li", {}, c);
 }
 function perfil(slug) {
-  const p = pessoas.find((x) => x.slug === slug);
-  if (!p) return app.replaceChildren(el("p", { class: "vazio-msg admin" }, "Não achei essa pessoa."));
+  // quem está escondido da lista ainda vê o próprio perfil
+  const escondido = eu?.slug === slug && !eu.visivel;
+  const p = pessoas.find((x) => x.slug === slug) || (escondido ? { ...eu, bio: "", jogo: "" } : null);
+  if (!p) return app.replaceChildren(el("div", { class: "admin" }, el("div", {}, el("h2", {}, "Esse perfil não existe"), el("p", {}, "O link pode estar errado ou a pessoa ainda não entrou no site."), el("a", { class: "bt", href: "#/" }, "Ver os membros"))));
   const meus = Object.groupBy ? Object.groupBy(ganhos.filter((g) => g.pessoa === p.id), (g) => g.feito) : ganhos.filter((g) => g.pessoa === p.id).reduce((o, g) => ((o[g.feito] ||= []).push(g), o), {});
   const ids = Object.keys(meus).filter((i) => feitos[i]).sort((a, b) => PESO[feitos[a].raridade] - PESO[feitos[b].raridade] || feitos[a].ordem - feitos[b].ordem);
   const meu = eu?.id === p.id;
@@ -230,7 +279,8 @@ function perfil(slug) {
     el("div", { class: "faixa", "aria-hidden": "true" }, foto(p, 128)),
     el("div", { class: "quem" }, foto(p, 512),
       el("div", {}, el("h1", {}, p.nick), p.titulo && feitos[p.titulo] && el("p", { class: "titulo" }, feitos[p.titulo].titulo)),
-      meu && el("span", { class: "linha" }, el("button", { class: "bt", onclick: () => editar(p, ids) }, "Editar perfil"), el("button", { class: "bt vazio", onclick: sair }, "Sair"))),
+      meu && el("span", { class: "linha" }, !escondido && el("button", { class: "bt", onclick: () => editar(p, ids) }, "Editar perfil"), el("button", { class: "bt vazio", onclick: sair }, "Sair"))),
+    escondido && el("div", { class: "sobre" }, el("p", {}, "Este perfil está escondido. Só você vê.")),
     (p.bio || p.jogo) && el("div", { class: "sobre" }, p.bio && el("p", {}, p.bio), p.jogo && el("p", { class: "jogo" }, "Jogo favorito: " + p.jogo)),
     ids.length ? el("ul", { class: "cartas", "aria-label": "Feitos" }, ids.map((i) => carta(feitos[i], meus[i])))
       : el("p", { class: "vazio-msg" }, meu ? "Você ainda não tem feitos. Entre no próximo Amigo Oculto ou faça o ProvEx." : "Ainda sem feitos.")));
