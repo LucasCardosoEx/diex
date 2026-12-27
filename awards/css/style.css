@@ -103,6 +103,7 @@ button.indicado:hover { transform: translateY(-6px); }
 .alca, button.casa { cursor: grab !important; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .sugestoes .lixo { position: static; flex: none; width: 40px; height: 40px; opacity: 1; scale: 1; pointer-events: auto; background: #ffffff14; box-shadow: none; }
 .sugestoes .lixo:hover { background: #d8412f; }
+.voando.voando { position: fixed; }
 li.voando { display: flex; align-items: center; gap: 14px; padding: 10px 14px; border-radius: 16px; background: #1b4a57; }
 [data-casa].alvo .casa, [data-st].alvo { box-shadow: 0 0 0 3px var(--brasa); }
 .lixeira { position: fixed; left: 50%; bottom: 24px; z-index: 40; display: none; align-items: center; gap: 12px; padding: 18px 30px; border-radius: 999px; font-weight: 600; translate: -50% 0; background: #4d1a16f2; box-shadow: 0 12px 40px #000a; }

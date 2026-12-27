@@ -95,7 +95,17 @@ function arrastar(no, alca, { aoPegar, aoMover, aoSoltar }) {
     arrastou = true;
     aoPegar?.();
     seguir();
-    rolar = setInterval(() => { const v = y < 90 ? -14 : y > innerHeight - 90 ? 14 : 0; if (v) { scrollBy(0, v); aoMover(x, y); } }, 16);
+    rolar = setInterval(() => {
+      const v = y < 70 ? -12 : y > innerHeight - 70 ? 12 : 0;
+      if (!v || pertoDaLixeira()) return;
+      scrollBy(0, v);
+      aoMover(x, y);
+    }, 16);
+  };
+  // indo para a lixeira a página fica parada
+  const pertoDaLixeira = () => {
+    const r = document.querySelector(".lixeira")?.getBoundingClientRect();
+    return !!r?.width && x > r.left - 110 && x < r.right + 110 && y > r.top - 60;
   };
   const seguir = () => (voo.style.transform = `translate(${x - ini.dx}px,${y - ini.dy}px) rotate(3deg)`);
   const mexer = (e) => {
