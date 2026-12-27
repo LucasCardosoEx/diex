@@ -20,7 +20,7 @@ async function admin(x, y) {
   const datas = f !== "fechada" && painelDatas(e), votos = f !== "indicados" && participantes(e, d);
   const meio = { fechada: () => [novaEdicao(e), votos], indicados: () => painelIndicados(e, d), votacao: () => votos, encerrada: () => [painelVencedores(e, d), votos] }[f]();
   app.replaceChildren(el("div", { class: "admin" },
-    f === "fechada" ? el("header", {}, el("h1", {}, "Painel")) : painelEdicao(e, f),
+    f === "fechada" ? el("header", {}, el("h1", {}, "Painel")) : painelEdicao(e, d, f),
     el("div", { class: "colunas" }, el("div", {}, meio), el("aside", {}, datas, painelBot(bot), f !== "fechada" && painelApagar(e))),
     relatorios(baixarBt("Resultado", () => baixarResultado(e, d)), baixarBt("Cartela", () => baixarBingo(e, d)))));
 }
@@ -39,7 +39,7 @@ function novaEdicao(ult) {
 }
 
 // alto do painel: em que etapa a edição está e o próximo passo
-function painelEdicao(e, f) {
+function painelEdicao(e, d, f) {
   const salvar = (m) => salvarDatas(e, m);
   const vencido = e.votacao_ate && ms(e.votacao_ate) <= agora();
   const acoes = {
@@ -63,7 +63,7 @@ function painelEdicao(e, f) {
   return el("header", {}, el("h1", {}, e.nome),
     el("ol", { class: "etapas", "aria-label": "Etapas da edição" }, etapas.map(([k, n]) => el("li", { "aria-current": k === f && "step" }, n))),
     el("p", {}, { indicados: "Monte as categorias e os indicados.", votacao: "A votação está aberta.", encerrada: "Escolha os vencedores e feche a edição." }[f]),
-    el("div", { class: "linha" }, acoes));
+    el("div", { class: "linha" }, acoes, f !== "indicados" && !d.votos.length && !Object.keys(d.venc).length && bt("Voltar para os indicados", () => salvar({ p_indicados_ate: null, p_votacao_ate: vencido ? null : e.votacao_ate, p_aberta: true }), "vazio")));
 }
 function painelDatas(e) {
   const ind = el("input", { type: "datetime-local", value: paraCampo(e.indicados_ate) }), vot = el("input", { type: "datetime-local", value: paraCampo(e.votacao_ate) });
