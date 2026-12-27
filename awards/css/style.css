@@ -1,0 +1,25 @@
+.nome { font: 800 26px/1 var(--titulo); letter-spacing: -0.04em; padding: 8px 0.08em 8px 0; margin-right: auto; color: transparent; background: var(--metal); -webkit-background-clip: text; background-clip: text; }
+.topo .logo { padding-right: 18px; border-right: 1px solid #f6ebe033; }
+.edicao { position: relative; padding: 110px clamp(18px, 4vw, 56px) 70px; }
+.goty { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); gap: 40px; align-items: end; }
+.goty h1 { font-weight: 800; font-size: clamp(54px, 9.4vw, 150px); line-height: 0.88; }
+.goty p { margin: 0 0 14px; font-weight: 600; font-size: 20px; }
+.goty img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 28px; box-shadow: -30px 0 90px #ff7a3355, 30px 0 90px #2fb3c044; }
+.bloco { margin-top: 90px; }
+.bloco h2 { font-weight: 800; font-size: clamp(40px, 6vw, 84px); }
+.lista { list-style: none; margin: 26px 0 0; padding: 0; }
+.lista li { display: grid; grid-template-columns: 56px minmax(0, 1fr) minmax(0, 1.2fr); gap: 20px; align-items: center; padding: 10px 0; border-top: 1px solid #f6ebe01f; }
+.lista img { width: 56px; height: 56px; object-fit: cover; border-radius: 10px; }
+.lista span { color: var(--apagado); }
+.lista b { font: 600 clamp(18px, 2vw, 26px)/1.15 var(--titulo); }
+.placar { list-style: none; margin: 26px 0 0; padding: 0; display: grid; gap: 8px; }
+.placar li { display: grid; grid-template-columns: 44px minmax(90px, 160px) 1fr; gap: 14px; align-items: center; font-weight: 600; }
+.placar .foto { width: 44px; height: 44px; }
+.placar i { display: block; height: 30px; width: var(--w); min-width: 40px; border-radius: 8px; padding-right: 10px; text-align: right; font-style: normal; line-height: 30px; color: #1d0b02; background: linear-gradient(90deg, #7a3010, #ff7a33 60%, #ffd9b0); }
+
+@media (max-width: 760px) {
+  .logo { flex: none; }
+  .goty { grid-template-columns: 1fr; }
+  .lista li { grid-template-columns: 48px minmax(0, 1fr); gap: 2px 14px; }
+  .lista img { width: 48px; height: 48px; grid-row: span 2; }
+}

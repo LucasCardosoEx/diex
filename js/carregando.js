@@ -39,7 +39,7 @@
   };
 
   // com a página parada, já deixa as outras seções baixadas
-  const paginas = ["", "amigo-oculto/", "provex/"].map((p) => new URL(p, raiz).href);
+  const paginas = ["", "awards/", "amigo-oculto/", "provex/"].map((p) => new URL(p, raiz).href);
   const aqui = new URL(".", location.href).href;
   addEventListener("load", () => setTimeout(() => {
     if (navigator.connection?.saveData) return;

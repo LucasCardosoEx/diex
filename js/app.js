@@ -1,12 +1,4 @@
 "use strict";
-// chave publishable: pública de propósito; quem protege os dados são as regras do banco
-const SUPA_URL = "https://rydvehgbtjnfbrxffamu.supabase.co";
-const SUPA_KEY = "sb_publishable_cjgE7h2DKXNn7v4zriGKGQ_PNUsOjP5";
-
-const $ = (s) => document.querySelector(s);
-const app = $("#app");
-const sb = window.supabase.createClient(SUPA_URL, SUPA_KEY);
-let eu = null;
 let pessoas = [];
 let feitos = {};
 let ganhos = [];
@@ -27,53 +19,6 @@ const DESENHOS = {
   "na-roda": "M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7c-2-5-7-4-5 0M12 7c2-5 7-4 5 0",
 };
 
-// ---------- utilidades ----------
-function el(tag, props = {}, ...filhos) {
-  const n = document.createElement(tag);
-  for (const [k, v] of Object.entries(props)) {
-    if (v == null || v === false) continue;
-    if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
-    else if (k === "class") n.className = v;
-    else n.setAttribute(k, v === true ? "" : v);
-  }
-  n.append(...filhos.flat().filter((f) => f != null && f !== false));
-  return n;
-}
-function desenho(d) {
-  const ns = "http://www.w3.org/2000/svg";
-  const s = document.createElementNS(ns, "svg");
-  const p = document.createElementNS(ns, "path");
-  const at = { viewBox: "0 0 24 24", fill: "none", "stroke-width": "1.2", "stroke-linecap": "round", "stroke-linejoin": "round", class: "desenho", "aria-hidden": "true" };
-  for (const k in at) s.setAttribute(k, at[k]);
-  p.setAttribute("d", d);
-  s.append(p);
-  return s;
-}
-function foto(p, tam = 256) {
-  const ok = /^https:\/\/cdn\.discordapp\.com\/(avatars|embed)\//.test(p?.avatar || "");
-  const src = ok ? p.avatar + (p.avatar.includes("/embed/") ? "" : "?size=" + tam) : "img/icone-180.png";
-  const i = el("img", { class: "foto", src, alt: "", draggable: "false" });
-  i.addEventListener("error", () => (i.src = "img/icone-180.png"), { once: true });
-  return i;
-}
-let tempoToast;
-function toast(t) {
-  $("#toast").textContent = t;
-  $("#toast").classList.add("on");
-  clearTimeout(tempoToast);
-  tempoToast = setTimeout(() => $("#toast").classList.remove("on"), 3200);
-}
-async function chamar(fn, args) {
-  const { data, error } = await sb.rpc(fn, args);
-  if (error) throw new Error(error.message);
-  return data;
-}
-async function tentar(bt, fn) {
-  bt.disabled = true;
-  try { await fn(); } catch (e) { toast(e.message || "Não deu certo. Tente de novo."); }
-  bt.disabled = false;
-}
-
 // ---------- dados ----------
 async function carregar() {
   const [p, f, g] = await Promise.all([
@@ -85,28 +30,6 @@ async function carregar() {
   feitos = Object.fromEntries((f.data || []).map((x) => [x.id, x]));
   ganhos = g.data || [];
 }
-async function identificar(sessao) {
-  eu = null;
-  if (sessao) try { eu = await chamar("dx_entrar"); } catch { /* o site segue aberto para leitura */ }
-  conta(sessao);
-}
-const entrar = () =>
-  sb.auth.signInWithOAuth({ provider: "discord", options: { redirectTo: location.origin + location.pathname, scopes: "identify" } });
-async function sair() {
-  await sb.auth.signOut({ scope: "local" });
-  location.hash = "#/";
-  location.reload();
-}
-function conta(sessao) {
-  $("#conta").replaceChildren(
-    ...(eu
-      ? [eu.admin && el("a", { class: "bt vazio", href: "#/admin", style: null }, "Admin"), el("a", { class: "eu", href: "#/p/" + eu.slug, "aria-label": "Seu perfil" }, foto(eu, 80), el("span", {}, eu.nick))]
-      : sessao ? [el("button", { class: "bt vazio", onclick: sair }, "Sair")]
-      : [el("button", { class: "bt vazio", onclick: entrar }, "Entrar com Discord")]
-    ).filter(Boolean)
-  );
-}
-
 // ---------- início ----------
 const CAPAS = ["2025-dragao", "2025-kamurakun", "2024-arthasex", "2024-lironai", "2025-alazard", "2025-fran", "2024-kamurakun", "2025-arthasex", "2024-alazard", "2025-robs", "2024-unundark", "2024-robs"];
 function inicio() {
@@ -122,7 +45,7 @@ function inicio() {
         dono && el("a", { href: "#/p/" + dono.slug }, `${dono.nick} já zerou ${primeiro.detalhe}. E você?`),
         el("a", { class: "bt", href: "amigo-oculto/", style: null }, "Ver o Amigo Oculto"))),
     el("section", { class: "portas", "aria-label": "Seções" },
-      el("a", { class: "porta", href: "#/awards" }, el("img", { class: "arte", src: "img/trofeu.webp", alt: "", loading: "lazy" }), el("h2", {}, "Awards")),
+      el("a", { class: "porta", href: "awards/" }, el("img", { class: "arte", src: "img/trofeu.webp", alt: "", loading: "lazy" }), el("h2", {}, "Awards")),
       el("a", { class: "porta", href: "amigo-oculto/" }, capas, el("h2", {}, "Amigo Oculto")),
       el("a", { class: "porta", href: "provex/" }, el("div", { class: "nota", "aria-hidden": "true" }, "10"), el("h2", {}, "ProvEx")))
   );
@@ -315,31 +238,6 @@ function editar(p, ids) {
   j.showModal();
 }
 
-// ---------- awards ----------
-async function awards() {
-  const [d, votos, venc] = await Promise.all([
-    fetch("awards/2026.json").then((r) => r.json()),
-    sb.from("aw_votos").select("pessoa,categoria,indicado").eq("ano", 2026).limit(5000),
-    sb.from("aw_vencedores").select("categoria,indicado").eq("ano", 2026),
-  ]);
-  if (rota()[0] !== "awards") return;
-  const [goty, ...resto] = d.vencedores;
-  const certo = Object.fromEntries((venc.data || []).map((v) => [v.categoria, v.indicado]));
-  const pts = {};
-  for (const v of votos.data || []) pts[v.pessoa] = (pts[v.pessoa] || 0) + (certo[v.categoria] === v.indicado);
-  const rank = pessoas.filter((p) => p.id in pts).sort((a, b) => pts[b.id] - pts[a.id]);
-  app.replaceChildren(el("article", { class: "edicao" },
-    el("div", { class: "goty" }, el("div", {}, el("p", {}, `${goty.categoria} ${d.ano}`), el("h1", {}, goty.vencedor)), goty.img && el("img", { src: goty.img, alt: "" })),
-    rank.length > 0 && el("section", { class: "bloco" }, el("h2", {}, "Quem mais acertou"), el("ol", { class: "placar" }, rank.map((p) => {
-      const barra = el("i", {}, String(pts[p.id]));
-      barra.style.setProperty("--w", (pts[p.id] / d.vencedores.length) * 100 + "%");
-      return el("li", {}, foto(p, 80), el("a", { href: "#/p/" + p.slug }, p.nick), barra);
-    }))),
-    el("section", { class: "bloco" }, el("h2", {}, "Vencedores"), el("ul", { class: "lista" }, resto.map((v) =>
-      el("li", {}, v.img ? el("img", { src: v.img, alt: "", loading: "lazy" }) : el("span"), el("span", {}, v.categoria), el("b", {}, v.vencedor))))),
-    rodape()));
-}
-
 // ---------- admin ----------
 function admin() {
   if (!eu?.admin) return app.replaceChildren(el("p", { class: "vazio-msg admin" }, "Essa parte é só do admin."));
@@ -375,15 +273,14 @@ const rota = () => location.hash.replace(/^#\/?/, "").split("?")[0].split("/");
 function render() {
   // o retorno do login chega em #access_token=...; o supabase cuida dele
   const [r, x] = rota();
+  if (r === "awards") return location.replace("awards/"); // endereço antigo
   pararPiscina?.();
   pararPiscina = null;
-  const nome = r === "p" ? "perfil" : ["awards", "admin"].includes(r) ? r : "inicio";
+  const nome = r === "p" ? "perfil" : r === "admin" ? r : "inicio";
   document.body.dataset.rota = nome;
-  document.querySelector('.topo nav a[href="#/awards"]').classList.toggle("aqui", nome === "awards");
-  document.title = nome === "perfil" ? (pessoas.find((p) => p.slug === x)?.nick || "Perfil") + " no DiEx" : nome === "awards" ? "DiEx Awards 2026" : "DiEx";
+  document.title = nome === "perfil" ? (pessoas.find((p) => p.slug === x)?.nick || "Perfil") + " no DiEx" : "DiEx";
   dispatchEvent(new Event("rota"));
   if (nome === "perfil") perfil(x);
-  else if (nome === "awards") awards().catch(() => toast("Não deu para carregar o Awards"));
   else if (nome === "admin") admin();
   else inicio();
 }
