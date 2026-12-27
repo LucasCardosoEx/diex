@@ -4,3 +4,7 @@
 .carregamento span { font: 800 clamp(84px, 20vw, 220px)/1 "Bricolage", system-ui, sans-serif; letter-spacing: -0.075em; padding: 0 0.08em 0.1em 0; color: transparent; background: linear-gradient(100deg, #10303b 38%, #ff7a33 44%, #ffd9b0 49%, #9fdbe2 54%, #2f95a3 59%, #10303b 65%) 100% 0 / 320% 100%; -webkit-background-clip: text; background-clip: text; animation: acende 1.7s ease-in-out infinite; }
 @keyframes acende { to { background-position: 0 0; } }
 @media (prefers-reduced-motion: reduce) { .carregamento span { animation: none; background-position: 50% 0; } }
+/* trocando de seção: o nome só aparece se passar de 0,8 s */
+.carregamento.interno { background: none; pointer-events: none; transition-duration: 0.15s; }
+.carregamento.interno span { opacity: 0; animation: acende 1.7s ease-in-out infinite, surge 0.3s 0.8s forwards; }
+@keyframes surge { to { opacity: 1; } }
