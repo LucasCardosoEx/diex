@@ -221,44 +221,100 @@ function linhasFeitas(d) {
   const m = new Set(d.bingo.filter((b) => b.marcada).map((b) => b.posicao));
   return LINHAS.filter((l) => l.every((x) => m.has(x)));
 }
+const IC = { tirar: "M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3", ok: "M5 13l4 4L19 7", nao: "M6 6l12 12M18 6L6 18", olho: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z" };
+IC.fechado = IC.olho + "M4 20L20 4";
+const icone = (classe, nome, dentro, fn) => el("button", { type: "button", class: "ic " + classe, title: nome, "aria-label": nome, onclick: fn }, dentro);
+const olhoBt = (b) => icone("olho" + (b.oculta ? " fechado" : ""), b.oculta ? "Mostrar para todos" : "Esconder de todos", desenho(b.oculta ? IC.fechado : IC.olho), () => mudarBingo(b, { oculta: !b.oculta }));
+let controles = false; // no toque não existe "passar o mouse": um botão mostra os controles
 function bingex(e, d) {
   const f = fase(e), adm = eu?.admin && f !== "fechada";
   const feitas = linhasFeitas(d), acesas = new Set(feitas.flat());
   const casas = Array.from({ length: 25 }, (_, i) => {
-    const b = d.bingo.find((x) => x.posicao === i);
+    const b = d.bingo.find((x) => x.posicao === i), autor = b && pessoa(b.autor);
     const oculta = !b && d.ocultas.some((o) => o.posicao === i);
-    const cl = "casa" + (b?.marcada ? " marcada" : "") + (acesas.has(i) ? " linha-feita" : "") + (b || oculta ? "" : " livre") + (b?.texto.length > 32 ? " longa-txt" : "");
-    const dentro = b ? [el("b", {}, b.texto), b.contador > 0 && el("small", {}, b.contador + "×"), b.oculta && el("small", {}, "Oculta"), pessoa(b.autor) && rostos([b.autor])] : [oculta ? "?" : ""];
-    const no = adm && b ? el("button", { type: "button", class: cl, "aria-pressed": String(b.marcada), onclick: () => mexerBingo(e, d, b) }, dentro) : el("div", { class: cl }, dentro);
-    if (adm && b) pegarBingo(e, d, b, no, no);
-    return el("li", { "data-casa": i }, no);
+    const cl = "casa" + (b?.marcada ? " marcada" : "") + (acesas.has(i) ? " linha-feita" : "") + (b?.oculta ? " escondida" : "") + (b || oculta ? "" : " livre") + (oculta ? " misterio" : "") + (b?.texto.length > 32 ? " longa-txt" : "");
+    const dentro = b ? [el("b", {}, b.texto), autor && rostos([b.autor]), b.contador > 0 && el("small", { title: `Aconteceu ${b.contador} ${b.contador === 1 ? "vez" : "vezes"}` }, "×" + b.contador)] : oculta ? "?" : "";
+    if (!adm || !b) return el("li", { "data-casa": i }, el("div", { class: cl, title: autor ? "Sugerido por " + autor.nick : null }, dentro));
+    const no = el("button", { type: "button", class: cl, "aria-pressed": String(b.marcada), title: b.marcada ? "Dois cliques para desmarcar" : "Dois cliques quando acontecer" }, dentro);
+    let antes = 0;
+    no.addEventListener("click", (ev) => {
+      if (ev.detail && ev.timeStamp - antes > 400) return (antes = ev.timeStamp); // teclado marca direto
+      antes = 0;
+      mudarBingo(b, { marcada: !b.marcada });
+    });
+    pegarBingo(e, d, b, no, no);
+    return el("li", { "data-casa": i }, no,
+      icone("tirar", "Tirar da cartela (volta para esperando aprovação)", desenho(IC.tirar), () => moverBingo(e, d, b, "pendente", null)), olhoBt(b),
+      icone("menos", "Contador −1", "−1", () => b.contador > 0 && mudarBingo(b, { contador: b.contador - 1 })),
+      icone("mais", "Contador +1", "+1", () => mudarBingo(b, { contador: b.contador + 1 })));
   });
   const grupo = (titulo, st, vazio) => {
     const l = d.bingo.filter((b) => b.status === st);
     return (l.length > 0 || adm) && el("section", { "data-st": st }, el("h2", {}, titulo), l.length ? el("ul", { class: "sugestoes" }, l.map((b) => {
-      const dentro = [pessoa(b.autor) ? foto(pessoa(b.autor), 64) : el("span"), el("span", {}, b.texto, b.oculta && " (oculta)")];
-      if (!adm) return el("li", {}, dentro);
-      const alca = el("button", { type: "button", class: "alca", onclick: () => mexerBingo(e, d, b) }, dentro);
-      const li = el("li", {}, alca, el("button", { type: "button", class: "lixo", "aria-label": "Excluir " + b.texto, onclick: () => excluirBingo(b) }, desenho(LIXO)));
+      const p = pessoa(b.autor);
+      const alca = el("div", { class: "alca" }, p ? foto(p, 64) : el("span"), el("span", {}, el("b", {}, b.texto), p && el("small", {}, "sugerido por " + p.nick)));
+      if (!adm) return el("li", {}, alca);
+      const li = el("li", { class: b.oculta && "escondida" }, alca, el("div", { class: "acoes-sug" },
+        st === "pendente" ? [
+          icone("ok", "Aprovar (vai para a cartela)", desenho(IC.ok), () => {
+            const casa = casas.findIndex((_, i) => !d.bingo.some((x) => x.posicao === i));
+            casa < 0 ? toast("A cartela está cheia: tire uma casa antes.") : moverBingo(e, d, b, "aprovada", casa);
+          }),
+          icone("nao", "Deixar de fora", desenho(IC.nao), () => moverBingo(e, d, b, "recusada", null)),
+        ] : icone("tirar", "Restaurar (volta para esperando aprovação)", desenho(IC.tirar), () => moverBingo(e, d, b, "pendente", null)),
+        olhoBt(b), icone("apagar", "Excluir", desenho(LIXO), () => excluirBingo(b))));
       pegarBingo(e, d, b, li, alca);
       return li;
     })) : el("p", {}, vazio));
   };
-  const txt = el("input", { maxlength: 60, required: true, "aria-label": "Sua sugestão", placeholder: "O que vai rolar no evento?" });
+  const txt = el("input", { maxlength: 60, required: true, "aria-label": "Sua sugestão", placeholder: "Ex.: Anunciam Half-Life 3" });
   const ok = el("button", { class: "bt" }, "Sugerir");
-  const total = d.bingo.filter((b) => b.status === "aprovada").length + (eu?.admin ? 0 : d.ocultas.length);
+  const cheias = d.bingo.filter((b) => b.status === "aprovada").length, total = cheias + (eu?.admin ? 0 : d.ocultas.length);
   const marcadas = `${d.bingo.filter((b) => b.marcada).length} de 25 casas marcadas.`;
+  const sugerir = ["indicados", "votacao"].includes(f) && el("section", {}, el("h2", {}, "Sugestões"), eu
+    ? el("form", { class: "sugerir", onsubmit: (ev) => { ev.preventDefault(); tentar(ok, async () => { await chamar("aw_bingo_sugerir", { p_ano: e.ano, p_texto: txt.value }); toast("Sugestão enviada"); await recarregar(); }); } }, txt, ok)
+    : el("button", { class: "bt", onclick: entrar }, "Entrar com Discord para sugerir"));
   const espera = grupo("Esperando aprovação", "pendente", "Nada esperando."), fora = grupo("Ficaram de fora", "recusada", "Ninguém por enquanto.");
+  const cartela = el("ol", { class: "cartela" + (controles ? " com-controles" : "") }, casas);
+  const modo = adm && el("button", { type: "button", class: "bt vazio modo-toque", "aria-pressed": String(controles), onclick: () => {
+    controles = !controles;
+    cartela.classList.toggle("com-controles", controles);
+    modo.setAttribute("aria-pressed", String(controles));
+    modo.textContent = controles ? "Esconder controles" : "Mostrar controles";
+  } }, controles ? "Esconder controles" : "Mostrar controles");
   app.replaceChildren(el("div", { class: "edicao" },
     trocaAno(e.ano, "bingex", edicoes),
     el("header", { class: "abre" }, el("h1", {}, "BingEx " + e.ano),
-      el("p", {}, feitas.length ? `${feitas.length} ${feitas.length === 1 ? "linha fechada" : "linhas fechadas"}, ${marcadas}` : total ? marcadas : "A cartela ainda está vazia. Mande a primeira sugestão."),
-      ["indicados", "votacao"].includes(f) && (eu
-        ? el("form", { class: "sugerir", onsubmit: (ev) => { ev.preventDefault(); tentar(ok, async () => { await chamar("aw_bingo_sugerir", { p_ano: e.ano, p_texto: txt.value }); toast("Sugestão enviada"); await recarregar(); }); } }, txt, ok)
-        : el("button", { class: "bt", onclick: entrar }, "Entrar com Discord para sugerir"))),
-    el("div", { class: "bingo" }, el("ol", { class: "cartela" }, casas), (espera || fora) && el("aside", {}, espera, fora)),
+      el("p", {}, feitas.length ? `${feitas.length} ${feitas.length === 1 ? "linha fechada" : "linhas fechadas"}, ${marcadas}` : total ? marcadas : "A cartela ainda está vazia. Mande a primeira sugestão.")),
+    el("div", { class: "bingo" }, el("div", {}, cartela, modo, adm && el("p", { class: "dica" }, `Arraste para montar. Dois cliques marcam o que aconteceu. ${cheias} de 25 casas preenchidas.`)),
+      (sugerir || espera || fora) && el("aside", {}, sugerir, espera, fora)),
     total > 0 && relatorios(baixarBt("Cartela", () => baixarBingo(e, d))),
     adm && el("div", { class: "lixeira", "aria-hidden": "true" }, desenho(LIXO), "Solte aqui para excluir")));
+}
+// muda na tela na hora e manda para o banco em fila, para cliques rápidos não se atropelarem
+let fila = Promise.resolve(), naFila = 0;
+async function gravarBingo(e, mudar, enviar) {
+  const topo = scrollY;
+  // o foco continua no mesmo botão depois de redesenhar (teclado)
+  const foco = document.activeElement, casa = foco?.closest("[data-casa]")?.dataset.casa, qual = foco?.classList[1];
+  mudar();
+  await render();
+  scrollTo(0, topo);
+  if (casa !== undefined) $(`[data-casa="${casa}"] ${foco.matches(".ic") ? ".ic." + qual : ".casa"}`)?.focus?.({ preventScroll: true });
+  naFila++;
+  fila = fila.then(enviar).then(() => naFila--, async (x) => { naFila--; toast(x.message); await recarregar(e.ano); });
+  return fila;
+}
+function mudarBingo(b, m) {
+  return gravarBingo(edicao(anoDaTela()), () => Object.assign(b, m), ((x) => () => chamar("aw_bingo_mudar", x))({ p_id: b.id, p_status: b.status, p_posicao: b.posicao ?? null, p_marcada: b.marcada, p_oculta: b.oculta, p_contador: b.contador, ...Object.fromEntries(Object.entries(m).map(([k, v]) => ["p_" + k, v])) }));
+}
+function moverBingo(e, d, b, st, casa) {
+  if (st === b.status && casa === (b.posicao ?? null)) return;
+  return gravarBingo(e, () => {
+    const outro = casa !== null && d.bingo.find((k) => k.posicao === casa);
+    if (outro) Object.assign(outro, { status: b.status, posicao: b.posicao, marcada: outro.marcada && b.status === "aprovada" });
+    Object.assign(b, { status: st, posicao: casa, marcada: b.marcada && st === "aprovada" });
+  }, () => chamar("aw_bingo_mover", { p_id: b.id, p_status: st, p_posicao: casa }));
 }
 // admin: arrasta entre a cartela, a espera e os de fora; casa ocupada troca de lugar
 function pegarBingo(e, d, b, no, alca) {
@@ -272,65 +328,22 @@ function pegarBingo(e, d, b, no, alca) {
       alvo = n;
       alvo?.classList.add("alvo");
     },
-    async aoSoltar(x) {
+    aoSoltar(x) {
       const n = x === undefined ? null : alvo;
       limpar();
       if (!n) return;
       if (n.matches(".lixeira")) return excluirBingo(b);
-      const casa = n.dataset.casa === undefined ? null : +n.dataset.casa, st = casa === null ? n.dataset.st : "aprovada";
-      if (st === b.status && casa === (b.posicao ?? null)) return;
-      const outro = casa !== null && d.bingo.find((k) => k.posicao === casa);
-      if (outro) Object.assign(outro, { status: b.status, posicao: b.posicao, marcada: outro.marcada && b.status === "aprovada" });
-      Object.assign(b, { status: st, posicao: casa, marcada: b.marcada && st === "aprovada" });
-      const topo = scrollY;
-      await render();
-      scrollTo(0, topo);
-      try { await chamar("aw_bingo_mover", { p_id: b.id, p_status: st, p_posicao: casa }); } catch (err) { toast(err.message); await recarregar(e.ano); }
+      const casa = n.dataset.casa === undefined ? null : +n.dataset.casa;
+      moverBingo(e, d, b, casa === null ? n.dataset.st : "aprovada", casa);
     },
   });
 }
 async function excluirBingo(b) {
-  if (!(await perguntar("Excluir esta sugestão?", `"${b.texto}" some de vez. Para só tirar da cartela, arraste para "Ficaram de fora".`, "Excluir"))) return;
+  if (!(await perguntar("Excluir esta sugestão?", `"${b.texto}" some de vez. Se é só para não entrar, deixe em "Ficaram de fora".`, "Excluir"))) return;
   try { await chamar("aw_bingo_apagar", { p_id: b.id }); toast("Sugestão excluída"); } catch (err) { toast(err.message); }
   const topo = scrollY;
   await recarregar();
   scrollTo(0, topo);
-}
-const excluirBt = (b) => el("button", { type: "button", class: "bt vazio perigo", onclick: () => { const j = $("#janela"); j.addEventListener("close", () => excluirBingo(b), { once: true }); j.close(); } }, "Excluir");
-// ficou de fora: só dá para restaurar (volta para a espera) ou excluir
-function restaurarBingo(b) {
-  const j = $("#janela"), ok = el("button", { class: "bt", onclick: () => tentar(ok, async () => {
-    await chamar("aw_bingo_mover", { p_id: b.id, p_status: "pendente", p_posicao: null });
-    j.close();
-    toast("Voltou para esperando aprovação");
-    await recarregar();
-  }) }, "Restaurar");
-  j.replaceChildren(el("h2", {}, "Restaurar esta sugestão?"), el("p", {}, `"${b.texto}" volta para esperando aprovação.`),
-    decisao(ok, excluirBt(b), el("button", { type: "button", class: "bt vazio", onclick: () => j.close() }, "Cancelar")));
-  j.showModal();
-}
-function mexerBingo(e, d, b) {
-  if (b.status === "recusada") return restaurarBingo(b);
-  const j = $("#janela");
-  const livres = Array.from({ length: 25 }, (_, i) => i).filter((i) => i === b.posicao || !d.bingo.some((x) => x.posicao === i));
-  const st = el("select", {}, [["pendente", "Esperando aprovação"], ["aprovada", "Na cartela"], ["recusada", "Ficou de fora"]].map(([v, t]) => el("option", { value: v, selected: v === (b.status === "pendente" && livres.length ? "aprovada" : b.status) }, t)));
-  const casa = el("select", {}, livres.map((i) => el("option", { value: i, selected: i === b.posicao }, `Linha ${Math.floor(i / 5) + 1}, coluna ${(i % 5) + 1}`)));
-  const marcada = el("input", { type: "checkbox", checked: b.marcada }), oculta = el("input", { type: "checkbox", checked: b.oculta });
-  const cont = el("input", { type: "number", min: 0, max: 999, value: b.contador });
-  const lc = el("label", {}, "Casa", casa);
-  // só o que está na cartela pode ter acontecido
-  const lm = el("label", { class: "caixa" }, marcada, "Aconteceu"), lq = el("label", {}, "Quantas vezes rolou", cont);
-  const ver = () => (lc.hidden = lm.hidden = lq.hidden = st.value !== "aprovada");
-  st.addEventListener("change", ver);
-  ver();
-  const ok = el("button", { class: "bt" }, "Salvar");
-  j.replaceChildren(el("form", { onsubmit: (ev) => { ev.preventDefault(); tentar(ok, async () => {
-    await chamar("aw_bingo_mudar", { p_id: b.id, p_status: st.value, p_posicao: st.value === "aprovada" ? +casa.value : null, p_marcada: st.value === "aprovada" && marcada.checked, p_oculta: oculta.checked, p_contador: +cont.value || 0 });
-    j.close();
-    await recarregar();
-  }); } }, el("h2", {}, b.texto), el("label", {}, "Situação", st), lc, lm, el("label", { class: "caixa" }, oculta, "Esconder o texto de todo mundo"), lq,
-    decisao(ok, excluirBt(b), el("button", { type: "button", class: "bt vazio", onclick: () => j.close() }, "Cancelar"))));
-  j.showModal();
 }
 
 // ---------- rotas ----------
@@ -378,7 +391,7 @@ function aoVivo() {
   for (const t of ["aw_edicoes", "aw_votos", "aw_vencedores", "aw_bingo"]) canal.on("postgres_changes", { event: "*", schema: "public", table: t }, () => {
     clearTimeout(espera);
     espera = setTimeout(async () => {
-      if (rota()[0] === "admin" || document.documentElement.matches(".arrastando") || $("#janela").open || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) return;
+      if (rota()[0] === "admin" || document.documentElement.matches(".arrastando") || naFila > 0 || $("#janela").open || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) return;
       const y = scrollY;
       await recarregar().catch(() => {});
       scrollTo(0, y);
