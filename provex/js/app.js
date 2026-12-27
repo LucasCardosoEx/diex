@@ -7,7 +7,7 @@
 
 const CFG = window.QZ_CONFIG;
 // Versão deste código. Precisa ser igual ao versao.json e aos ?v= do index.html.
-const VERSAO = "20261227s";
+const VERSAO = "20261227u";
 const $ = (s) => document.querySelector(s);
 const MAX_TEXTO = 2000;
 
@@ -99,7 +99,7 @@ function botao(texto, classe, acao) {
   return b;
 }
 
-// salvar à direita, excluir à esquerda, cancelar embaixo (../css/botoes.css)
+// excluir à esquerda; cancelar e salvar à direita (../css/botoes.css)
 function decisao(salvar, excluir, cancelar) {
   const d = el("div", "decisao");
   salvar.classList.add("salva");
@@ -2366,7 +2366,7 @@ function cartaoResposta(t) {
 // ---------------------------------------------------------------------
 function viewRevisao(uid) {
   const box = el("div", "adm revisao");
-  const voltar = botao("← Voltar para as respostas", "ghost", () => {
+  const voltar = botao("Voltar para as respostas", "ghost com-seta", () => {
     abaAdmin = "respostas";
     gravarLocal("qz-aba-admin", "respostas");
     location.hash = "#/admin";
@@ -2480,7 +2480,7 @@ function viewRevisao(uid) {
       }
     }),
   );
-  if (t.status !== "pendente") extras.append(botao("Voltar para pendente", "ghost", () => avaliar(t, "pendente")));
+  if (t.status !== "pendente") extras.append(botao("Voltar para pendente", "ghost com-seta", () => avaliar(t, "pendente")));
   extras.append(botao("Liberar para refazer", "ghost perigo", () => liberar(t)));
   av.append(extras);
   if (t.avaliado_em) av.append(el("p", "hint", "Corrigida em " + dataHora(t.avaliado_em)));

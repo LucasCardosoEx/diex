@@ -177,7 +177,7 @@ function categoria(e, d, id) {
     return el("li", {}, el("button", { class: classe, "aria-pressed": String(n.id === meu), onclick: () => (eu ? votar(e, d, id, n.id === meu ? null : n.id) : entrar()) }, dentro));
   };
   app.replaceChildren(el("div", { class: "edicao" },
-    el("header", { class: "abre cat-topo" }, el("a", { class: "volta", href: e === edicoes[0] ? "#/" : "#/votacao/" + e.ano }, "Todas as categorias"),
+    el("header", { class: "abre cat-topo" }, el("a", { class: "volta com-seta", href: e === edicoes[0] ? "#/" : "#/votacao/" + e.ano }, "Todas as categorias"),
       el("div", { class: "cat-nome" }, seta(-1, "Anterior", "M15 4l-8 8 8 8"), el("h1", {}, c.nome), seta(1, "Próxima", "M9 4l8 8-8 8")), c.descricao && el("p", {}, c.descricao)),
     el("ul", { class: "indicados" }, lista.map(card))));
 }
@@ -342,7 +342,7 @@ function anoDaTela() {
   if (r === "resultados") return edicoes.find(saiu)?.ano ?? edicoes[0]?.ano;
   return edicoes[0]?.ano;
 }
-const naoAchei = () => app.replaceChildren(el("div", { class: "edicao" }, el("header", { class: "abre" }, el("h1", {}, "Não tem nada aqui"), el("a", { class: "bt", href: "#/" }, "Voltar para o Awards"))));
+const naoAchei = () => app.replaceChildren(el("div", { class: "edicao" }, el("header", { class: "abre" }, el("h1", {}, "Não tem nada aqui"), el("a", { class: "bt com-seta", href: "#/" }, "Voltar para o Awards"))));
 function abas() {
   const [r] = rota(), e = edicoes[0], f = fase(e);
   const l = [["", f === "indicados" ? "Indicados" : "Votação", ["", "votar", "votacao", "ver"]]];

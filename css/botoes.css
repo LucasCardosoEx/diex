@@ -1,14 +1,15 @@
-/* Padrão de botões do site inteiro: salvar à direita, excluir à esquerda, cancelar embaixo.
-   Empilhado: salvar, excluir, cancelar (é a ordem no HTML). */
-.decisao { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: 460px; margin: 18px 0 0 auto; }
-.decisao.decisao > * { width: 100%; min-width: 0; min-height: 46px; margin: 0; justify-content: center; text-align: center; }
-.decisao > .salva { grid-column: 1 / -1; grid-row: 1; }
-.decisao:has(> .exclui) > .salva { grid-column: 2; }
-.decisao > .exclui { grid-column: 1; grid-row: 1; }
-.decisao > .cancela { grid-column: 1 / -1; }
-dialog .decisao { max-width: none; }
-.so-salvar { display: flex; justify-content: flex-end; }
+/* Padrão de botões do site inteiro, numa linha só: excluir isolado à esquerda; cancelar e salvar à direita, salvar na ponta.
+   No celular, um embaixo do outro: salvar, excluir, cancelar (é a ordem no HTML). */
+.decisao.decisao.decisao { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; width: 100%; margin: 20px 0 0; }
+.decisao.decisao > * { min-height: 46px; margin: 0; justify-content: center; text-align: center; }
+.decisao.decisao > .exclui { order: 1; margin-right: auto; }
+.decisao > .cancela { order: 2; }
+.decisao > .salva { order: 3; }
+.decisao > .salva { min-width: 110px; }
+.admin header .decisao.decisao.decisao { justify-content: flex-start; width: fit-content; max-width: 100%; }
+.com-seta::before { content: ""; flex: none; display: inline-block; width: 9px; height: 9px; margin: 0 9px 1px 3px; border: solid currentColor; border-width: 0 0 2.4px 2.4px; border-radius: 1px; transform: rotate(45deg); transition: translate 0.18s; }
+.com-seta:hover::before { translate: -3px 0; }
 @media (max-width: 420px) {
-  .decisao { grid-template-columns: 1fr; }
-  .decisao.decisao > .salva, .decisao.decisao > .exclui, .decisao.decisao > .cancela { grid-column: 1; grid-row: auto; }
+  .decisao.decisao.decisao, .admin header .decisao.decisao.decisao { flex-flow: column nowrap; align-items: stretch; width: 100%; }
+  .decisao.decisao.decisao > * { order: 0; margin: 0; width: 100%; }
 }

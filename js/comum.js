@@ -151,7 +151,7 @@ function arrastar(no, alca, { aoPegar, aoMover, aoSoltar }) {
   alca.addEventListener("click", (e) => { if (arrastou) { e.stopImmediatePropagation(); arrastou = false; } }, true);
 }
 
-// salvar à direita, excluir à esquerda, cancelar embaixo (css/botoes.css)
+// excluir à esquerda; cancelar e salvar à direita (css/botoes.css)
 function decisao(salvar, excluir, ...cancelar) {
   salvar.classList.add("salva");
   excluir?.classList.add("exclui");

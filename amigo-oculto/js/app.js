@@ -7,7 +7,7 @@
 
 const CFG = window.AO_CONFIG;
 // Versão deste código. Precisa ser igual ao versao.json e aos ?v= do index.html.
-const VERSAO = "20261227s";
+const VERSAO = "20261227u";
 const $ = (s) => document.querySelector(s);
 const BUCKET = "ao-capas";
 const PRINTS = "ao-prints";
@@ -99,7 +99,7 @@ function botao(texto, classe, acao) {
   return b;
 }
 
-// salvar à direita, excluir à esquerda, cancelar embaixo (../css/botoes.css)
+// excluir à esquerda; cancelar e salvar à direita (../css/botoes.css)
 function decisao(salvar, excluir, cancelar) {
   const d = el("div", "decisao");
   salvar.classList.add("salva");

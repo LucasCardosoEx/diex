@@ -63,7 +63,7 @@ function painelEdicao(e, d, f) {
   return el("header", {}, el("h1", {}, e.nome),
     el("ol", { class: "etapas", "aria-label": "Etapas da edição" }, etapas.map(([k, n]) => el("li", { "aria-current": k === f && "step" }, n))),
     el("p", {}, { indicados: "Monte as categorias e os indicados.", votacao: "A votação está aberta.", encerrada: "Escolha os vencedores e feche a edição." }[f]),
-    decisao(acoes[0], null, acoes[1], f !== "indicados" && !d.votos.length && !Object.keys(d.venc).length && bt("Voltar para os indicados", () => salvar({ p_indicados_ate: null, p_votacao_ate: vencido ? null : e.votacao_ate, p_aberta: true }), "vazio")));
+    decisao(acoes[0], null, acoes[1], f !== "indicados" && !d.votos.length && !Object.keys(d.venc).length && bt("Voltar para os indicados", () => salvar({ p_indicados_ate: null, p_votacao_ate: vencido ? null : e.votacao_ate, p_aberta: true }), "vazio com-seta")));
 }
 function painelDatas(e) {
   const ind = el("input", { type: "datetime-local", value: paraCampo(e.indicados_ate) }), vot = el("input", { type: "datetime-local", value: paraCampo(e.votacao_ate) });
@@ -128,7 +128,7 @@ function editarCategoria(e, d, id) {
     achados.replaceChildren(...(q.length < 2 ? [] : Object.values(fichas).filter((f) => !usados.has(f.id) && idDe(f.titulo + " " + f.sub).includes(q)).slice(0, 8).map((f) => el("li", {}, capa(f), el("span", {}, el("b", {}, f.titulo), el("span", {}, f.sub)), bt("Colocar", por(f), "vazio")))));
   });
   app.replaceChildren(el("div", { class: "admin" },
-    el("header", {}, el("a", { class: "volta", href: "#/admin" }, "Voltar para o painel"), el("h1", {}, c.nome)),
+    el("header", {}, el("a", { class: "volta com-seta", href: "#/admin" }, "Voltar para o painel"), el("h1", {}, c.nome)),
     el("div", { class: "colunas" }, el("div", {},
       secao("Colocar indicado", el("div", { class: "em-linha" }, busca, bt("Cadastrar novo", () => fichaNova(e, id))), achados),
       el("section", {}, el("div", { class: "cabeca" }, el("h2", {}, "Indicados"), lista.length > 0 && limparBt(e, c, "Limpar", lista.length)),
