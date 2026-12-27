@@ -31,7 +31,7 @@
   const pronto = () => Promise.all([
     document.fonts.ready,
     ...[...document.images]
-      .filter((i) => !i.complete && i.getBoundingClientRect().top < innerHeight)
+      .filter((i) => !i.complete && i.getClientRects().length && i.getBoundingClientRect().top < innerHeight)
       .map((i) => new Promise((r) => { i.addEventListener("load", r); i.addEventListener("error", r); })),
   ]);
   // chamado quando os dados chegam; imagem lenta segura no máximo 4 s
