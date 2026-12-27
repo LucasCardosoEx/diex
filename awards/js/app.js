@@ -108,16 +108,16 @@ function trocaAno(ano, base, lista) {
 // ---------- votação ----------
 function inicio(e, d) {
   const f = fase(e);
-  if (f === "fechada") return resultados(e, d);
+  if (saiu(e)) return tabela(e, d);
   const total = d.cats.length;
   const feitos = eu ? d.cats.filter((c) => meuVoto(d, c.id)).length : 0;
   const prox = d.cats.find((c) => !meuVoto(d, c.id)) || d.cats[0];
   const frase = {
     indicados: e.indicados_ate ? `Os indicados fecham em ${falta(e.indicados_ate)}. Depois a votação abre.` : "Os indicados ainda estão sendo escolhidos.",
     votacao: e.votacao_ate ? `A votação fecha em ${falta(e.votacao_ate)}.` : "Votação aberta.",
-    encerrada: "Votação encerrada. Os vencedores aparecem conforme são anunciados.",
   }[f];
   app.replaceChildren(el("div", { class: "edicao" },
+    trocaAno(e.ano, "votacao", edicoes),
     el("header", { class: "abre" }, el("h1", {}, f === "indicados" ? "Indicados " + e.ano : e.nome), el("p", {}, frase),
       f === "votacao" && (eu
         ? el("div", { class: "andamento" }, medidor(feitos, total), el("a", { class: "bt", href: "#/votar/" + prox.id }, feitos === 0 ? "Começar a votar" : feitos < total ? "Continuar votando" : "Rever meus votos"))
@@ -129,6 +129,27 @@ function inicio(e, d) {
       return el("li", {}, el("a", { class: mostra ? "cat votada" : "cat", href: "#/votar/" + c.id }, arte, el("b", {}, c.nome),
         el("span", {}, d.venc[c.id] ? "Venceu " + ficha(mostra).titulo : mostra ? "Seu voto: " + ficha(mostra).titulo : inds.length + " indicados")));
     }))));
+}
+// votação encerrada: vencedor ao lado do voto da pessoa, verde se acertou, vermelho se errou
+function tabela(e, d) {
+  const votou = eu && d.cats.some((c) => meuVoto(d, c.id));
+  const certos = d.cats.filter((c) => d.venc[c.id] && meuVoto(d, c.id) === d.venc[c.id]).length;
+  const item = (id, vazio, classe = "", aviso) => el("td", { class: classe }, id
+    ? el("span", { class: "item" }, capa(ficha(id)), el("b", {}, ficha(id).titulo), aviso && el("span", { class: "so-leitor" }, aviso))
+    : el("span", { class: "nada" }, vazio));
+  app.replaceChildren(el("div", { class: "edicao" },
+    trocaAno(e.ano, "votacao", edicoes),
+    el("header", { class: "abre" }, el("h1", {}, "Votação " + e.ano),
+      el("p", {}, votou ? `Você acertou ${certos} de ${d.cats.length}.` : eu ? "Você não votou nesta edição." : "Entre para ver os seus votos ao lado dos vencedores."),
+      !eu && el("button", { class: "bt", onclick: entrar }, "Entrar com Discord")),
+    el("table", { class: "votos" },
+      el("thead", {}, el("tr", {}, ["Categoria", "Vencedor", "Seu voto"].map((t) => el("th", { scope: "col" }, t)))),
+      el("tbody", {}, d.cats.map((c) => {
+        const v = d.venc[c.id], m = meuVoto(d, c.id), certo = m === v;
+        return el("tr", {}, el("th", { scope: "row" }, el("a", { href: `#/ver/${e.ano}/${c.id}` }, c.nome)),
+          item(v, "Ainda não saiu"), item(m, eu ? "Não votou" : "", m && v ? (certo ? "acertou" : "errou") : "", m && v && (certo ? "Acertou" : "Errou")));
+      }))),
+    votou && el("div", { class: "linha fim" }, bt("Baixar meus votos", () => baixarVotos(e, d, eu), "vazio"))));
 }
 function medidor(n, t) {
   const m = el("div", { class: "medidor", role: "img", "aria-label": `${n} de ${t} categorias votadas` }, el("i"), el("b", {}, `${n} de ${t}`));
@@ -152,7 +173,7 @@ function categoria(e, d, id) {
     return el("li", {}, el("button", { class: classe, "aria-pressed": String(n.id === meu), onclick: () => (eu ? votar(e, d, id, n.id === meu ? null : n.id) : entrar()) }, dentro));
   };
   app.replaceChildren(el("div", { class: "edicao" },
-    el("header", { class: "abre cat-topo" }, el("a", { class: "volta", href: e === edicoes[0] ? "#/" : "#/resultados/" + e.ano }, "Todas as categorias"),
+    el("header", { class: "abre cat-topo" }, el("a", { class: "volta", href: e === edicoes[0] ? "#/" : "#/votacao/" + e.ano }, "Todas as categorias"),
       el("div", { class: "cat-nome" }, seta(-1, "Anterior", "M15 4l-8 8 8 8"), el("h1", {}, c.nome), seta(1, "Próxima", "M9 4l8 8-8 8")), c.descricao && el("p", {}, c.descricao)),
     el("ul", { class: "indicados" }, lista.map(card))));
 }
@@ -187,7 +208,7 @@ function resultados(e, d) {
       const v = ficha(d.venc[c.id]);
       return el("li", {}, el("a", { href: `#/ver/${e.ano}/${c.id}` }, capa(v), el("span", {}, c.nome), el("b", {}, v.titulo)));
     }))),
-    el("div", { class: "linha fim" }, eu && d.votos.some((v) => v.pessoa === eu.id) && bt("Baixar meus votos", () => baixarVotos(e, d, eu), "vazio"), bt("Baixar resultado", () => baixarResultado(e, d), "vazio"))));
+    el("div", { class: "linha fim" }, bt("Baixar resultado", () => baixarResultado(e, d), "vazio"))));
 }
 
 // ---------- BinGEx ----------
@@ -249,7 +270,7 @@ function mexerBingo(e, d, b) {
 const rota = () => location.hash.replace(/^#\/?/, "").split("?")[0].split("/");
 function anoDaTela() {
   const [r, x] = rota();
-  const dado = ["resultados", "bingex", "ver"].includes(r) ? +x : 0;
+  const dado = ["votacao", "resultados", "bingex", "ver"].includes(r) ? +x : 0;
   if (edicao(dado)) return dado;
   if (r === "resultados") return edicoes.find(saiu)?.ano ?? edicoes[0]?.ano;
   return edicoes[0]?.ano;
@@ -257,9 +278,9 @@ function anoDaTela() {
 const naoAchei = () => app.replaceChildren(el("div", { class: "edicao" }, el("header", { class: "abre" }, el("h1", {}, "Não tem nada aqui"), el("a", { class: "bt", href: "#/" }, "Voltar para o Awards"))));
 function abas() {
   const [r] = rota(), e = edicoes[0], f = fase(e);
-  const l = [["", f === "fechada" ? "Resultados" : f === "indicados" ? "Indicados" : "Votação", ["", "votar"]], ["bingex", "BinGEx", ["bingex"]]];
-  if (f !== "fechada" && edicoes.some(saiu)) l.push(["resultados", "Resultados", ["resultados", "ver"]]);
-  else l[0][2].push("resultados", "ver");
+  const l = [["", f === "indicados" ? "Indicados" : "Votação", ["", "votar", "votacao", "ver"]]];
+  if (edicoes.some(saiu)) l.push(["resultados", "Resultados", ["resultados"]]);
+  l.push(["bingex", "BinGEx", ["bingex"]]);
   $("#abas").replaceChildren(...l.map(([h, t, rs]) => el("a", { href: "#/" + h, "aria-current": rs.includes(r) && "page" }, t)));
 }
 let virada;
