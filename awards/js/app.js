@@ -166,7 +166,7 @@ function categoria(e, d, id) {
   const c = d.cats[i], f = fase(e), venc = d.venc[id], meu = meuVoto(d, id);
   const base = e === edicoes[0] ? "#/votar/" : `#/ver/${e.ano}/`;
   const viz = (k) => d.cats[(i + k + d.cats.length) % d.cats.length];
-  const seta = (k, nome, desenhoSeta) => el("a", { class: "passo", href: base + viz(k).id, "aria-label": `${nome}: ${viz(k).nome}` }, desenho(desenhoSeta));
+  const seta = (k, nome, desenhoSeta) => el("a", { class: "passo", href: base + viz(k).id, "aria-label": `${nome}: ${viz(k).nome}` }, el("i", {}, desenho(desenhoSeta)), el("span", {}, viz(k).nome));
   let lista = indicados(d, id);
   if (saiu(e)) lista = lista.sort((a, b) => (b.id === venc) - (a.id === venc) || votosDe(d, id, b.id).length - votosDe(d, id, a.id).length);
   const card = (n) => {
