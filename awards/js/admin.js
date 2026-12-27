@@ -171,7 +171,7 @@ function fichaNova(e, cat, atual) {
     if (!atual) await chamar("aw_por_indicado", { p_ano: e.ano, p_categoria: cat, p_indicado: id });
     j.close();
     await recarregar(e.ano);
-  }, "Salvar", el("label", {}, "Nome", tit), el("label", {}, "Estúdio ou detalhe", sub), el("label", {}, "Imagem (fica quadrada)", arq)), el("button", { class: "bt vazio", onclick: () => j.close() }, "Cancelar"));
+  }, "Salvar", el("label", {}, "Nome", tit), el("label", {}, "Estúdio ou detalhe", sub), el("label", {}, "Imagem (fica quadrada)", arq), el("button", { type: "button", class: "bt vazio", onclick: () => j.close() }, "Cancelar")));
   j.showModal();
 }
 

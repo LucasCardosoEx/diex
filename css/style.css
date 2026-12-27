@@ -184,6 +184,9 @@ form { display: grid; gap: 16px; }
 label { display: grid; gap: 6px; font-weight: 600; }
 input, textarea, select { width: 100%; min-height: 46px; padding: 11px 14px; border: 1px solid #7fc6cf55; border-radius: 12px; background: #06141b; }
 textarea { min-height: 96px; resize: vertical; }
+input[type="file"] { padding: 7px; font-weight: 400; font-size: 14px; color: var(--apagado); cursor: pointer; }
+input[type="file"]::file-selector-button { min-height: 32px; margin: 0 12px 0 0; padding: 0 16px; border: 0; border-radius: 8px; font: 600 14px/32px "Inter", sans-serif; color: var(--osso); background: #ffffff1f; cursor: pointer; }
+input[type="file"]:hover::file-selector-button { background: #ffffff33; }
 .linha { display: flex; flex-wrap: wrap; gap: 10px; }
 .admin { padding: 120px clamp(18px, 4vw, 56px) 80px; display: grid; gap: 50px; max-width: 760px; }
 .admin h2 { font-size: 32px; font-weight: 800; margin-bottom: 18px; }
