@@ -248,7 +248,7 @@ function bingex(e, d) {
   const ok = el("button", { class: "bt" }, "Sugerir");
   const total = d.bingo.filter((b) => b.status === "aprovada").length + (eu?.admin ? 0 : d.ocultas.length);
   const marcadas = `${d.bingo.filter((b) => b.marcada).length} de 25 casas marcadas.`;
-  const espera = grupo("Esperando o admin", "pendente", "Nada esperando."), fora = grupo("Ficaram de fora", "recusada", "Ninguém por enquanto.");
+  const espera = grupo("Esperando aprovação", "pendente", "Nada esperando."), fora = grupo("Ficaram de fora", "recusada", "Ninguém por enquanto.");
   app.replaceChildren(el("div", { class: "edicao" },
     trocaAno(e.ano, "bingex", edicoes),
     el("header", { class: "abre" }, el("h1", {}, "BinGEx " + e.ano),
