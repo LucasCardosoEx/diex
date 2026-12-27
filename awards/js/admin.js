@@ -14,11 +14,17 @@ async function admin(x, y) {
   if (!eu?.admin) return naoAchei();
   const e = edicoes[0], d = anos[e.ano] || (await carregarAno(e.ano), anos[e.ano]), f = fase(e);
   if (x === "c" && f === "indicados") return editarCategoria(e, d, y);
+  const aqui = location.hash;
   const { data: bot } = await sb.rpc("aw_bot_estado");
+  if (location.hash !== aqui) return; // já foi para outra tela enquanto esperava
+  const datas = f !== "fechada" && painelDatas(e), votos = f !== "indicados" && participantes(e, d);
+  const meio = { fechada: () => [novaEdicao(e), votos], indicados: () => painelIndicados(e, d), votacao: () => votos, encerrada: () => [painelVencedores(e, d), votos] }[f]();
   app.replaceChildren(el("div", { class: "admin" },
-    f === "fechada" ? novaEdicao(e) : [painelEdicao(e, d, f), f === "indicados" && painelIndicados(e, d), f === "encerrada" && painelVencedores(e, d)],
-    participantes(e, d), painelBot(bot), relatorios(baixarBt("Resultado", () => baixarResultado(e, d)), baixarBt("Cartela", () => baixarBingo(e, d)))));
+    f === "fechada" ? el("header", {}, el("h1", {}, "Painel")) : painelEdicao(e, f),
+    el("div", { class: "colunas" }, el("div", {}, meio), el("aside", {}, datas, painelBot(bot), f !== "fechada" && painelApagar(e))),
+    relatorios(baixarBt("Resultado", () => baixarResultado(e, d)), baixarBt("Cartela", () => baixarBingo(e, d)))));
 }
+const salvarDatas = (e, m) => chamar("aw_salvar_datas", { p_ano: e.ano, p_indicados_ate: e.indicados_ate, p_votacao_ate: e.votacao_ate, p_aberta: e.votacao_aberta, ...m }).then(() => recarregar(e.ano));
 
 function novaEdicao(ult) {
   const ano = el("input", { type: "number", min: ult.ano + 1, max: 2100, value: ult.ano + 1, required: true });
@@ -32,9 +38,9 @@ function novaEdicao(ult) {
     }, "Abrir edição", el("label", {}, "Ano", ano), el("label", {}, "Nome (opcional)", nome), el("label", {}, "Fechar indicados em (opcional)", ind), el("label", {}, "Encerrar votação em (opcional)", vot)));
 }
 
-function painelEdicao(e, d, f) {
-  const salvar = (m) => chamar("aw_salvar_datas", { p_ano: e.ano, p_indicados_ate: e.indicados_ate, p_votacao_ate: e.votacao_ate, p_aberta: e.votacao_aberta, ...m }).then(() => recarregar(e.ano));
-  const ind = el("input", { type: "datetime-local", value: paraCampo(e.indicados_ate) }), vot = el("input", { type: "datetime-local", value: paraCampo(e.votacao_ate) });
+// alto do painel: em que etapa a edição está e o próximo passo
+function painelEdicao(e, f) {
+  const salvar = (m) => salvarDatas(e, m);
   const vencido = e.votacao_ate && ms(e.votacao_ate) <= agora();
   const acoes = {
     indicados: [bt("Fechar indicados e abrir a votação", async () => {
@@ -53,31 +59,57 @@ function painelEdicao(e, d, f) {
       bt("Reabrir votação", () => salvar({ p_aberta: true, ...(vencido && { p_votacao_ate: null }) }), "vazio"),
     ],
   }[f];
-  return secao(e.nome, el("p", {}, { indicados: "Etapa atual: escolha dos indicados.", votacao: "Etapa atual: votação aberta.", encerrada: "Etapa atual: apuração. Escolha os vencedores e feche a edição." }[f]),
-    el("div", { class: "linha" }, acoes, bt("Apagar edição", async () => {
-      if (!(await perguntar(`Apagar a edição ${e.ano}?`, "Some com indicados, BinGEx e datas dela. Só funciona se ninguém além de você votou. Não dá para desfazer.", "Apagar"))) return;
-      await chamar("aw_apagar_edicao", { p_ano: e.ano });
-      delete anos[e.ano];
-      toast("Edição apagada");
-      await recarregar(0);
-    }, "vazio")),
-    formulario(async () => {
-      await salvar({ p_indicados_ate: doCampo(ind.value), p_votacao_ate: doCampo(vot.value) });
-      toast("Datas salvas");
-    }, "Salvar datas", el("label", {}, "Fechar indicados em", ind), el("label", {}, "Encerrar votação em", vot)));
+  const etapas = [["indicados", "Indicados"], ["votacao", "Votação"], ["encerrada", "Apuração"]];
+  return el("header", {}, el("h1", {}, e.nome),
+    el("ol", { class: "etapas", "aria-label": "Etapas da edição" }, etapas.map(([k, n]) => el("li", { "aria-current": k === f && "step" }, n))),
+    el("p", {}, { indicados: "Monte as categorias e os indicados.", votacao: "A votação está aberta.", encerrada: "Escolha os vencedores e feche a edição." }[f]),
+    el("div", { class: "linha" }, acoes));
 }
+function painelDatas(e) {
+  const ind = el("input", { type: "datetime-local", value: paraCampo(e.indicados_ate) }), vot = el("input", { type: "datetime-local", value: paraCampo(e.votacao_ate) });
+  const s = secao("Datas", formulario(async () => {
+    await salvarDatas(e, { p_indicados_ate: doCampo(ind.value), p_votacao_ate: doCampo(vot.value) });
+    toast("Datas salvas");
+  }, "Salvar datas", el("label", {}, "Fechar indicados em", ind), el("label", {}, "Encerrar votação em", vot)));
+  s.className = "datas";
+  return s;
+}
+const painelApagar = (e) => secao("Apagar edição", el("p", {}, "Só funciona se ninguém além de você votou."), bt("Apagar " + e.ano, async () => {
+  if (!(await perguntar(`Apagar a edição ${e.ano}?`, "Some com indicados, BinGEx e datas dela. Não dá para desfazer.", "Apagar"))) return;
+  await chamar("aw_apagar_edicao", { p_ano: e.ano });
+  delete anos[e.ano];
+  toast("Edição apagada");
+  await recarregar(0);
+}, "vazio perigo"));
 
 // ---------- indicados ----------
 function painelIndicados(e, d) {
   const nome = el("input", { maxlength: 60, required: true, placeholder: "Nome da categoria", "aria-label": "Nome da categoria" });
-  return secao("Categorias e indicados", el("ul", { class: "linhas-adm" }, d.cats.map((c) => el("li", {}, el("a", { href: "#/admin/c/" + c.id }, el("b", {}, c.nome), el("span", {}, indicados(d, c.id).map((i) => i.titulo).join(", ") || "Sem indicados"))))),
-    formulario(async () => {
-      const id = idDe(nome.value);
-      if (d.cats.some((c) => c.id === id)) throw new Error("Já existe uma categoria com esse nome.");
-      await chamar("aw_salvar_categoria", { p_ano: e.ano, p_id: id, p_nome: nome.value, p_descricao: "", p_ordem: null });
-      await recarregar(e.ano);
-      location.hash = "#/admin/c/" + id;
-    }, "Criar categoria", nome));
+  const criar = formulario(async () => {
+    const id = idDe(nome.value);
+    if (d.cats.some((c) => c.id === id)) throw new Error("Já existe uma categoria com esse nome.");
+    await chamar("aw_salvar_categoria", { p_ano: e.ano, p_id: id, p_nome: nome.value, p_descricao: "", p_ordem: null });
+    await recarregar(e.ano);
+    location.hash = "#/admin/c/" + id;
+  }, "Criar", nome);
+  criar.className = "em-linha";
+  const vazias = d.cats.filter((c) => !indicados(d, c.id).length).length;
+  return [secao("Criar categoria", criar),
+    el("section", { class: "longa" }, el("div", { class: "cabeca" }, el("h2", {}, "Categorias"), d.inds.length > 0 && limparBt(e, null, "Limpar todos os indicados", d.inds.length)),
+      el("p", {}, `${d.cats.length} categorias` + (vazias ? `, ${vazias} sem indicados.` : ".")),
+      el("ul", { class: "cats-adm" }, d.cats.map((c) => {
+        const l = indicados(d, c.id);
+        return el("li", {}, el("a", { href: "#/admin/c/" + c.id }, el("b", {}, c.nome), el("span", {}, l.length ? `${l.length} ${l.length === 1 ? "indicado" : "indicados"}` : "Sem indicados"), l.length > 0 && el("span", { class: "tiras" }, l.slice(0, 7).map((i) => capa(i)))));
+      })))];
+}
+function limparBt(e, cat, texto, n) {
+  return bt(texto, async () => {
+    const onde = cat ? cat.nome : `todas as categorias de ${e.ano}`;
+    if (!(await perguntar("Limpar os indicados?", `${n === 1 ? "Sai 1 indicado" : `Saem ${n} indicados`} de ${onde}. As categorias e os jogos cadastrados continuam, e você pode colocar de novo pela busca.`, "Limpar"))) return;
+    const x = await chamar("aw_limpar_indicados", { p_ano: e.ano, p_categoria: cat?.id ?? null });
+    toast(x === 1 ? "1 indicado retirado" : `${x} indicados retirados`);
+    await recarregar(e.ano);
+  }, "vazio perigo");
 }
 function editarCategoria(e, d, id) {
   const c = d.cats.find((k) => k.id === id);
@@ -93,22 +125,25 @@ function editarCategoria(e, d, id) {
     const q = idDe(busca.value);
     achados.replaceChildren(...(q.length < 2 ? [] : Object.values(fichas).filter((f) => !usados.has(f.id) && idDe(f.titulo + " " + f.sub).includes(q)).slice(0, 8).map((f) => el("li", {}, capa(f), el("span", {}, el("b", {}, f.titulo), el("span", {}, f.sub)), bt("Colocar", por(f), "vazio")))));
   });
-  app.replaceChildren(el("div", { class: "admin" }, el("a", { class: "volta", href: "#/admin" }, "Voltar para o painel"),
-    secao(c.nome, el("ul", { class: "linhas-adm" }, lista.map((i) => el("li", {}, capa(i), el("span", {}, el("b", {}, i.titulo), el("span", {}, i.sub)),
-      i.imagem.startsWith("up/") && !historico.has(i.id) && bt("Editar", () => fichaNova(e, id, i), "vazio"),
-      bt("Tirar", async () => { await chamar("aw_tirar_indicado", { p_ano: e.ano, p_categoria: id, p_indicado: i.id }); await recarregar(e.ano); }, "vazio"))))),
-    secao("Colocar indicado", busca, achados, el("div", { class: "linha" }, bt("Cadastrar um novo", () => fichaNova(e, id)))),
-    secao("Categoria", formulario(async () => {
+  app.replaceChildren(el("div", { class: "admin" },
+    el("header", {}, el("a", { class: "volta", href: "#/admin" }, "Voltar para o painel"), el("h1", {}, c.nome)),
+    el("div", { class: "colunas" }, el("div", {},
+      secao("Colocar indicado", el("div", { class: "em-linha" }, busca, bt("Cadastrar novo", () => fichaNova(e, id))), achados),
+      el("section", {}, el("div", { class: "cabeca" }, el("h2", {}, "Indicados"), lista.length > 0 && limparBt(e, c, "Limpar", lista.length)),
+        lista.length ? el("ul", { class: "linhas-adm" }, lista.map((i) => el("li", {}, capa(i), el("span", {}, el("b", {}, i.titulo), el("span", {}, i.sub)),
+          i.imagem.startsWith("up/") && !historico.has(i.id) && bt("Editar", () => fichaNova(e, id, i), "vazio"),
+          bt("Tirar", async () => { await chamar("aw_tirar_indicado", { p_ano: e.ano, p_categoria: id, p_indicado: i.id }); await recarregar(e.ano); }, "vazio")))) : el("p", {}, "Nenhum ainda. Busque ou cadastre acima."))),
+    el("aside", {}, secao("Nome e descrição", formulario(async () => {
       await chamar("aw_salvar_categoria", { p_ano: e.ano, p_id: id, p_nome: nome.value, p_descricao: desc.value, p_ordem: c.ordem });
       toast("Categoria salva");
       await recarregar(e.ano);
-    }, "Salvar categoria", el("label", {}, "Nome", nome), el("label", {}, "Descrição", desc),
-      bt("Apagar categoria", async () => {
+    }, "Salvar", el("label", {}, "Nome", nome), el("label", {}, "Descrição", desc),
+      bt("Apagar", async () => {
         if (!(await perguntar(`Apagar ${c.nome}?`, `Ela sai só da edição ${e.ano}.`, "Apagar"))) return;
         await chamar("aw_apagar_categoria", { p_ano: e.ano, p_id: id });
         location.hash = "#/admin";
         await recarregar(e.ano);
-      }, "vazio")))));
+      }, "vazio perigo")))))));
 }
 // imagem quadrada e leve antes de enviar
 async function prepararImagem(arq) {
