@@ -150,3 +150,12 @@ function arrastar(no, alca, { aoPegar, aoMover, aoSoltar }) {
   // soltar depois de arrastar não conta como clique
   alca.addEventListener("click", (e) => { if (arrastou) { e.stopImmediatePropagation(); arrastou = false; } }, true);
 }
+
+// salvar à direita, excluir à esquerda, cancelar embaixo (css/botoes.css)
+function decisao(salvar, excluir, ...cancelar) {
+  salvar.classList.add("salva");
+  excluir?.classList.add("exclui");
+  cancelar = cancelar.filter(Boolean);
+  cancelar.forEach((c) => c.classList.add("cancela"));
+  return el("div", { class: "decisao" }, salvar, excluir, cancelar);
+}

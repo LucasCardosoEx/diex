@@ -1,0 +1,14 @@
+/* Padrão de botões do site inteiro: salvar à direita, excluir à esquerda, cancelar embaixo.
+   Empilhado: salvar, excluir, cancelar (é a ordem no HTML). */
+.decisao { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: 460px; margin: 18px 0 0 auto; }
+.decisao.decisao > * { width: 100%; min-width: 0; min-height: 46px; margin: 0; justify-content: center; text-align: center; }
+.decisao > .salva { grid-column: 1 / -1; grid-row: 1; }
+.decisao:has(> .exclui) > .salva { grid-column: 2; }
+.decisao > .exclui { grid-column: 1; grid-row: 1; }
+.decisao > .cancela { grid-column: 1 / -1; }
+dialog .decisao { max-width: none; }
+.so-salvar { display: flex; justify-content: flex-end; }
+@media (max-width: 420px) {
+  .decisao { grid-template-columns: 1fr; }
+  .decisao.decisao > .salva, .decisao.decisao > .exclui, .decisao.decisao > .cancela { grid-column: 1; grid-row: auto; }
+}

@@ -7,7 +7,7 @@
 
 const CFG = window.QZ_CONFIG;
 // Versão deste código. Precisa ser igual ao versao.json e aos ?v= do index.html.
-const VERSAO = "20261227r";
+const VERSAO = "20261227s";
 const $ = (s) => document.querySelector(s);
 const MAX_TEXTO = 2000;
 
@@ -99,6 +99,16 @@ function botao(texto, classe, acao) {
   return b;
 }
 
+// salvar à direita, excluir à esquerda, cancelar embaixo (../css/botoes.css)
+function decisao(salvar, excluir, cancelar) {
+  const d = el("div", "decisao");
+  salvar.classList.add("salva");
+  excluir?.classList.add("exclui");
+  cancelar?.classList.add("cancela");
+  d.append(...[salvar, excluir, cancelar].filter(Boolean));
+  return d;
+}
+
 function toast(msg, alerta = false) {
   const t = $("#toast");
   t.textContent = msg;
@@ -124,7 +134,7 @@ function pergunta(titulo, texto, { ok = "Confirmar", perigo = false, icone = "�
   $("#pergunta-icone").textContent = icone;
   const sim = $("#pergunta-sim");
   sim.textContent = ok;
-  sim.className = perigo ? "primario perigo-forte" : "primario";
+  sim.className = perigo ? "primario salva perigo-forte" : "primario salva";
   return new Promise((resolve) => {
     const fim = (v) => {
       d.onclose = null;
@@ -2264,18 +2274,13 @@ function edEditor() {
     const dup = botao("⧉", "ghost icone-btn", () => duplicarPergunta(original));
     dup.title = "Duplicar";
     dup.setAttribute("aria-label", "Duplicar");
-    const del = botao("🗑", "ghost icone-btn perigo", () => apagarPergunta(original));
-    del.title = "Apagar";
-    del.setAttribute("aria-label", "Apagar");
-    pe.append(dup, del, el("span", "separa"));
+    pe.append(dup);
   }
-  pe.append(
-    botao("Cancelar", "ghost", () => {
-      fecharEditor();
-    }),
+  c.append(pe, decisao(
     botao("Salvar", "primario", salvarEditor),
-  );
-  c.append(pe);
+    original ? botao("Apagar pergunta", "ghost perigo", () => apagarPergunta(original)) : null,
+    botao("Cancelar", "ghost", () => fecharEditor()),
+  ));
   // Ctrl+Enter salva
   c.addEventListener("keydown", (ev) => {
     if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) {
@@ -2589,16 +2594,13 @@ function adminAjustes() {
     campo("Nome do cargo", cargo, "Só o nome que aparece no site e no aviso. O cargo em si você coloca no Discord."),
     ch,
   );
-  const acoes = el("div", "acoes");
-  acoes.style.marginTop = "16px";
   const salvar = botao("Salvar ajustes", "primario", async () => {
     if (!tit.value.trim()) return toast("O título não pode ficar vazio.", true);
     if (!cargo.value.trim()) return toast("Diga o nome do cargo.", true);
     if (ab.checked && !config.aberto && !perguntas.length) return toast("Crie pelo menos uma pergunta antes de abrir.", true);
     await salvarConfig({ titulo: tit.value, descricao: desc.value, cargo: cargo.value, aberto: ab.checked }, "Ajustes salvos.");
   });
-  acoes.append(salvar);
-  form.append(acoes);
+  form.append(decisao(salvar));
   form.onsubmit = (e) => e.preventDefault();
   c.append(form);
 

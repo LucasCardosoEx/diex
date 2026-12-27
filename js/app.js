@@ -334,7 +334,7 @@ function editar(p, ids) {
       toast("Perfil salvo");
     });
   } }, el("label", {}, "Título", tit), el("label", {}, "Bio", bio), el("label", {}, "Jogo favorito", jogo),
-    el("div", { class: "linha" }, ok, el("button", { class: "bt vazio", type: "button", onclick: () => j.close() }, "Cancelar"))));
+    decisao(ok, null, el("button", { class: "bt vazio", type: "button", onclick: () => j.close() }, "Cancelar"))));
   j.showModal();
 }
 
@@ -359,13 +359,13 @@ function admin() {
     el("section", {}, el("h2", {}, "Dar um feito"), el("form", { onsubmit: (e) => {
       e.preventDefault();
       tentar(dar, async () => { await chamar("dx_dar_feito", { p_feito: qual.value, p_pessoa: quem.value, p_ano: +ano.value, p_detalhe: det.value }); await carregar(); toast("Feito entregue"); });
-    } }, el("label", {}, "Pessoa", quem), el("label", {}, "Feito", qual), el("label", {}, "Ano", ano), el("label", {}, "Detalhe", det), dar)),
+    } }, el("label", {}, "Pessoa", quem), el("label", {}, "Feito", qual), el("label", {}, "Ano", ano), el("label", {}, "Detalhe", det), decisao(dar))),
     el("section", {}, el("h2", {}, "Criar um feito"), el("form", { onsubmit: (e) => {
       e.preventDefault();
       const id = nome.value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
       if (feitos[id]) return toast("Já existe um feito com esse nome");
       tentar(criar, async () => { await chamar("dx_salvar_feito", { p_id: id, p_nome: nome.value, p_descricao: desc.value, p_icone: ico.value, p_raridade: rar.value, p_secao: "comunidade", p_titulo: tit.value }); await carregar(); render(); toast("Feito criado"); });
-    } }, el("label", {}, "Nome", nome), el("label", {}, "Como se ganha", desc), el("label", {}, "Emoji", ico), el("label", {}, "Raridade", rar), el("label", {}, "Título no perfil (opcional)", tit), criar))));
+    } }, el("label", {}, "Nome", nome), el("label", {}, "Como se ganha", desc), el("label", {}, "Emoji", ico), el("label", {}, "Raridade", rar), el("label", {}, "Título no perfil (opcional)", tit), decisao(criar)))));
 }
 
 // ---------- rotas ----------

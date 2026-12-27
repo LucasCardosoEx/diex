@@ -157,7 +157,6 @@ button.casa:hover { filter: brightness(1.2); }
 .tiras > * { display: grid; place-items: center; width: 100%; height: auto; aspect-ratio: 1; border-radius: 7px; object-fit: cover; font-size: 12px; }
 .admin p { color: var(--apagado); margin: 0 0 16px; }
 .admin form { margin-top: 20px; }
-.admin form .bt { justify-self: start; }
 .linhas-adm b, .linhas-adm span, .cats-adm b { overflow-wrap: anywhere; }
 .linhas-adm li > * { min-width: 0; }
 .linhas-adm .bt, .linhas-adm img { flex: none; }
@@ -169,8 +168,6 @@ button.casa:hover { filter: brightness(1.2); }
 .linhas-adm img:not(.foto) { flex: none; width: 52px; height: 52px; border-radius: 10px; object-fit: cover; }
 .linhas-adm select { width: min(320px, 55%); }
 .linhas-adm .bt { padding: 0 16px; }
-.pontas { flex-wrap: nowrap; justify-content: space-between; width: 100%; }
-.pontas .bt { padding-inline: clamp(12px, 4vw, 22px); }
 .linha-bot { display: flex; align-items: center; gap: 18px; }
 .linha-bot p { margin: 0; }
 .chave { flex: none; width: 66px; height: 38px; padding: 4px; border: 0; border-radius: 999px; background: #ffffff24; cursor: pointer; transition: background 0.25s; }
@@ -180,7 +177,6 @@ button.casa:hover { filter: brightness(1.2); }
 .caixa { display: flex; align-items: center; gap: 12px; }
 .caixa input { width: 22px; min-height: 22px; accent-color: var(--brasa); }
 dialog h2 { font-size: 26px; line-height: 1.1; margin-bottom: 14px; }
-dialog .perigo { margin-left: auto; }
 
 @media (max-width: 760px) {
   .goty { grid-template-columns: 1fr; }

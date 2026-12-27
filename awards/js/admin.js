@@ -6,8 +6,8 @@ const idDe = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCa
 const secao = (titulo, ...f) => el("section", {}, el("h2", {}, titulo), ...f);
 const formulario = (fn, botao, ...campos) => {
   const ok = el("button", { class: "bt" }, botao);
-  const outro = campos.at(-1)?.matches?.(".bt") && campos.pop(); // segundo botão vai para o outro lado
-  return el("form", { onsubmit: (e) => { e.preventDefault(); tentar(ok, fn); } }, ...campos, outro ? el("div", { class: "linha pontas" }, ok, outro) : ok);
+  const outro = campos.at(-1)?.matches?.(".bt") ? campos.pop() : null, apaga = outro?.matches(".perigo"); // segundo botão: excluir ou cancelar
+  return el("form", { onsubmit: (e) => { e.preventDefault(); tentar(ok, fn); } }, ...campos, decisao(ok, apaga ? outro : null, apaga ? null : outro));
 };
 
 async function admin(x, y) {
@@ -63,7 +63,7 @@ function painelEdicao(e, d, f) {
   return el("header", {}, el("h1", {}, e.nome),
     el("ol", { class: "etapas", "aria-label": "Etapas da edição" }, etapas.map(([k, n]) => el("li", { "aria-current": k === f && "step" }, n))),
     el("p", {}, { indicados: "Monte as categorias e os indicados.", votacao: "A votação está aberta.", encerrada: "Escolha os vencedores e feche a edição." }[f]),
-    el("div", { class: "linha" }, acoes, f !== "indicados" && !d.votos.length && !Object.keys(d.venc).length && bt("Voltar para os indicados", () => salvar({ p_indicados_ate: null, p_votacao_ate: vencido ? null : e.votacao_ate, p_aberta: true }), "vazio")));
+    decisao(acoes[0], null, acoes[1], f !== "indicados" && !d.votos.length && !Object.keys(d.venc).length && bt("Voltar para os indicados", () => salvar({ p_indicados_ate: null, p_votacao_ate: vencido ? null : e.votacao_ate, p_aberta: true }), "vazio")));
 }
 function painelDatas(e) {
   const ind = el("input", { type: "datetime-local", value: paraCampo(e.indicados_ate) }), vot = el("input", { type: "datetime-local", value: paraCampo(e.votacao_ate) });
@@ -93,6 +93,8 @@ function painelIndicados(e, d) {
     location.hash = "#/admin/c/" + id;
   }, "Criar", nome);
   criar.className = "em-linha";
+  criar.append(criar.lastChild.firstChild);
+  criar.querySelector(".decisao").remove();
   const vazias = d.cats.filter((c) => !indicados(d, c.id).length).length;
   return [secao("Criar categoria", criar),
     el("section", { class: "longa" }, el("div", { class: "cabeca" }, el("h2", {}, "Categorias"), d.inds.length > 0 && limparBt(e, null, "Limpar todos os indicados", d.inds.length)),

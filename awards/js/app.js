@@ -91,8 +91,8 @@ function perguntar(titulo, texto, ok) {
   return new Promise((r) => {
     const fim = (v) => { j.onclose = null; j.close(); r(v); };
     j.onclose = () => r(false);
-    j.replaceChildren(el("h2", {}, titulo), el("p", {}, texto), el("div", { class: "linha" },
-      el("button", { class: "bt", onclick: () => fim(true) }, ok), el("button", { class: "bt vazio", onclick: () => fim(false) }, "Cancelar")));
+    j.replaceChildren(el("h2", {}, titulo), el("p", {}, texto), decisao(
+      el("button", { class: "bt", onclick: () => fim(true) }, ok), null, el("button", { class: "bt vazio", onclick: () => fim(false) }, "Cancelar")));
     j.showModal();
   });
 }
@@ -296,25 +296,40 @@ async function excluirBingo(b) {
   await recarregar();
   scrollTo(0, topo);
 }
+const excluirBt = (b) => el("button", { type: "button", class: "bt vazio perigo", onclick: () => { const j = $("#janela"); j.addEventListener("close", () => excluirBingo(b), { once: true }); j.close(); } }, "Excluir");
+// ficou de fora: só dá para restaurar (volta para a espera) ou excluir
+function restaurarBingo(b) {
+  const j = $("#janela"), ok = el("button", { class: "bt", onclick: () => tentar(ok, async () => {
+    await chamar("aw_bingo_mover", { p_id: b.id, p_status: "pendente", p_posicao: null });
+    j.close();
+    toast("Voltou para esperando aprovação");
+    await recarregar();
+  }) }, "Restaurar");
+  j.replaceChildren(el("h2", {}, "Restaurar esta sugestão?"), el("p", {}, `"${b.texto}" volta para esperando aprovação.`),
+    decisao(ok, excluirBt(b), el("button", { type: "button", class: "bt vazio", onclick: () => j.close() }, "Cancelar")));
+  j.showModal();
+}
 function mexerBingo(e, d, b) {
+  if (b.status === "recusada") return restaurarBingo(b);
   const j = $("#janela");
   const livres = Array.from({ length: 25 }, (_, i) => i).filter((i) => i === b.posicao || !d.bingo.some((x) => x.posicao === i));
-  const st = el("select", {}, [["pendente", "Esperando"], ["aprovada", "Na cartela"], ["recusada", "Fora"]].map(([v, t]) => el("option", { value: v, selected: v === (b.status === "pendente" && livres.length ? "aprovada" : b.status) }, t)));
+  const st = el("select", {}, [["pendente", "Esperando aprovação"], ["aprovada", "Na cartela"], ["recusada", "Ficou de fora"]].map(([v, t]) => el("option", { value: v, selected: v === (b.status === "pendente" && livres.length ? "aprovada" : b.status) }, t)));
   const casa = el("select", {}, livres.map((i) => el("option", { value: i, selected: i === b.posicao }, `Linha ${Math.floor(i / 5) + 1}, coluna ${(i % 5) + 1}`)));
   const marcada = el("input", { type: "checkbox", checked: b.marcada }), oculta = el("input", { type: "checkbox", checked: b.oculta });
   const cont = el("input", { type: "number", min: 0, max: 999, value: b.contador });
   const lc = el("label", {}, "Casa", casa);
-  const ver = () => (lc.hidden = st.value !== "aprovada");
+  // só o que está na cartela pode ter acontecido
+  const lm = el("label", { class: "caixa" }, marcada, "Aconteceu"), lq = el("label", {}, "Quantas vezes rolou", cont);
+  const ver = () => (lc.hidden = lm.hidden = lq.hidden = st.value !== "aprovada");
   st.addEventListener("change", ver);
   ver();
   const ok = el("button", { class: "bt" }, "Salvar");
   j.replaceChildren(el("form", { onsubmit: (ev) => { ev.preventDefault(); tentar(ok, async () => {
-    await chamar("aw_bingo_mudar", { p_id: b.id, p_status: st.value, p_posicao: st.value === "aprovada" ? +casa.value : null, p_marcada: marcada.checked, p_oculta: oculta.checked, p_contador: +cont.value || 0 });
+    await chamar("aw_bingo_mudar", { p_id: b.id, p_status: st.value, p_posicao: st.value === "aprovada" ? +casa.value : null, p_marcada: st.value === "aprovada" && marcada.checked, p_oculta: oculta.checked, p_contador: +cont.value || 0 });
     j.close();
     await recarregar();
-  }); } }, el("h2", {}, b.texto), el("label", {}, "Situação", st), lc, el("label", { class: "caixa" }, marcada, "Aconteceu"), el("label", { class: "caixa" }, oculta, "Esconder o texto de todo mundo"), el("label", {}, "Quantas vezes rolou", cont),
-    el("div", { class: "linha" }, ok, el("button", { type: "button", class: "bt vazio", onclick: () => j.close() }, "Cancelar"),
-      el("button", { type: "button", class: "bt vazio perigo", onclick: () => { j.addEventListener("close", () => excluirBingo(b), { once: true }); j.close(); } }, "Excluir"))));
+  }); } }, el("h2", {}, b.texto), el("label", {}, "Situação", st), lc, lm, el("label", { class: "caixa" }, oculta, "Esconder o texto de todo mundo"), lq,
+    decisao(ok, excluirBt(b), el("button", { type: "button", class: "bt vazio", onclick: () => j.close() }, "Cancelar"))));
   j.showModal();
 }
 

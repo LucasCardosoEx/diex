@@ -7,7 +7,7 @@
 
 const CFG = window.AO_CONFIG;
 // Versão deste código. Precisa ser igual ao versao.json e aos ?v= do index.html.
-const VERSAO = "20261227r";
+const VERSAO = "20261227s";
 const $ = (s) => document.querySelector(s);
 const BUCKET = "ao-capas";
 const PRINTS = "ao-prints";
@@ -99,6 +99,16 @@ function botao(texto, classe, acao) {
   return b;
 }
 
+// salvar à direita, excluir à esquerda, cancelar embaixo (../css/botoes.css)
+function decisao(salvar, excluir, cancelar) {
+  const d = el("div", "decisao");
+  salvar.classList.add("salva");
+  excluir?.classList.add("exclui");
+  cancelar?.classList.add("cancela");
+  d.append(...[salvar, excluir, cancelar].filter(Boolean));
+  return d;
+}
+
 function linkAba(rota, texto, classe) {
   const a = el("a", classe, texto);
   a.href = "#/" + rota;
@@ -129,7 +139,7 @@ function pergunta(titulo, texto, { ok = "Confirmar", perigo = false, icone = "�
   $("#pergunta-icone").textContent = icone;
   const sim = $("#pergunta-sim");
   sim.textContent = ok;
-  sim.className = perigo ? "primario perigo-forte" : "primario";
+  sim.className = perigo ? "primario salva perigo-forte" : "primario salva";
   return new Promise((resolve) => {
     const fim = (v) => {
       d.onclose = null;
@@ -2078,12 +2088,9 @@ function formInscricao(depoisDoSorteio = false) {
   f.noValidate = true;
   camposPerfil(f, meu, CAMPOS_PERFIL);
   if (partExtras) camposPerfil(f, meu, CAMPOS_EXTRAS);
-  const acoes = el("div", "acoes");
   const ok = botao(meu ? "Salvar perfil" : "Participar", "primario");
   ok.type = "submit";
-  acoes.append(ok);
-  if (meu && !depoisDoSorteio) acoes.append(botao("Cancelar inscrição", "ghost perigo cancelar-insc", sair));
-  f.append(acoes);
+  f.append(decisao(ok, meu && !depoisDoSorteio ? botao("Cancelar inscrição", "ghost perigo cancelar-insc", sair) : null));
   f.onsubmit = (e) => {
     e.preventDefault();
     salvarInscricao(f);
@@ -2310,9 +2317,7 @@ function blocoTrocaPrevia(previa, meu) {
       ),
       motivos,
     );
-    const acoes = el("div", "acoes");
-    acoes.append(botaoCancelar(() => render(true)), ok);
-    f.append(acoes);
+    f.append(decisao(ok, null, botaoCancelar(() => render(true))));
     f.onsubmit = async (e) => {
       e.preventDefault();
       const certeza = await pergunta(
@@ -2445,9 +2450,7 @@ function blocoTroca(p) {
       motivos,
       txt,
     );
-    const acoes = el("div", "acoes");
-    acoes.append(botaoCancelar(() => render(true)), ok);
-    f.append(acoes);
+    f.append(decisao(ok, null, botaoCancelar(() => render(true))));
     f.onsubmit = async (e) => {
       e.preventDefault();
       const certeza = await pergunta(
@@ -2771,17 +2774,13 @@ function listaSugestoes(lista, editavel) {
       n.value = ep.nota;
       n.placeholder = "Comentário, trailer do jogo, etc. (opcional)";
       n.setAttribute("aria-label", "Comentário");
-      const acoes = el("div", "acoes-editar");
       const ok = botao("Salvar", "primario");
       ok.type = "submit";
-      acoes.append(
-        botaoCancelar(() => {
-          editando = null;
-          edicaoPrints = null;
-          render(true);
-        }),
-        ok,
-      );
+      const acoes = decisao(ok, null, botaoCancelar(() => {
+        editando = null;
+        edicaoPrints = null;
+        render(true);
+      }));
       // guarda o que foi digitado (a tela redesenha ao mexer nos prints)
       f.oninput = () => ((ep.titulo = t.value), (ep.nota = n.value));
       // prints: os atuais (com × para tirar), os novos e o botão de adicionar
@@ -3251,11 +3250,9 @@ function cartaoHistorico(h, ed) {
     e2.value = h.escolheu;
     e2.placeholder = "Quem escolheu";
     e2.setAttribute("aria-label", "Quem escolheu");
-    const acoes = el("div", "acoes-editar");
     const ok = botao("Salvar", "primario");
     ok.type = "submit";
-    acoes.append(botaoCancelar(() => ((editandoHist = null), render(true))), ok);
-    f.append(j, e2, acoes);
+    f.append(j, e2, decisao(ok, null, botaoCancelar(() => ((editandoHist = null), render(true)))));
     f.onsubmit = async (ev) => {
       ev.preventDefault();
       const jogo = j.value.trim().replace(/\s+/g, " ");
@@ -3503,10 +3500,10 @@ function cartaoDatas() {
       edicao.escolha_ate ? (passou(edicao.escolha_ate) ? "Encerrada" : "Aberta até " + textoData(edicao.escolha_ate)) : "Sem prazo"),
     campo("Zerar até", "prazo", "date", edicao.prazo, "Obrigatório"),
   );
-  const acoes = el("div", "acoes");
   const ok = botao("Salvar datas", "primario");
   ok.type = "submit";
-  acoes.append(ok);
+  const acoes = decisao(ok);
+  acoes.classList.add("acoes");
   f.append(acoes);
   f.onsubmit = (e) => {
     e.preventDefault();

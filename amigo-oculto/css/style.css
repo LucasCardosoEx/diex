@@ -1405,7 +1405,7 @@ button.print:hover { border-color: var(--ouro); }
   .botao-awards { width: 38px; padding: 0; justify-content: center; }
   .aw-txt { display: none; }
 }
-.cancelar-insc { margin-left: auto; }
+
 
 /* Aviso de versão nova */
 .aviso-versao {
@@ -1530,7 +1530,7 @@ img.outro-icone { width: 32px; height: 32px; border-radius: 8px; flex: none; }
 
 /* pedidos de entrada atrasada (admin) */
 .pedidos-entrada { margin-top: 18px; }
-.pedido-botoes { display: flex; gap: 8px; margin-left: auto; }
+.pedido-botoes { display: flex; flex-direction: row-reverse; gap: 8px; margin-left: auto; }
 
 /* lembrete na janela de escolha (já zerou / roda em / motivo da troca) */
 .lembrete {
