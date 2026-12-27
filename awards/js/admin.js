@@ -6,7 +6,8 @@ const idDe = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCa
 const secao = (titulo, ...f) => el("section", {}, el("h2", {}, titulo), ...f);
 const formulario = (fn, botao, ...campos) => {
   const ok = el("button", { class: "bt" }, botao);
-  return el("form", { onsubmit: (e) => { e.preventDefault(); tentar(ok, fn); } }, ...campos, ok);
+  const outro = campos.at(-1)?.matches?.(".bt") && campos.pop(); // segundo botão vai para o outro lado
+  return el("form", { onsubmit: (e) => { e.preventDefault(); tentar(ok, fn); } }, ...campos, outro ? el("div", { class: "linha pontas" }, ok, outro) : ok);
 };
 
 async function admin(x, y) {
@@ -15,9 +16,9 @@ async function admin(x, y) {
   if (x === "c" && f === "indicados") return editarCategoria(e, d, y);
   const { data: bot } = await sb.rpc("aw_bot_estado");
   app.replaceChildren(el("div", { class: "admin" },
+    el("div", { class: "barra" }, el("div", { class: "relatorios" }, baixarBt("Resultado", () => baixarResultado(e, d)), baixarBt("Cartela", () => baixarBingo(e, d)))),
     f === "fechada" ? novaEdicao(e) : [painelEdicao(e, d, f), f === "indicados" && painelIndicados(e, d), f === "encerrada" && painelVencedores(e, d)],
-    participantes(e, d), painelBot(bot), secao("Relatórios", el("div", { class: "linha" },
-      bt("Resultado", () => baixarResultado(e, d), "vazio"), bt("BinGEx", () => baixarBingo(e, d), "vazio")))));
+    participantes(e, d), painelBot(bot)));
 }
 
 function novaEdicao(ult) {
@@ -102,13 +103,13 @@ function editarCategoria(e, d, id) {
       await chamar("aw_salvar_categoria", { p_ano: e.ano, p_id: id, p_nome: nome.value, p_descricao: desc.value, p_ordem: c.ordem });
       toast("Categoria salva");
       await recarregar(e.ano);
-    }, "Salvar categoria", el("label", {}, "Nome", nome), el("label", {}, "Descrição", desc)),
+    }, "Salvar categoria", el("label", {}, "Nome", nome), el("label", {}, "Descrição", desc),
       bt("Apagar categoria", async () => {
         if (!(await perguntar(`Apagar ${c.nome}?`, `Ela sai só da edição ${e.ano}.`, "Apagar"))) return;
         await chamar("aw_apagar_categoria", { p_ano: e.ano, p_id: id });
         location.hash = "#/admin";
         await recarregar(e.ano);
-      }, "vazio"))));
+      }, "vazio")))));
 }
 // imagem quadrada e leve antes de enviar
 async function prepararImagem(arq) {

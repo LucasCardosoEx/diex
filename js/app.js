@@ -207,7 +207,7 @@ function separar(p, ids) {
   const vitrine = (p.vitrine || []).filter((i) => ids.includes(i) && !guardados.includes(i));
   return { guardados, vitrine: [...vitrine, ...ids.filter((i) => !vitrine.includes(i) && !guardados.includes(i))] };
 }
-const LIXO = "M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13M10.5 11v5M13.5 11v5", VOLTAR = "M12 20V5M6 11l6-6 6 6";
+const VOLTAR = "M12 20V5M6 11l6-6 6 6";
 
 // inventário: arrasta para organizar, lixinho para guardar
 function inventario(p, meus, { vitrine, guardados }) {
@@ -264,78 +264,18 @@ function inventario(p, meus, { vitrine, guardados }) {
       c.focus();
       salvar();
     });
-    arrastavel(li, c);
+    arrastar(li, c, { aoMover: (x, y) => encaixar(li, x, y), aoSoltar: salvar });
     ul.append(li);
   }
-  function arrastavel(li, c) {
-    let ini = null, voo = null, espera, y = 0, x = 0, rolar, arrastou = false;
-    const comecar = () => {
-      const r = li.getBoundingClientRect();
-      ini.dx = ini.x - r.left; ini.dy = ini.y - r.top;
-      voo = li.cloneNode(true);
-      voo.classList.remove("virada");
-      voo.classList.add("voando");
-      voo.querySelector(".carta").setAttribute("aria-pressed", "false");
-      voo.style.width = r.width + "px";
-      li.parentElement.parentElement.closest(".perfil").append(voo);
-      li.classList.add("vaga");
-      document.documentElement.classList.add("arrastando");
-      arrastou = true;
-      seguir();
-      rolar = setInterval(() => { const v = y < 90 ? -14 : y > innerHeight - 90 ? 14 : 0; if (v) { scrollBy(0, v); encaixar(); } }, 16);
-    };
-    const seguir = () => (voo.style.transform = `translate(${x - ini.dx}px,${y - ini.dy}px) rotate(3deg)`);
-    const encaixar = () => {
-      const alvo = document.elementFromPoint(x, y), outro = alvo?.closest(".inventario .cartas > li"), ul = alvo?.closest(".inventario .cartas") || (alvo?.closest(".guarda") && baixo);
-      if (outro === li || (!outro && (!ul || ul === li.parentElement))) return;
-      if (outro?.getAnimations().length) return; // ainda está deslizando
-      mover(li, () => {
-        if (!outro) return ul.append(li);
-        const depois = outro.parentElement === li.parentElement && li.compareDocumentPosition(outro) & Node.DOCUMENT_POSITION_FOLLOWING;
-        depois ? outro.after(li) : outro.before(li);
-      });
-    };
-    const mexer = (e) => {
-      if (e.pointerId !== ini?.id) return;
-      x = e.clientX; y = e.clientY;
-      if (!voo) {
-        const longe = Math.hypot(x - ini.x, y - ini.y) > 7;
-        if (longe && ini.toque) return acabar(); // era rolagem da página
-        if (!longe || ini.toque) return;
-        comecar();
-      }
-      seguir();
-      encaixar();
-    };
-    const acabar = () => {
-      clearTimeout(espera);
-      clearInterval(rolar);
-      removeEventListener("pointermove", mexer);
-      removeEventListener("pointerup", acabar);
-      removeEventListener("pointercancel", acabar);
-      if (voo) {
-        voo.remove();
-        li.classList.remove("vaga");
-        document.documentElement.classList.remove("arrastando");
-        salvar();
-      }
-      voo = ini = null;
-    };
-    c.addEventListener("pointerdown", (e) => {
-      if (e.button !== 0 || ini) return;
-      arrastou = false;
-      x = e.clientX; y = e.clientY;
-      ini = { id: e.pointerId, x, y, toque: e.pointerType !== "mouse" };
-      if (ini.toque) espera = setTimeout(comecar, 320); // no celular, segurar a carta
-      addEventListener("pointermove", mexer);
-      addEventListener("pointerup", acabar);
-      addEventListener("pointercancel", acabar);
+  function encaixar(li, x, y) {
+    const alvo = document.elementFromPoint(x, y), outro = alvo?.closest(".inventario .cartas > li"), ul = alvo?.closest(".inventario .cartas") || (alvo?.closest(".guarda") && baixo);
+    if (outro === li || (!outro && (!ul || ul === li.parentElement))) return;
+    if (outro?.getAnimations().length) return; // ainda está deslizando
+    mover(li, () => {
+      if (!outro) return ul.append(li);
+      const depois = outro.parentElement === li.parentElement && li.compareDocumentPosition(outro) & Node.DOCUMENT_POSITION_FOLLOWING;
+      depois ? outro.after(li) : outro.before(li);
     });
-    li.addEventListener("touchmove", (e) => voo && e.preventDefault(), { passive: false });
-    c.addEventListener("contextmenu", (e) => arrastou && e.preventDefault());
-    c.addEventListener("dragstart", (e) => e.preventDefault());
-    // soltar depois de arrastar não vira a carta
-    c.addEventListener("click", (e) => { if (arrastou) { e.stopImmediatePropagation(); arrastou = false; } }, true);
   }
   arrumar();
   return el("div", { class: "inventario" }, cima, el("section", { class: "guarda" }, el("h2", {}, "Guardados"), dica, baixo));

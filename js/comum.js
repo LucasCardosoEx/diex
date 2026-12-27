@@ -75,3 +75,68 @@ function conta(sessao = sessaoAtual) {
   desenharTopo({ logado: !!sessao, nick: eu?.nick, avatar: eu?.avatar, admin: eu?.admin, noAdmin: /^#\/admin/.test(location.hash), entrar, sair });
 }
 addEventListener("hashchange", () => conta());
+
+const LIXO = "M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13M10.5 11v5M13.5 11v5";
+// Arrastar um elemento com o mouse ou, no toque, segurando um instante.
+// aoMover(x, y) roda enquanto arrasta; aoSoltar(x, y) no fim (sem coordenadas se foi cancelado).
+function arrastar(no, alca, { aoPegar, aoMover, aoSoltar }) {
+  let ini = null, voo = null, espera, x = 0, y = 0, rolar, arrastou = false;
+  const comecar = () => {
+    const r = no.getBoundingClientRect();
+    ini.dx = ini.x - r.left; ini.dy = ini.y - r.top;
+    voo = no.cloneNode(true);
+    voo.classList.remove("virada");
+    voo.classList.add("voando");
+    voo.querySelector("[aria-pressed]")?.setAttribute("aria-pressed", "false");
+    voo.style.width = r.width + "px";
+    app.append(voo);
+    no.classList.add("vaga");
+    document.documentElement.classList.add("arrastando");
+    arrastou = true;
+    aoPegar?.();
+    seguir();
+    rolar = setInterval(() => { const v = y < 90 ? -14 : y > innerHeight - 90 ? 14 : 0; if (v) { scrollBy(0, v); aoMover(x, y); } }, 16);
+  };
+  const seguir = () => (voo.style.transform = `translate(${x - ini.dx}px,${y - ini.dy}px) rotate(3deg)`);
+  const mexer = (e) => {
+    if (e.pointerId !== ini?.id) return;
+    x = e.clientX; y = e.clientY;
+    if (!voo) {
+      const longe = Math.hypot(x - ini.x, y - ini.y) > 7;
+      if (longe && ini.toque) return acabar(); // era rolagem da página
+      if (!longe || ini.toque) return;
+      comecar();
+    }
+    seguir();
+    aoMover(x, y);
+  };
+  const acabar = (e) => {
+    clearTimeout(espera);
+    clearInterval(rolar);
+    removeEventListener("pointermove", mexer);
+    removeEventListener("pointerup", acabar);
+    removeEventListener("pointercancel", acabar);
+    const foi = !!voo;
+    voo?.remove();
+    voo = ini = null;
+    if (!foi) return;
+    no.classList.remove("vaga");
+    document.documentElement.classList.remove("arrastando");
+    e?.type === "pointerup" ? aoSoltar(x, y) : aoSoltar();
+  };
+  alca.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 || ini) return;
+    arrastou = false;
+    x = e.clientX; y = e.clientY;
+    ini = { id: e.pointerId, x, y, toque: e.pointerType !== "mouse" };
+    if (ini.toque) espera = setTimeout(comecar, 320);
+    addEventListener("pointermove", mexer);
+    addEventListener("pointerup", acabar);
+    addEventListener("pointercancel", acabar);
+  });
+  no.addEventListener("touchmove", (e) => voo && e.preventDefault(), { passive: false });
+  alca.addEventListener("contextmenu", (e) => arrastou && e.preventDefault());
+  alca.addEventListener("dragstart", (e) => e.preventDefault());
+  // soltar depois de arrastar não conta como clique
+  alca.addEventListener("click", (e) => { if (arrastou) { e.stopImmediatePropagation(); arrastou = false; } }, true);
+}
