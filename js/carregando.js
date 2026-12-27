@@ -26,16 +26,25 @@
 
   const tela = document.getElementById("carregamento");
   const inicio = Date.now();
-  // vindo de outra parte do site: sem tela cheia, só aparece o nome se demorar
-  const interno = document.referrer.startsWith(raiz.href);
-  if (interno) tela.classList.add("interno");
-  // chamado quando a primeira carga termina; na primeira visita fica um mínimo para não piscar
-  window.fimCarregamento = () => {
-    if (!tela.isConnected) return;
-    setTimeout(() => {
-      tela.classList.add("fim");
-      setTimeout(() => tela.remove(), interno ? 150 : 450);
-    }, interno ? 0 : Math.max(0, 500 - (Date.now() - inicio)));
+  const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+  // espera as fontes e as imagens que já aparecem na tela
+  const pronto = () => Promise.all([
+    document.fonts.ready,
+    ...[...document.images]
+      .filter((i) => !i.complete && i.getBoundingClientRect().top < innerHeight)
+      .map((i) => new Promise((r) => { i.addEventListener("load", r); i.addEventListener("error", r); })),
+  ]);
+  // chamado quando os dados chegam; imagem lenta segura no máximo 4 s
+  let saindo = false;
+  window.fimCarregamento = async () => {
+    if (saindo) return;
+    saindo = true;
+    await espera(0); // deixa a tela ser montada
+    await Promise.race([pronto(), espera(4000)]);
+    await espera(Math.max(0, 500 - (Date.now() - inicio)));
+    tela.classList.add("fim");
+    await espera(450);
+    tela.remove();
   };
 
   // com a página parada, já deixa as outras seções baixadas
