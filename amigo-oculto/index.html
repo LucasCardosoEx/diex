@@ -42,22 +42,14 @@
     <!-- fontes hospedadas no próprio site (sem Google Fonts) -->
     <link rel="preload" href="fonts/bricolage-grotesque-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="css/style.css?v=20261226a" />
-    <link rel="stylesheet" href="../css/tema.css?v=2" />
+    <link rel="stylesheet" href="css/style.css?v=20261227a" />
+    <link rel="stylesheet" href="../css/tema.css?v=3" />
+    <link rel="stylesheet" href="../css/carregando.css?v=1" />
   </head>
   <body>
     <canvas id="fundo" aria-hidden="true"></canvas>
-    <!-- Tela de carregamento (some sozinha quando o site termina de carregar) -->
-    <div class="carregamento" id="carregamento" role="status" aria-live="polite">
-      <div class="carr-moldura">
-        <img class="carr-foto" alt="" />
-        <img class="carr-foto" alt="" />
-      </div>
-      <p class="carr-titulo">Carregando<span class="pontos"><i>.</i><i>.</i><i>.</i></span></p>
-      <p class="carr-frase"></p>
-      <div class="carr-barra" aria-hidden="true"><span></span></div>
-    </div>
-    <script src="js/carregando.js?v=20261226a"></script>
+    <div class="carregamento" id="carregamento" role="status" aria-label="Carregando"><span>DiEx</span></div>
+    <script src="../js/carregando.js?v=1"></script>
     <div class="pagina">
       <header class="topo">
         <a class="volta-diex" hidden href="../" aria-label="Voltar para o DiEx">DiEx</a>
@@ -213,10 +205,10 @@
         </label>
 
         <div class="janela-botoes">
-          <button type="button" class="ghost" id="jogo-cancelar" data-sem-som>
+          <button type="button" class="ghost" id="jogo-cancelar">
             Cancelar
           </button>
-          <button type="button" class="primario" id="jogo-confirmar" data-sem-som disabled>
+          <button type="button" class="primario" id="jogo-confirmar" disabled>
             Confirmar jogo
           </button>
         </div>
@@ -230,8 +222,8 @@
         <h2 id="pergunta-titulo"></h2>
         <p id="pergunta-texto"></p>
         <div class="janela-botoes">
-          <button type="button" class="ghost" id="pergunta-nao" data-sem-som>Cancelar</button>
-          <button type="button" class="primario" id="pergunta-sim" data-sem-som>Confirmar</button>
+          <button type="button" class="ghost" id="pergunta-nao">Cancelar</button>
+          <button type="button" class="primario" id="pergunta-sim">Confirmar</button>
         </div>
       </div>
     </dialog>
@@ -239,7 +231,7 @@
     <!-- Ver um print grande -->
     <dialog class="janela foto" id="janela-foto" aria-label="Print do jogo">
       <img id="foto-grande" alt="" />
-      <button type="button" class="ghost fechar-foto" id="foto-fechar" data-sem-som aria-label="Fechar">×</button>
+      <button type="button" class="ghost fechar-foto" id="foto-fechar" aria-label="Fechar">×</button>
     </dialog>
 
     <div class="toast" id="toast" role="status" hidden></div>
@@ -247,8 +239,7 @@
     <!-- biblioteca do Supabase hospedada no próprio site (v2.45.4), sem depender de CDN -->
     <script src="../js/fundo.js?v=2"></script>
     <script src="../js/vendor/supabase.js?v=2.45.4"></script>
-    <script src="js/config.js?v=20261226a"></script>
-    <script src="js/app.js?v=20261226a"></script>
-    <script src="js/extras.js?v=20261226a"></script>
+    <script src="js/config.js?v=20261227a"></script>
+    <script src="js/app.js?v=20261227a"></script>
   </body>
 </html>

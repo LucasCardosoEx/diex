@@ -7,7 +7,7 @@
 
 const CFG = window.AO_CONFIG;
 // Versão deste código. Precisa ser igual ao versao.json e aos ?v= do index.html.
-const VERSAO = "20261226a";
+const VERSAO = "20261227a";
 const $ = (s) => document.querySelector(s);
 const BUCKET = "ao-capas";
 const PRINTS = "ao-prints";
@@ -55,47 +55,6 @@ function gravarLocal(chave, valor) {
 }
 
 // ---------------------------------------------------------------------
-//  Sons
-// ---------------------------------------------------------------------
-// Sons só em momentos marcantes (sem som de clique)
-const audios = {};
-const VOLUME = 0.28; // volume geral, fixo
-// multiplicador por som, calculado para todos soarem parecidos (o tambor um pouco mais alto)
-const AJUSTE = { confirmar: 1.28, desistiu: 3.07, fase: 1.08, hl3: 0.55, hmm: 2.33, jogando: 1.17, primeiro: 0.69, resultado: 0.5, revelar: 1.92, sorteio: 1.92, tambor: 1.3, todos: 0.7, ultimodia: 3.57, zerou: 1.3, sugestao: 1.36, hover: 0.3, ost: 0.53, cancelar: 0.53, salvar: 1.24 };
-
-// Para a trilha surpresa abaixando o volume aos poucos (ao sair da aba ou na revelação)
-function pararOst() {
-  const a = audios.ost;
-  if (!a || a.paused) return;
-  const passo = a.volume / 12;
-  const t = setInterval(() => {
-    if (a.volume - passo <= 0.01) {
-      clearInterval(t);
-      a.pause();
-      return;
-    }
-    a.volume -= passo;
-  }, 60);
-}
-
-function som(nome) {
-  if (nome === "tambor" || nome === "revelar" || nome === "resultado") pararOst();
-  try {
-    let a = audios[nome];
-    if (!a) {
-      a = audios[nome] = new Audio(`songs/${nome}.mp3`);
-      // a trilha (ost) é grande: só baixa quando for tocar
-      a.preload = nome === "ost" ? "none" : "auto";
-    }
-    a.currentTime = 0;
-    a.volume = Math.min(1, VOLUME * (AJUSTE[nome] || 1));
-    const p = a.play();
-    if (p) p.catch(() => {});
-  } catch {}
-}
-
-
-// ---------------------------------------------------------------------
 //  Confete (leve, some sozinho; desligado se o sistema pede menos animação)
 // ---------------------------------------------------------------------
 function confete(qtd = 80) {
@@ -126,20 +85,11 @@ function el(tag, classe, texto) {
   return e;
 }
 
-// Botões que já tocam um som próprio não tocam o "confirmar" do clique
-function semSom(e) {
-  e.dataset.semSom = "";
-  return e;
-}
-
-// Botão "Cancelar" de formulário: toca o som de cancelar (e não o de confirmar)
+// Botão "Cancelar" de formulário
 function botaoCancelar(acao, texto = "Cancelar", classe = "ghost") {
-  return semSom(
-    botao(texto, classe, () => {
-      som("cancelar");
+  return botao(texto, classe, () => {
       acao();
-    }),
-  );
+    });
 }
 
 function botao(texto, classe, acao) {
@@ -187,7 +137,6 @@ function pergunta(titulo, texto, { ok = "Confirmar", perigo = false, icone = "�
       resolve(v);
     };
     sim.onclick = () => {
-      d.dataset.confirmado = "1"; // fechou confirmando: sem som de cancelar
       fim(true);
     };
     $("#pergunta-nao").onclick = () => fim(false);
@@ -817,8 +766,7 @@ async function carregarTudo() {
   if (window.fimCarregamento) window.fimCarregamento();
   if (mudouFase) {
     // fase avançou (para todo mundo com o site aberto): som + aviso
-    if (edicao.fase === "sorteado") som("sorteio");
-    else if (edicao.fase === "encerrado") (som("resultado"), confete(80));
+    if (edicao.fase === "encerrado") confete(80);
     const msgs = {
       sorteado: "O sorteio saiu! 🎁",
       encerrado: "O resultado saiu! 🎉",
@@ -834,7 +782,6 @@ async function carregarTudo() {
     antesEscolheram < contagem.participantes &&
     contagem.escolheram === contagem.participantes
   ) {
-    som("todos");
     toast("Todo mundo escolheu! Já dá para encerrar. 🎉");
   }
   avisoUltimoDia();
@@ -854,7 +801,6 @@ function avisoUltimoDia() {
   const chave = "ao_ultimo_" + edicao.prazo;
   if (lerLocal(chave)) return;
   gravarLocal(chave, "1");
-  som("ultimodia");
   toast("Último dia para zerar! ⏰");
 }
 function faixaUltimoDia() {
@@ -889,7 +835,6 @@ async function conferirVersao() {
       (d) => d && new Date(d).getTime() > ultimaCarga && passou(d),
     );
   if (cruzou) {
-    som("fase"); // inscrição ou escolha acabou de fechar pelo horário
     const fechouInscricao = edicao.fase === "inscricao" && passou(edicao.inscricao_ate);
     toast(fechouInscricao ? "As inscrições encerraram! 🔒" : "O prazo para escolher o jogo acabou! 🔒");
     return carregar();
@@ -939,7 +884,6 @@ async function salvarInscricao(form) {
   }
   if (r && zeradosOk) toast(novo ? "Você está dentro! 🎁" : "Perfil salvo.");
   if (r) {
-    som(novo ? "confirmar" : "salvar");
     carregar();
   }
 }
@@ -951,7 +895,6 @@ let saindo = false;
 async function deslogar() {
   if (saindo) return;
   saindo = true;
-  pararOst();
   try {
     await Promise.race([sb.auth.signOut({ scope: "local" }), new Promise((ok) => setTimeout(ok, 3000))]);
   } catch (e) {
@@ -1016,8 +959,6 @@ async function sugerir(para, form) {
     return;
   }
   const meuPar = pares.find((p) => p.quem === meuId());
-  if (meuPar && meuPar.tirou === para && lerLocal(chavePresente()) === "1") som("hmm");
-  else som("sugestao");
   // mostra na hora usando as imagens que já estão no navegador
   enviados.forEach((c, k) => capas.set(c, { url: URL.createObjectURL(pend[k]), expira: Date.now() + 3600_000 }));
   printsPendentes.delete(para);
@@ -1104,7 +1045,6 @@ async function salvarEdicao(id, form) {
     if (enviados.length) await sb.storage.from(PRINTS).remove(enviados);
     return;
   }
-  som("salvar");
   // 3) os prints que saíram ficam soltos: apaga da pasta
   const removidos = ((sug && sug.prints) || []).filter((c) => !novaLista.includes(c));
   if (removidos.length) sb.storage.from(PRINTS).remove(removidos);
@@ -1175,18 +1115,14 @@ async function mudarStatus(status) {
   }
   const primeiro = status === "zerado" && !pares.some((p) => p !== meu && p.status === "zerado");
   if (primeiro) {
-    som("primeiro");
     confete(200);
     toast("Primeiro a zerar da edição! 🥇");
   } else if (status === "zerado") {
-    som("zerou");
     confete(120);
     toast("Zerou! 🏆");
   } else if (status === "jogando") {
-    som("jogando");
     toast("Bora! 🎮");
   } else if (status === "desistiu") {
-    som("desistiu");
     toast("Fica para a próxima… 🏳️");
   } else {
     toast("Status atualizado.");
@@ -1216,7 +1152,6 @@ function chavePresente() {
 }
 function abrirPresente() {
   gravarLocal(chavePresente(), "1");
-  som("sorteio");
   confete(90);
   render(true);
   const c = document.querySelector(".sorteio");
@@ -1412,8 +1347,6 @@ async function confirmarJogo() {
   botaoOk.textContent = "Confirmar jogo";
   validarEscolha();
   if (ok) {
-    som("confirmar");
-    $("#janela-jogo").dataset.confirmado = "1";
     $("#janela-jogo").close();
     carregar();
   }
@@ -1841,7 +1774,6 @@ async function postarRelatorio(b, ed = edicao, todos = pares) {
     });
     if (up.error) throw up.error;
     const ok = await chamar("ao_postar_relatorio", { p_ano: ed.ano, p_caminho: caminho }, "Relatório postado no Discord! 📸");
-    if (ok) som("confirmar");
   } catch (e) {
     console.error(e);
     toast(
@@ -1856,7 +1788,7 @@ async function postarRelatorio(b, ed = edicao, todos = pares) {
 }
 
 function botaoPostar(ed, todos) {
-  const b = semSom(botao("Postar no Discord", "discord", () => postarRelatorio(b, ed, todos)));
+  const b = botao("Postar no Discord", "discord", () => postarRelatorio(b, ed, todos));
   return b;
 }
 
@@ -2173,7 +2105,6 @@ function formInscricao(depoisDoSorteio = false) {
   if (partExtras) camposPerfil(f, meu, CAMPOS_EXTRAS);
   const acoes = el("div", "acoes");
   const ok = botao(meu ? "Salvar perfil" : "Participar", "primario");
-  semSom(ok); // o som toca quando der certo (confirmar ao entrar, salvar ao editar)
   ok.type = "submit";
   acoes.append(ok);
   if (meu && !depoisDoSorteio) acoes.append(botao("Cancelar inscrição", "ghost perigo cancelar-insc", sair));
@@ -2208,7 +2139,7 @@ function cartaoSorteio() {
           ? "Alguém entrou atrasado e foi encaixado na corrente logo depois de você. Agora você tirou outra pessoa. Abra quando ninguém estiver olhando 👀"
           : "Abra quando ninguém estiver olhando a sua tela 👀",
       ),
-      semSom(botao("Abrir o presente", "primario grande", abrirPresente)),
+      botao("Abrir o presente", "primario grande", abrirPresente),
     );
     return c;
   }
@@ -2660,9 +2591,9 @@ async function mudarStatusDe(ed, par, status) {
     par.status = antes;
     return render(true);
   }
-  if (status === "zerado") (som("zerou"), confete(120), toast("Zerou! 🏆"));
-  else if (status === "jogando") (som("jogando"), toast("Bora! 🎮"));
-  else if (status === "desistiu") (som("desistiu"), toast("Fica para a próxima… 🏳️"));
+  if (status === "zerado") (confete(120), toast("Zerou! 🏆"));
+  else if (status === "jogando") toast("Bora! 🎮");
+  else if (status === "desistiu") toast("Fica para a próxima… 🏳️");
   else toast("Status atualizado.");
 }
 
@@ -2671,7 +2602,7 @@ function seletorStatus(atual, aoMudar = mudarStatus) {
   g.setAttribute("role", "group");
   g.setAttribute("aria-label", "Seu progresso");
   Object.entries(STATUS).forEach(([k, t]) => {
-    const b = semSom(botao(t, k === atual ? "on " + k : k, () => aoMudar(k)));
+    const b = botao(t, k === atual ? "on " + k : k, () => aoMudar(k));
     b.setAttribute("aria-pressed", String(k === atual));
     g.append(b);
   });
@@ -2766,7 +2697,7 @@ function viewSugestoes() {
     f.oninput = () => rascunhos.set(p.user_id, { titulo: t.value, nota: n.value });
     n.placeholder = "Comentário, trailer do jogo, etc. (opcional)";
     n.setAttribute("aria-label", "Comentário");
-    const b = semSom(botao("Adicionar", "primario")); // toca o som da sugestão ao dar certo
+    const b = botao("Adicionar", "primario");
     b.type = "submit";
     f.append(t, n);
     if (colunasNovas) {
@@ -2866,7 +2797,7 @@ function listaSugestoes(lista, editavel) {
       n.placeholder = "Comentário, trailer do jogo, etc. (opcional)";
       n.setAttribute("aria-label", "Comentário");
       const acoes = el("div", "acoes-editar");
-      const ok = semSom(botao("Salvar", "primario"));
+      const ok = botao("Salvar", "primario");
       ok.type = "submit";
       acoes.append(
         botaoCancelar(() => {
@@ -2940,7 +2871,7 @@ function listaSugestoes(lista, editavel) {
       lapis.setAttribute("aria-label", "Editar " + s.titulo);
       lapis.title = "Editar";
       // remover toca o som de cancelar (e não o de confirmar)
-      const x = semSom(botao("×", "icone-x", () => (som("cancelar"), apagarSugestao(s.id))));
+      const x = botao("×", "icone-x", () => apagarSugestao(s.id));
       x.setAttribute("aria-label", "Remover " + s.titulo);
       x.title = "Remover";
       li.append(lapis, x);
@@ -2987,21 +2918,18 @@ function cartaoPar(p, grande, fase = "tudo") {
 
 let rufando = false;
 let etapaNova = false; // anima só o que acabou de abrir
-const ESPERA_REVELAR = 8400; // ms: tempo do suspense (acompanha o tambor.mp3)
+const ESPERA_REVELAR = 2600; // ms: tempo do suspense
 
 function suspense(depois) {
   if (rufando) return;
   rufando = true;
   etapaNova = false;
-  som("tambor");
   const palco = document.querySelector(".palco");
   if (palco) palco.classList.add("rufando");
-  // espera o som do tambor (baú do Zelda, ~8,4 s)
   setTimeout(() => {
     rufando = false;
     depois();
     etapaNova = true;
-    som("revelar");
     render(true);
     etapaNova = false;
   }, ESPERA_REVELAR);
@@ -3063,9 +2991,9 @@ function viewRevelacao() {
   }
   const acoes = el("div", "acoes centro");
   if (etapa === "pessoa") {
-    acoes.append(semSom(botao("Revelar quem tirou", "primario", revelarPessoa)));
+    acoes.append(botao("Revelar quem tirou", "primario", revelarPessoa));
   } else if (etapa === "jogo") {
-    acoes.append(semSom(botao("Revelar o jogo", "primario", revelarJogo)));
+    acoes.append(botao("Revelar o jogo", "primario", revelarJogo));
   } else if (revelados < total) {
     acoes.append(
       botao("Mostrar tudo", "ghost", () => {
@@ -3318,7 +3246,6 @@ async function salvarHist(h, campos) {
     return false;
   }
   toast("Salvo.");
-  if (!("status" in campos)) som("salvar");
   return true;
 }
 
@@ -3350,7 +3277,7 @@ function cartaoHistorico(h, ed) {
     e2.placeholder = "Quem escolheu";
     e2.setAttribute("aria-label", "Quem escolheu");
     const acoes = el("div", "acoes-editar");
-    const ok = semSom(botao("Salvar", "primario"));
+    const ok = botao("Salvar", "primario");
     ok.type = "submit";
     acoes.append(botaoCancelar(() => ((editandoHist = null), render(true))), ok);
     f.append(j, e2, acoes);
@@ -3547,7 +3474,6 @@ async function salvarDatas(f) {
     "Datas salvas.",
   );
   if (r) {
-    som("salvar");
     carregar();
   }
 }
@@ -3574,7 +3500,7 @@ function blocoPrazo() {
   i.name = "prazo";
   i.value = edicao.prazo || "";
   i.setAttribute("aria-label", "Zerar até");
-  const ok = semSom(botao("Salvar prazo", "primario"));
+  const ok = botao("Salvar prazo", "primario");
   ok.type = "submit";
   f.append(i, ok);
   f.onsubmit = (e) => {
@@ -3603,7 +3529,7 @@ function cartaoDatas() {
     campo("Zerar até", "prazo", "date", edicao.prazo, "Obrigatório"),
   );
   const acoes = el("div", "acoes");
-  const ok = semSom(botao("Salvar datas", "primario"));
+  const ok = botao("Salvar datas", "primario");
   ok.type = "submit";
   acoes.append(ok);
   f.append(acoes);
@@ -3698,7 +3624,6 @@ async function encaixar(id) {
   );
   if (!ok) return;
   if (await chamar("ao_encaixar", { p_ano: edicao.ano, p_user: id }, `${nick} entrou na corrente! 🧩`)) {
-    som("confirmar");
     carregar();
   }
 }
@@ -4042,56 +3967,10 @@ window.addEventListener("hashchange", () => {
 //  Início
 // ---------------------------------------------------------------------
 (async function iniciar() {
-  // "confirmar" na maioria dos cliques. Ficam de fora: botões com som próprio
-  // (marcados com data-sem-som), o seletor de status e o ícone (easter egg).
-  document.addEventListener("click", (e) => {
-    const alvo = e.target.closest && e.target.closest("button, a[href], label.botao-print");
-    if (!alvo || alvo.disabled) return;
-    if (alvo.closest("[data-sem-som], .segmentado, .marca")) return;
-    som("confirmar");
-  });
-
-  // hover: só com mouse de verdade, uma vez por elemento, sem metralhar
-  if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
-    let ultimo = null,
-      quando = 0;
-    document.addEventListener("mouseover", (e) => {
-      const alvo = e.target.closest && e.target.closest("button, a[href], label.botao-print, .print");
-      if (!alvo || alvo === ultimo || alvo.disabled) return;
-      ultimo = alvo;
-      const agora = Date.now();
-      if (agora - quando < 70) return;
-      quando = agora;
-      som("hover");
-    });
-    document.addEventListener("mouseout", (e) => {
-      if (ultimo && !ultimo.contains(e.relatedTarget)) ultimo = null;
-    });
-  }
-
-  // trilha surpresa: com a aba aberta e visível, ~1 chance em 45 por minuto
-  // (em média uma vez a cada 45 min), nunca durante a revelação
-  let interagiu = false;
-  document.addEventListener("pointerdown", () => (interagiu = true), { once: true });
-  setInterval(() => {
-    if (!interagiu || document.hidden || rufando) return;
-    const ost = audios.ost;
-    if (ost && !ost.paused) return; // já está tocando
-    if (Math.random() < 1 / 45) som("ost");
-  }, 60_000);
-
   $("#jogo-nome").addEventListener("input", validarEscolha);
   $("#jogo-ciente").addEventListener("change", validarEscolha);
   $("#jogo-capa").addEventListener("change", quandoEscolherArquivo);
   $("#jogo-cancelar").onclick = () => $("#janela-jogo").close();
-  // Toda janela que fecha sem confirmar (Cancelar, ×, Esc, clique fora) toca o som de cancelar
-  ["#janela-pergunta", "#janela-jogo", "#janela-foto"].forEach((id) =>
-    $(id).addEventListener("close", (e) => {
-      const d = e.currentTarget;
-      if (d.dataset.confirmado) delete d.dataset.confirmado;
-      else som("cancelar");
-    }),
-  );
   $("#jogo-confirmar").onclick = confirmarJogo;
   $("#form-jogo").addEventListener("submit", (e) => e.preventDefault());
   // rodapé: link do evento e "copiar" o Discord
@@ -4168,7 +4047,6 @@ window.addEventListener("hashchange", () => {
   conferirAtualizacao();
   setInterval(conferirAtualizacao, 5 * 60_000);
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) pararOst();
     if (document.hidden && versaoNova) atualizarAgora();
     else if (!document.hidden) conferirAtualizacao();
   });

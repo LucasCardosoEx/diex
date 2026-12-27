@@ -7,7 +7,7 @@
 
 const CFG = window.QZ_CONFIG;
 // Versão deste código. Precisa ser igual ao versao.json e aos ?v= do index.html.
-const VERSAO = "20261226a";
+const VERSAO = "20261227a";
 const $ = (s) => document.querySelector(s);
 const MAX_TEXTO = 2000;
 
@@ -62,35 +62,6 @@ function lerRascunho() {
 }
 function salvarRascunho(r) {
   gravarLocal(chaveRascunho(), Object.keys(r).length ? JSON.stringify(r) : null);
-}
-
-// ---------------------------------------------------------------------
-//  Sons (os mesmos do Amigo Oculto, na pasta songs/)
-// ---------------------------------------------------------------------
-const audios = {};
-const VOLUME = 0.28;
-const AJUSTE = { confirmar: 1.28, salvar: 1.24, cancelar: 0.53, hover: 0.3, zerou: 1.3, desistiu: 3.07, hl3: 0.55, fase: 1.08 };
-// esperarToque: se o navegador bloquear (a pessoa ainda não tocou na página),
-// o som toca no primeiro clique/tecla em vez de se perder
-function som(nome, esperarToque = false) {
-  try {
-    let a = audios[nome];
-    if (!a) a = audios[nome] = new Audio(`songs/${nome}.mp3`);
-    a.currentTime = 0;
-    a.volume = Math.min(1, VOLUME * (AJUSTE[nome] || 1));
-    const p = a.play();
-    if (p)
-      p.catch((e) => {
-        if (!esperarToque || !e || e.name !== "NotAllowedError") return;
-        const tocar = () => {
-          document.removeEventListener("pointerdown", tocar, true);
-          document.removeEventListener("keydown", tocar, true);
-          som(nome);
-        };
-        document.addEventListener("pointerdown", tocar, true);
-        document.addEventListener("keydown", tocar, true);
-      });
-  } catch {}
 }
 
 function confete(qtd = 90) {
@@ -158,7 +129,6 @@ function pergunta(titulo, texto, { ok = "Confirmar", perigo = false, icone = "�
     const fim = (v) => {
       d.onclose = null;
       if (d.open) d.close();
-      if (!v) som("cancelar");
       resolve(v);
     };
     sim.onclick = () => fim(true);
@@ -704,7 +674,6 @@ async function entregar() {
   await salvarPerfil(true); // nick e foto atualizados antes do aviso no Discord
   if (await chamar("qz_enviar", { p_respostas: respostas }, "Prova entregue! 📨")) {
     salvarRascunho({});
-    som("salvar");
     confete(40);
     await carregar();
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -729,7 +698,6 @@ async function salvarConfig(dados, ok) {
     ok,
   );
   if (r) {
-    som(dados.aberto != null && dados.aberto !== config.aberto ? "fase" : "salvar");
     await carregar();
   }
   return r;
@@ -847,7 +815,6 @@ async function salvarEditor() {
     "Pergunta salva.",
   );
   if (r) {
-    som("salvar");
     // o que saiu da pergunta (trocado ou removido) é apagado da pasta
     const ficam = new Set([e.imagem, e.video, ...(e.tipo === "multipla" ? imgs : [])].filter(Boolean));
     apagarSeSobrando([...e.originais, ...e.enviadas].filter((c) => !ficam.has(c)), e.id);
@@ -920,9 +887,8 @@ async function avaliar(t, status) {
   if (await chamar("qz_avaliar", { p_user: t.user_id, p_status: status, p_comentario: comentario }, msg)) {
     notas.delete(t.user_id);
     if (status === "aprovado") {
-      som("zerou");
       confete(60);
-    } else if (status === "reprovado") som("desistiu");
+    }
     await carregar();
   }
 }
@@ -973,7 +939,6 @@ async function mandarBoletim() {
   if (!ok) return;
   const r = await chamar("qz_postar_notas", {});
   if (r) {
-    som("confirmar");
     toast(`Boletim enviado com ${r} nota${r === 1 ? "" : "s"}. 📊`);
   }
 }
@@ -1193,22 +1158,8 @@ async function enviarProgresso(forcar = false) {
   if (error) console.warn("progresso", error.message);
 }
 
-// Som de abertura (fase.mp3) quando a pessoa começa a prova. O navegador só
-// deixa tocar som depois de um toque na página, então toca no primeiro toque
-// dentro da prova (uma vez por vez que a página abre).
-let tocouAbertura = false;
-function somDeAbertura() {
-  if (tocouAbertura || !fazendoAgora()) return false;
-  tocouAbertura = true;
-  som("fase");
-  return true;
-}
-
 // em qual pergunta a pessoa está (a última que ela tocou)
 function marcarPerguntaAtual(e) {
-  // discursiva: o primeiro clique no campo de texto toca a abertura
-  // (nas alternativas quem toca é o próprio clique na opção)
-  if (e.type === "focusin" && e.target && e.target.tagName === "TEXTAREA" && e.target.closest(".form")) somDeAbertura();
   const c = e.target && e.target.closest && e.target.closest(".f-perg[data-id]");
   if (!c) return;
   const i = perguntas.findIndex((q) => q.id === c.dataset.id);
@@ -1290,7 +1241,6 @@ function cartaoPergunta(q, i, r) {
       inp.checked = r[q.id] === idx;
       inp.onchange = () => {
         // o primeiro toque na prova toca a abertura; depois, cada escolha toca "confirmar"
-        if (!somDeAbertura()) som("confirmar");
         const atual = lerRascunho();
         atual[q.id] = idx;
         salvarRascunho(atual);
@@ -1302,7 +1252,6 @@ function cartaoPergunta(q, i, r) {
       inp.onclick = () => {
         const atual = lerRascunho();
         if (atual[q.id] !== idx) return;
-        som("cancelar");
         inp.checked = false;
         delete atual[q.id];
         salvarRascunho(atual);
@@ -1316,7 +1265,6 @@ function cartaoPergunta(q, i, r) {
     let limpar = null;
     if (!q.obrigatoria) {
       limpar = botao("Limpar seleção", "link", () => {
-        som("cancelar");
         const atual = lerRascunho();
         delete atual[q.id];
         salvarRascunho(atual);
@@ -1379,9 +1327,8 @@ function cartaoResultado() {
     gravarLocal(chave, marca);
     setTimeout(() => {
       if (t.status === "aprovado") {
-        som("zerou", true);
         confete();
-      } else if (t.status === "reprovado") som("desistiu", true);
+      }
     }, 300);
   }
   const placar =
@@ -1754,7 +1701,6 @@ async function baixarCertificado(t) {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
-    som("confirmar");
     toast("Certificado baixado! 🎓");
   } catch (e) {
     console.error(e);
@@ -2339,7 +2285,6 @@ function edEditor() {
   }
   pe.append(
     botao("Cancelar", "ghost", () => {
-      som("cancelar");
       fecharEditor();
     }),
     botao("Salvar", "primario", salvarEditor),
@@ -2791,24 +2736,6 @@ function atualizarAgora() {
 //  Começo
 // ---------------------------------------------------------------------
 (async function iniciar() {
-  // som ao passar o mouse (só com mouse de verdade)
-  if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
-    let ultimo = null,
-      quando = 0;
-    document.addEventListener("mouseover", (e) => {
-      const alvo = e.target.closest && e.target.closest("button, a[href], .opcao");
-      if (!alvo || alvo === ultimo || alvo.disabled) return;
-      ultimo = alvo;
-      const agora = Date.now();
-      if (agora - quando < 70) return;
-      quando = agora;
-      som("hover");
-    });
-    document.addEventListener("mouseout", (e) => {
-      if (ultimo && !ultimo.contains(e.relatedTarget)) ultimo = null;
-    });
-  }
-
   // saiu da aba no meio da prova? o professor percebe 👀
   let saiuEm = 0,
     flagrou = false;

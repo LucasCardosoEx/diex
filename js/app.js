@@ -167,7 +167,16 @@ function verCarrossel(palco) {
   const trilho = el("ul", { class: "trilho" }, pessoas.map((p) =>
     el("li", {}, el("a", { href: "#/p/" + p.slug, draggable: "false" }, foto(p, 128), foto(p, 256), el("b", {}, p.nick), el("span", {}, tituloDe(p) || quantos(feitosDe(p)))))));
   const andar = (d) => trilho.scrollBy({ left: d * trilho.clientWidth * 0.8, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  palco.replaceChildren(trilho, el("div", { class: "setas" }, el("button", { class: "bt vazio", onclick: () => andar(-1) }, "Anterior"), el("button", { class: "bt vazio", onclick: () => andar(1) }, "Próximo")));
+  const seta = (d, nome) => el("button", { class: "seta " + (d < 0 ? "volta" : "vai"), "aria-label": nome, onclick: () => andar(d) }, desenho(d < 0 ? "M15 4l-8 8 8 8" : "M9 4l8 8-8 8"));
+  const volta = seta(-1, "Voltar"), vai = seta(1, "Avançar");
+  palco.replaceChildren(el("div", { class: "carrossel" }, trilho, volta, vai));
+  // cada seta some quando não há mais nada daquele lado
+  const conferir = () => {
+    volta.hidden = trilho.scrollLeft < 8;
+    vai.hidden = trilho.scrollLeft > trilho.scrollWidth - trilho.clientWidth - 8;
+  };
+  trilho.addEventListener("scroll", conferir, { passive: true });
+  new ResizeObserver(conferir).observe(trilho);
   // no toque o navegador já arrasta; com o mouse, a gente arrasta
   let ini = null, andou = 0;
   trilho.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse" && e.button === 0) { ini = { x: e.clientX, s: trilho.scrollLeft }; andou = 0; } });
@@ -385,4 +394,4 @@ addEventListener("hashchange", () => { render(); scrollTo(0, 0); app.focus({ pre
   await identificar(data.session);
   await carregar();
   render();
-})();
+})().finally(() => window.fimCarregamento());

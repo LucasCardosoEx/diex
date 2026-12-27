@@ -15,9 +15,12 @@
     <link rel="apple-touch-icon" href="img/icone-180.png" />
     <link rel="preload" href="fonts/bricolage-grotesque-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="img/embaixadora.webp" as="image" type="image/webp" />
-    <link rel="stylesheet" href="css/style.css?v=2" />
+    <link rel="stylesheet" href="css/style.css?v=3" />
+    <link rel="stylesheet" href="css/carregando.css?v=1" />
   </head>
   <body>
+    <div class="carregamento" id="carregamento" role="status" aria-label="Carregando"><span>DiEx</span></div>
+    <script src="js/carregando.js?v=1"></script>
     <canvas id="fundo" aria-hidden="true"></canvas>
     <a class="pular" href="#app">Ir para o conteúdo</a>
     <header class="topo">
@@ -34,6 +37,6 @@
     <div id="toast" role="status"></div>
     <script src="js/vendor/supabase.js"></script>
     <script src="js/fundo.js?v=2"></script>
-    <script src="js/app.js?v=2"></script>
+    <script src="js/app.js?v=3"></script>
   </body>
 </html>

@@ -1,0 +1,6 @@
+/* Tela de carregamento: o nome se acende de laranja a azul */
+.carregamento { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: #06141b; transition: opacity 0.4s; }
+.carregamento.fim { opacity: 0; pointer-events: none; }
+.carregamento span { font: 800 clamp(84px, 20vw, 220px)/1 "Bricolage", system-ui, sans-serif; letter-spacing: -0.075em; padding: 0 0.08em 0.1em 0; color: transparent; background: linear-gradient(100deg, #10303b 38%, #ff7a33 44%, #ffd9b0 49%, #9fdbe2 54%, #2f95a3 59%, #10303b 65%) 100% 0 / 320% 100%; -webkit-background-clip: text; background-clip: text; animation: acende 1.7s ease-in-out infinite; }
+@keyframes acende { to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .carregamento span { animation: none; background-position: 50% 0; } }

@@ -101,7 +101,12 @@ h1, h2, h3 { font-family: var(--titulo); line-height: 1; margin: 0; letter-spaci
 .trilho .foto:nth-child(2) { width: 132px; height: 132px; margin-bottom: auto; margin-top: 26px; box-shadow: 0 14px 34px #0009; transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .trilho a:hover .foto:nth-child(2) { transform: scale(1.07); }
 .trilho b { font: 800 28px/1.05 var(--titulo); letter-spacing: -0.03em; color: var(--osso); overflow-wrap: anywhere; }
-.setas { display: flex; gap: 10px; }
+.carrossel { position: relative; }
+.seta { position: absolute; top: 50%; transform: translateY(-50%); z-index: 2; display: grid; place-items: center; width: 54px; height: 54px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; color: var(--osso); background: #06141bb3; backdrop-filter: blur(10px); box-shadow: 0 0 0 1px #ffffff26, 0 10px 26px #0008; transition: background 0.2s, color 0.2s; }
+.seta:hover { background: var(--osso); color: var(--noite); }
+.seta.volta { left: calc(-0.5 * clamp(18px, 4vw, 56px)); }
+.seta.vai { right: calc(-0.5 * clamp(18px, 4vw, 56px)); }
+.seta .desenho { width: 26px; height: 26px; stroke: currentColor; stroke-width: 2.2; }
 
 /* perfil */
 .perfil { padding-bottom: 80px; }
