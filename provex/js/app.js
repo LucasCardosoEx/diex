@@ -7,7 +7,7 @@
 
 const CFG = window.QZ_CONFIG;
 // Versão deste código. Precisa ser igual ao versao.json e aos ?v= do index.html.
-const VERSAO = "20261209a";
+const VERSAO = "20261226a";
 const $ = (s) => document.querySelector(s);
 const MAX_TEXTO = 2000;
 
@@ -1000,6 +1000,7 @@ function revisandoId() {
 let fotoVelhaAvisada = false;
 function renderConta() {
   const box = $("#conta");
+  document.querySelector(".volta-diex").hidden = !(session && souAdmin); // por enquanto só o admin vê o caminho para o site novo
   box.replaceChildren();
   if (!sb) return;
   if (session) {
