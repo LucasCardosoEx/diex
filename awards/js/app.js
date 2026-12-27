@@ -29,7 +29,7 @@ async function todas(montar) {
     if (data.length < 1000) return linhas;
   }
 }
-async function carregarAno(ano) {
+async function baixarAno(ano) {
   const de = (t, c, o) => () => sb.from(t).select(c).eq("ano", ano).order(o);
   const [cats, inds, venc, votos, bingo, oc] = await Promise.all([
     todas(de("aw_categorias", "id,nome,descricao,ordem", "ordem")),
@@ -39,24 +39,50 @@ async function carregarAno(ano) {
     todas(de("aw_bingo", "*", "id")),
     sb.rpc("aw_bingo_ocultas", { p_ano: ano }),
   ]);
+  return { cats, inds, venc: Object.fromEntries(venc.map((v) => [v.categoria, v.indicado])), votos, bingo, ocultas: oc.data || [] };
+}
+// guarda o que chegou nos mesmos objetos, porque os botões da tela apontam para eles
+function guardarAno(ano, n) {
   const visiveis = new Set(pessoas.map((p) => p.id));
   if (eu) visiveis.add(eu.id);
-  anos[ano] = { cats, inds, venc: Object.fromEntries(venc.map((v) => [v.categoria, v.indicado])), votos: votos.filter((v) => visiveis.has(v.pessoa)), bingo, ocultas: oc.data || [] };
+  n.votos = n.votos.filter((v) => visiveis.has(v.pessoa));
+  const d = anos[ano];
+  if (!d) return void (anos[ano] = n);
+  const antes = new Map(d.bingo.map((b) => [b.id, b]));
+  n.bingo = n.bingo.map((b) => (antes.has(b.id) ? Object.assign(antes.get(b.id), b) : b));
+  Object.assign(d, n);
 }
-async function carregarBase() {
-  const [e, p, f] = await Promise.all([
-    todas(() => sb.from("aw_edicoes").select("*").order("ano", { ascending: false })),
-    todas(() => sb.from("dx_pessoas").select("id,slug,nick,avatar").order("nick")),
-    todas(() => sb.from("aw_fichas").select("*").order("titulo")),
-  ]);
+const carregarAno = async (ano) => guardarAno(ano, await baixarAno(ano));
+const baixarBase = () => Promise.all([
+  todas(() => sb.from("aw_edicoes").select("*").order("ano", { ascending: false })),
+  todas(() => sb.from("dx_pessoas").select("id,slug,nick,avatar").order("nick")),
+  todas(() => sb.from("aw_fichas").select("*").order("titulo")),
+]);
+function guardarBase([e, p, f]) {
   edicoes = e;
   pessoas = p;
   fichas = Object.fromEntries(f.map((x) => [x.id, x]));
 }
+const carregarBase = async () => guardarBase(await baixarBase());
+
+// O que a pessoa faz aparece na hora e vai para o banco em fila.
+// "mexeu" conta essas mudanças: resposta que saiu do banco antes delas é velha e não vale mais.
+let fila = Promise.resolve(), naFila = 0, mexeu = 0;
+function enviar(fn, aoFalhar) {
+  mexeu++;
+  naFila++;
+  return (fila = fila.then(fn).catch((x) => { toast(x.message); aoFalhar?.(); }).finally(() => { naFila--; mexeu++; }));
+}
 async function recarregar(ano = anoDaTela()) {
-  await carregarBase();
-  if (edicao(ano)) await carregarAno(ano);
-  render();
+  let base, novo, m;
+  do {
+    await fila;
+    m = mexeu;
+    [base, novo] = await Promise.all([baixarBase(), ano ? baixarAno(ano) : null]);
+  } while (m !== mexeu);
+  guardarBase(base);
+  if (novo && edicao(ano)) guardarAno(ano, novo);
+  return render();
 }
 const ficha = (id) => fichas[id] || { id, titulo: id, sub: "", imagem: "" };
 const urlImg = (f) => (!f.imagem ? "" : f.imagem.startsWith("up/") ? `${SUPA_URL}/storage/v1/object/public/${BUCKET}/${f.imagem}` : RAIZ + "img/awards/" + f.imagem);
@@ -182,16 +208,13 @@ function categoria(e, d, id) {
     el("ul", { class: "indicados" }, lista.map(card))));
 }
 async function votar(e, d, cat, ind) {
-  const antes = d.votos;
   d.votos = d.votos.filter((v) => !(v.categoria === cat && v.pessoa === eu.id));
   if (ind) d.votos.push({ pessoa: eu.id, categoria: cat, indicado: ind });
+  let falhou = false;
+  const envio = enviar(() => chamar("aw_votar", { p_ano: e.ano, p_categoria: cat, p_indicado: ind }), () => { falhou = true; recarregar(e.ano); });
   render();
-  try { await chamar("aw_votar", { p_ano: e.ano, p_categoria: cat, p_indicado: ind }); } catch (x) {
-    d.votos = antes;
-    render();
-    return toast(x.message);
-  }
-  if (ind && d.cats.every((c) => meuVoto(d, c.id))) toast("Você votou em todas as categorias");
+  await envio;
+  if (!falhou && ind && d.cats.every((c) => meuVoto(d, c.id))) toast("Você votou em todas as categorias");
 }
 
 // ---------- resultados ----------
@@ -226,7 +249,29 @@ IC.fechado = IC.olho + "M4 20L20 4";
 const icone = (classe, nome, dentro, fn) => el("button", { type: "button", class: "ic " + classe, title: nome, "aria-label": nome, onclick: fn }, dentro);
 const olhoBt = (b) => icone("olho" + (b.oculta ? " fechado" : ""), b.oculta ? "Mostrar para todos" : "Esconder de todos", desenho(b.oculta ? IC.fechado : IC.olho), () => mudarBingo(b, { oculta: !b.oculta }));
 let controles = false; // no toque não existe "passar o mouse": um botão mostra os controles
+// só troca na tela o que mudou: nada pisca, o mouse não perde os controles e o texto digitado fica
 function bingex(e, d) {
+  const novo = telaBingo(e, d), velho = app.firstElementChild;
+  if (velho?.dataset.tela !== novo.dataset.tela) return app.replaceChildren(novo);
+  const igual = (a, b) => a.outerHTML === b.outerHTML;
+  for (const s of [".abre p", ".dica", ".relatorios", "[data-st=pendente]", "[data-st=recusada]"]) {
+    const a = velho.querySelector(s), b = novo.querySelector(s);
+    if (a && b && !igual(a, b)) a.replaceWith(b);
+  }
+  const casas = [...novo.querySelectorAll("[data-casa]")];
+  velho.querySelectorAll("[data-casa]").forEach((a, i) => {
+    const b = casas[i];
+    if (igual(a, b)) return;
+    if (!a.dataset.id || a.dataset.id !== b.dataset.id) return a.replaceWith(b);
+    for (const q of [".casa", ".olho"]) {
+      const x = a.querySelector(q), y = b.querySelector(q);
+      if (!x || igual(x, y)) continue;
+      for (const { name, value } of y.attributes) x.setAttribute(name, value);
+      x.replaceChildren(...y.childNodes);
+    }
+  });
+}
+function telaBingo(e, d) {
   const f = fase(e), adm = eu?.admin && f !== "fechada";
   const feitas = linhasFeitas(d), acesas = new Set(feitas.flat());
   const casas = Array.from({ length: 25 }, (_, i) => {
@@ -243,18 +288,18 @@ function bingex(e, d) {
       mudarBingo(b, { marcada: !b.marcada });
     });
     pegarBingo(e, d, b, no, no);
-    return el("li", { "data-casa": i }, no,
+    return el("li", { "data-casa": i, "data-id": b.id }, no,
       icone("tirar", "Tirar da cartela (volta para esperando aprovação)", desenho(IC.tirar), () => moverBingo(e, d, b, "pendente", null)), olhoBt(b),
       icone("menos", "Contador −1", "−1", () => b.contador > 0 && mudarBingo(b, { contador: b.contador - 1 })),
       icone("mais", "Contador +1", "+1", () => mudarBingo(b, { contador: b.contador + 1 })));
   });
   const grupo = (titulo, st, vazio) => {
     const l = d.bingo.filter((b) => b.status === st);
-    return (l.length > 0 || adm) && el("section", { "data-st": st }, el("h2", {}, titulo), l.length ? el("ul", { class: "sugestoes" }, l.map((b) => {
+    return el("section", { "data-st": st, hidden: !l.length && !adm }, el("h2", {}, titulo), l.length ? el("ul", { class: "sugestoes" }, l.map((b) => {
       const p = pessoa(b.autor);
       const alca = el("div", { class: "alca" }, p ? foto(p, 64) : el("span"), el("span", {}, el("b", {}, b.texto), p && el("small", {}, "sugerido por " + p.nick)));
       if (!adm) return el("li", {}, alca);
-      const li = el("li", { class: b.oculta && "escondida" }, alca, el("div", { class: "acoes-sug" },
+      const li = el("li", { "data-id": b.id, class: b.oculta && "escondida" }, alca, el("div", { class: "acoes-sug" },
         st === "pendente" ? [
           icone("ok", "Aprovar (vai para a cartela)", desenho(IC.ok), () => {
             const casa = casas.findIndex((_, i) => !d.bingo.some((x) => x.posicao === i));
@@ -272,7 +317,7 @@ function bingex(e, d) {
   const cheias = d.bingo.filter((b) => b.status === "aprovada").length, total = cheias + (eu?.admin ? 0 : d.ocultas.length);
   const marcadas = `${d.bingo.filter((b) => b.marcada).length} de 25 casas marcadas.`;
   const sugerir = ["indicados", "votacao"].includes(f) && el("section", {}, el("h2", {}, "Sugestões"), eu
-    ? el("form", { class: "sugerir", onsubmit: (ev) => { ev.preventDefault(); tentar(ok, async () => { await chamar("aw_bingo_sugerir", { p_ano: e.ano, p_texto: txt.value }); toast("Sugestão enviada"); await recarregar(); }); } }, txt, ok)
+    ? el("form", { class: "sugerir", onsubmit: (ev) => { ev.preventDefault(); tentar(ok, async () => { await chamar("aw_bingo_sugerir", { p_ano: e.ano, p_texto: txt.value }); txt.value = ""; toast("Sugestão enviada"); await recarregar(e.ano); }); } }, txt, ok)
     : el("button", { class: "bt", onclick: entrar }, "Entrar com Discord para sugerir"));
   const espera = grupo("Esperando aprovação", "pendente", "Nada esperando."), fora = grupo("Ficaram de fora", "recusada", "Ninguém por enquanto.");
   const cartela = el("ol", { class: "cartela" + (controles ? " com-controles" : "") }, casas);
@@ -282,28 +327,20 @@ function bingex(e, d) {
     modo.setAttribute("aria-pressed", String(controles));
     modo.textContent = controles ? "Esconder controles" : "Mostrar controles";
   } }, controles ? "Esconder controles" : "Mostrar controles");
-  app.replaceChildren(el("div", { class: "edicao" },
+  return el("div", { class: "edicao", "data-tela": ["bingex", e.ano, f, !!adm, !!eu, edicoes.length].join() },
     trocaAno(e.ano, "bingex", edicoes),
     el("header", { class: "abre" }, el("h1", {}, "BingEx " + e.ano),
       el("p", {}, feitas.length ? `${feitas.length} ${feitas.length === 1 ? "linha fechada" : "linhas fechadas"}, ${marcadas}` : total ? marcadas : "A cartela ainda está vazia. Mande a primeira sugestão.")),
     el("div", { class: "bingo" }, el("div", {}, cartela, modo, adm && el("p", { class: "dica" }, `Arraste para montar. Dois cliques marcam o que aconteceu. ${cheias} de 25 casas preenchidas.`)),
-      (sugerir || espera || fora) && el("aside", {}, sugerir, espera, fora)),
-    total > 0 && relatorios(baixarBt("Cartela", () => baixarBingo(e, d))),
-    adm && el("div", { class: "lixeira", "aria-hidden": "true" }, desenho(LIXO), "Solte aqui para excluir")));
+      el("aside", {}, sugerir, espera, fora)),
+    relatorios(total > 0 && baixarBt("Cartela", () => baixarBingo(e, d))),
+    adm && el("div", { class: "lixeira", "aria-hidden": "true" }, desenho(LIXO), "Solte aqui para excluir"));
 }
-// muda na tela na hora e manda para o banco em fila, para cliques rápidos não se atropelarem
-let fila = Promise.resolve(), naFila = 0;
-async function gravarBingo(e, mudar, enviar) {
-  const topo = scrollY;
-  // o foco continua no mesmo botão depois de redesenhar (teclado)
-  const foco = document.activeElement, casa = foco?.closest("[data-casa]")?.dataset.casa, qual = foco?.classList[1];
+function gravarBingo(e, mudar, gravar) {
   mudar();
-  await render();
-  scrollTo(0, topo);
-  if (casa !== undefined) $(`[data-casa="${casa}"] ${foco.matches(".ic") ? ".ic." + qual : ".casa"}`)?.focus?.({ preventScroll: true });
-  naFila++;
-  fila = fila.then(enviar).then(() => naFila--, async (x) => { naFila--; toast(x.message); await recarregar(e.ano); });
-  return fila;
+  const envio = enviar(gravar, () => recarregar(e.ano));
+  render();
+  return envio;
 }
 function mudarBingo(b, m) {
   return gravarBingo(edicao(anoDaTela()), () => Object.assign(b, m), ((x) => () => chamar("aw_bingo_mudar", x))({ p_id: b.id, p_status: b.status, p_posicao: b.posicao ?? null, p_marcada: b.marcada, p_oculta: b.oculta, p_contador: b.contador, ...Object.fromEntries(Object.entries(m).map(([k, v]) => ["p_" + k, v])) }));
@@ -340,10 +377,8 @@ function pegarBingo(e, d, b, no, alca) {
 }
 async function excluirBingo(b) {
   if (!(await perguntar("Excluir esta sugestão?", `"${b.texto}" some de vez. Se é só para não entrar, deixe em "Ficaram de fora".`, "Excluir"))) return;
-  try { await chamar("aw_bingo_apagar", { p_id: b.id }); toast("Sugestão excluída"); } catch (err) { toast(err.message); }
-  const topo = scrollY;
-  await recarregar();
-  scrollTo(0, topo);
+  const e = edicao(anoDaTela()), d = anos[e.ano];
+  await gravarBingo(e, () => (d.bingo = d.bingo.filter((k) => k !== b)), () => chamar("aw_bingo_apagar", { p_id: b.id }));
 }
 
 // ---------- rotas ----------
@@ -386,18 +421,34 @@ addEventListener("hashchange", () => render().then(() => { scrollTo(0, 0); app.f
 
 // mudou algo no banco: atualiza sem atrapalhar quem está digitando
 let espera;
+function agendar(ms = 700) {
+  clearTimeout(espera);
+  espera = setTimeout(sincronizar, ms);
+}
+// ocupado agora: tenta de novo daqui a pouco, em vez de perder a novidade
+const ocupado = () => naFila > 0 || $("#janela").open || document.documentElement.matches(".arrastando") ||
+  (rota()[0] !== "bingex" && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName));
+async function sincronizar() {
+  if (document.hidden || rota()[0] === "admin") return;
+  if (ocupado()) return agendar(1500);
+  const ano = anoDaTela(), m = mexeu;
+  let base, novo;
+  try { [base, novo] = await Promise.all([baixarBase(), baixarAno(ano)]); } catch { return; }
+  if (m !== mexeu || ocupado() || ano !== anoDaTela()) return agendar();
+  const antes = JSON.stringify([edicoes, anos[ano], pessoas, fichas]);
+  guardarBase(base);
+  guardarAno(ano, novo);
+  if (antes === JSON.stringify([edicoes, anos[ano], pessoas, fichas])) return; // é o que já está na tela
+  const y = scrollY;
+  await render();
+  scrollTo(0, y);
+}
 function aoVivo() {
   const canal = sb.channel("awards");
-  for (const t of ["aw_edicoes", "aw_votos", "aw_vencedores", "aw_bingo"]) canal.on("postgres_changes", { event: "*", schema: "public", table: t }, () => {
-    clearTimeout(espera);
-    espera = setTimeout(async () => {
-      if (rota()[0] === "admin" || document.documentElement.matches(".arrastando") || naFila > 0 || $("#janela").open || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) return;
-      const y = scrollY;
-      await recarregar().catch(() => {});
-      scrollTo(0, y);
-    }, 900);
-  });
+  for (const t of ["aw_edicoes", "aw_votos", "aw_vencedores", "aw_bingo"]) canal.on("postgres_changes", { event: "*", schema: "public", table: t }, () => agendar());
   canal.subscribe();
+  // ao voltar para a aba: a conexão pode ter caído no segundo plano
+  document.addEventListener("visibilitychange", () => !document.hidden && agendar(100));
 }
 
 (async () => {

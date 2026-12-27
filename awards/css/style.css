@@ -92,7 +92,7 @@ button.indicado:hover { transform: translateY(-6px); }
 
 .bingo { display: grid; grid-template-columns: minmax(0, 980px) minmax(260px, 1fr); gap: 34px 40px; align-items: start; }
 .bingo aside { display: grid; gap: 34px; }
-.bingo aside:empty { display: none; }
+.bingo aside:not(:has(> :not([hidden]))) { display: none; }
 .bingo aside section { padding: 20px; border-radius: 24px; background: linear-gradient(165deg, #ffffff0d, #7fc6cf1a); }
 .bingo aside h2 { font-size: 26px; font-weight: 800; }
 .bingo aside p { margin: 10px 0 0; color: var(--apagado); }

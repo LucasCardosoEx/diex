@@ -442,43 +442,6 @@ button.primario.perigo-forte { background: var(--vermelho); border-color: var(--
 }
 .rodape .marca { font-family: var(--display); font-weight: 800; font-size: 20px; gap: 6px; color: var(--fg); text-decoration: none; }
 
-/* Aviso de versão nova */
-.aviso-versao {
-  position: fixed;
-  left: 50%;
-  top: 14px;
-  transform: translateX(-50%);
-  z-index: 80;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  max-width: calc(100vw - 24px);
-  padding: 8px 8px 8px 16px;
-  border-radius: 14px;
-  border: 1px solid var(--ouro);
-  background: var(--surface-2);
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
-  font-weight: 600;
-  animation: aparece 0.3s ease-out;
-}
-.aviso-versao button { min-height: 36px; padding: 6px 14px; }
-.aviso-versao { left: 12px; right: 12px; transform: none; margin: 0 auto; width: fit-content; z-index: 110; }
-
-img.outro-icone { width: 32px; height: 32px; border-radius: 8px; flex: none; }
-
-/* =====================================================================
-   Formulário (jeitão do Google Forms)
-   ===================================================================== */
-.form { max-width: 760px; margin: 22px auto 0; }
-.f-cartao {
-  position: relative;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--raio);
-  padding: 22px 24px;
-  margin: 0 0 12px;
-  transition: border-color 0.15s, box-shadow 0.15s;
-}
 @media (max-width: 520px) { .f-cartao { padding: 18px 16px; } }
 
 /* cartão do título: a "fita" no topo, igual à faixa colorida do Forms */

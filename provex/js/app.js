@@ -7,7 +7,7 @@
 
 const CFG = window.QZ_CONFIG;
 // Versão deste código. Precisa ser igual ao versao.json e aos ?v= do index.html.
-const VERSAO = "20261227v";
+const VERSAO = "20261227w";
 const $ = (s) => document.querySelector(s);
 const MAX_TEXTO = 2000;
 
@@ -2695,30 +2695,8 @@ function ligarTempoReal() {
   canal.subscribe();
 }
 
-// ---------------------------------------------------------------------
-//  Versão nova do site: avisa e atualiza
-// ---------------------------------------------------------------------
-let versaoNova = null;
-async function conferirAtualizacao() {
-  if (versaoNova) return;
-  try {
-    const r = await fetch("versao.json?t=" + Date.now(), { cache: "no-store" });
-    if (!r.ok) return;
-    const { versao } = await r.json();
-    if (!versao || versao === VERSAO) return;
-    versaoNova = String(versao).replace(/[^0-9a-z]/gi, "");
-    if (document.hidden) return atualizarAgora();
-    const a = el("div", "aviso-versao");
-    a.setAttribute("role", "status");
-    a.append(el("span", null, "✨ Saiu uma versão nova do site."), botao("Atualizar", "primario", atualizarAgora));
-    document.body.append(a);
-  } catch {}
-}
-// o ?v= novo faz o navegador buscar a página nova, sem usar a guardada
-// (o rascunho da prova fica salvo no navegador, nada se perde)
-function atualizarAgora() {
-  location.replace(`${location.pathname}?v=${versaoNova}${location.hash}`);
-}
+// js/carregando.js: não recarregar sozinho com uma pergunta aberta sem salvar
+window.temAlgoAberto = () => edSujo;
 
 // ---------------------------------------------------------------------
 //  Começo
@@ -2793,10 +2771,8 @@ function atualizarAgora() {
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) {
       agendarRecarga();
-      conferirAtualizacao();
     }
   });
-  setInterval(conferirAtualizacao, 5 * 60_000);
 })();
 
 // Avisa se alguém tentar sair com o editor aberto e sem salvar

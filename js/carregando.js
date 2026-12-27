@@ -7,21 +7,54 @@
   }
   const raiz = new URL("..", document.currentScript.src); // pasta principal do site
   const versao = document.documentElement.dataset.v;
-  const url = new URL(location.href);
-
-  // página velha guardada no navegador? busca a nova uma vez só
-  if (url.searchParams.get("v") === null && !/access_token|error=/.test(location.hash)) {
-    fetch(new URL("versao.json?t=" + Date.now(), raiz), { cache: "no-store" })
-      .then((r) => r.json())
-      .then(({ versao: nova }) => {
-        if (!nova || nova === versao) return;
-        url.searchParams.set("v", nova);
-        location.replace(url);
-      })
-      .catch(() => {});
-  } else if (url.searchParams.has("v")) {
-    url.searchParams.delete("v");
-    history.replaceState(history.state, "", url);
+  // o ?v= faz o navegador buscar a página nova, sem usar a guardada
+  const irPara = (v) => {
+    const u = new URL(location.href);
+    u.searchParams.set("v", v);
+    try { sessionStorage.setItem("dx-versao", v); } catch {}
+    location.replace(u);
+  };
+  // recarregou para esta versão e continuou velha? não insiste sozinho
+  const jaTentou = (v) => { try { return sessionStorage.getItem("dx-versao") === v; } catch { return false; } };
+  // não recarrega sozinho por cima do que a pessoa está fazendo
+  const ocupado = () => !!document.querySelector("dialog[open]") || window.temAlgoAberto?.() ||
+    [...document.querySelectorAll("textarea, input:not([type]), input[type=text], input[type=search], input[type=file]")].some((c) => c.value !== c.defaultValue && c.getClientRects().length);
+  const entrando = /access_token|error=/.test(location.hash);
+  let nova = null, abrindo = true;
+  async function conferir() {
+    const primeira = abrindo;
+    abrindo = false;
+    if (!nova) {
+      try {
+        const r = await fetch(new URL("versao.json?t=" + Date.now(), raiz), { cache: "no-store" });
+        const v = String((await r.json()).versao || "").replace(/[^0-9a-z]/gi, "");
+        if (!r.ok || !(v > versao)) return; // nunca volta para uma versão mais velha
+        nova = v;
+      } catch { return; }
+    }
+    // abrindo a página ou com a aba escondida: troca sozinho. Usando: só avisa
+    if ((primeira || document.hidden) && !jaTentou(nova) && !entrando && !ocupado()) return irPara(nova);
+    avisar();
+  }
+  function avisar() {
+    if (document.querySelector(".versao-nova") || !document.body) return;
+    const a = document.createElement("div"), s = document.createElement("span"), b = document.createElement("button");
+    a.className = "versao-nova";
+    a.setAttribute("role", "status");
+    s.textContent = "Saiu uma versão nova do site.";
+    b.type = "button";
+    b.textContent = "Atualizar";
+    b.addEventListener("click", () => irPara(nova));
+    a.append(s, b);
+    document.body.append(a);
+  }
+  conferir();
+  setInterval(conferir, 3 * 60000);
+  document.addEventListener("visibilitychange", () => (!document.hidden || nova) && conferir());
+  if (new URL(location.href).searchParams.has("v")) {
+    const u = new URL(location.href);
+    u.searchParams.delete("v");
+    history.replaceState(history.state, "", u);
   }
 
   const tela = document.getElementById("carregamento");
