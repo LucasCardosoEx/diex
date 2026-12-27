@@ -189,7 +189,6 @@ textarea { min-height: 96px; resize: vertical; }
 .admin h2 { font-size: 32px; font-weight: 800; margin-bottom: 18px; }
 #toast { position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 90px); opacity: 0; background: var(--osso); color: var(--noite); font-weight: 600; padding: 12px 20px; border-radius: 999px; transition: 0.3s; z-index: 20; max-width: calc(100vw - 32px); }
 #toast.on { transform: translate(-50%, 0); opacity: 1; }
-footer { padding: 30px clamp(18px, 4vw, 56px) 40px; color: var(--apagado); font-size: 14px; }
 
 @media (max-width: 760px) {
   .capa h1 { bottom: auto; top: 92px; font-size: 43vw; }

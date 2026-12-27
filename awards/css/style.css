@@ -42,9 +42,7 @@
 .legenda b { font: 800 21px/1.08 var(--titulo); letter-spacing: -0.02em; color: var(--osso); }
 .cat.votada { box-shadow: 0 0 0 2px #ff7a33aa; }
 
-.barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; margin: -14px 0 26px; }
-.barra .anos { margin: 0; }
-.relatorios { display: flex; flex-wrap: wrap; gap: 10px; margin-left: auto; }
+.relatorios { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 48px; }
 .relatorios .bt { min-height: 44px; gap: 9px; padding: 0 18px 0 14px; }
 .relatorios .desenho { width: 20px; height: 20px; stroke: currentColor; stroke-width: 2; }
 .voto { display: flex; flex-direction: column; font-weight: 600; line-height: 1.25; }

@@ -16,9 +16,8 @@ async function admin(x, y) {
   if (x === "c" && f === "indicados") return editarCategoria(e, d, y);
   const { data: bot } = await sb.rpc("aw_bot_estado");
   app.replaceChildren(el("div", { class: "admin" },
-    el("div", { class: "barra" }, el("div", { class: "relatorios" }, baixarBt("Resultado", () => baixarResultado(e, d)), baixarBt("Cartela", () => baixarBingo(e, d)))),
     f === "fechada" ? novaEdicao(e) : [painelEdicao(e, d, f), f === "indicados" && painelIndicados(e, d), f === "encerrada" && painelVencedores(e, d)],
-    participantes(e, d), painelBot(bot)));
+    participantes(e, d), painelBot(bot), relatorios(baixarBt("Resultado", () => baixarResultado(e, d)), baixarBt("Cartela", () => baixarBingo(e, d)))));
 }
 
 function novaEdicao(ult) {

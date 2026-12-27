@@ -127,8 +127,8 @@ function inicio(e, d) {
       return quadro("#/votar/" + c.id, meu ? capa(ficha(meu)) : mosaico(inds), c.nome, el("span", {}, meu ? "Seu voto: " + ficha(meu).titulo : inds.length + " indicados"), meu && "votada");
     }))));
 }
-// linha do alto: anos à esquerda, relatórios à direita
-const barra = (e, base, lista, ...botoes) => el("div", { class: "barra" }, trocaAno(e.ano, base, lista), el("div", { class: "relatorios" }, botoes));
+// relatórios: no fim da página, centralizados
+const relatorios = (...botoes) => el("div", { class: "relatorios" }, botoes);
 const baixarBt = (texto, fn) => { const b = bt(texto, fn, "vazio"); b.prepend(desenho("M12 4v11M7 11l5 5 5-5M5 20h14")); return b; };
 function quadro(href, arte, nome, linhas, classe = "") {
   return el("li", {}, el("a", { class: ("cat " + classe).trim(), href }, el("span", { class: "arte" }, arte), el("span", { class: "legenda" }, el("b", {}, nome), linhas)));
@@ -144,7 +144,7 @@ function encerrada(e, d) {
   const certos = d.cats.filter((c) => d.venc[c.id] && meuVoto(d, c.id) === d.venc[c.id]).length;
   const linha = (rotulo, id, vazio, cor) => el("span", { class: "voto " + cor }, el("i", {}, rotulo), el("span", {}, id ? ficha(id).titulo : vazio));
   app.replaceChildren(el("div", { class: "edicao" },
-    barra(e, "votacao", edicoes, votou && baixarBt("Meus votos", () => baixarVotos(e, d, eu))),
+    trocaAno(e.ano, "votacao", edicoes),
     el("header", { class: "abre" }, el("h1", {}, "Votação " + e.ano),
       el("p", {}, votou ? `Você acertou ${certos} de ${d.cats.length}.` : eu ? "Você não votou nesta edição." : "Entre para ver os seus votos ao lado dos vencedores."),
       !eu && el("button", { class: "bt", onclick: entrar }, "Entrar com Discord")),
@@ -152,7 +152,8 @@ function encerrada(e, d) {
       const v = d.venc[c.id], m = meuVoto(d, c.id), cor = !m || !v ? "nada" : m === v ? "acertou" : "errou";
       return quadro(`#/ver/${e.ano}/${c.id}`, v ? capa(ficha(v)) : mosaico(indicados(d, c.id)), c.nome,
         [linha("Vencedor", v, "Ainda não saiu", v ? "acertou" : "nada"), eu && linha(cor === "errou" ? "Seu voto (errou)" : cor === "acertou" ? "Seu voto (acertou)" : "Seu voto", m, "Não votou", cor)], eu ? "q-" + cor : "");
-    }))));
+    })),
+    votou && relatorios(baixarBt("Meus votos", () => baixarVotos(e, d, eu)))));
 }
 function medidor(n, t) {
   const m = el("div", { class: "medidor", role: "img", "aria-label": `${n} de ${t} categorias votadas` }, el("i"), el("b", {}, `${n} de ${t}`));
@@ -200,7 +201,7 @@ function resultados(e, d) {
   const [prim, ...resto] = com, goty = ficha(d.venc[prim.id]);
   const rank = acertos(d), max = Math.max(1, d.cats.length);
   app.replaceChildren(el("article", { class: "edicao" },
-    barra(e, "resultados", edicoes.filter(saiu), baixarBt("Relatório", () => baixarResultado(e, d))),
+    trocaAno(e.ano, "resultados", edicoes.filter(saiu)),
     el("div", { class: "goty" }, el("div", {}, el("p", {}, `${prim.nome} ${e.ano}`), el("h1", {}, goty.titulo)), goty.imagem && capa(goty, { loading: "eager" })),
     rank.length > 0 && el("section", { class: "bloco" }, el("h2", {}, "Quem mais acertou"), el("ol", { class: "placar" }, rank.map(({ p, n }) => {
       const barra = el("i", {}, String(n));
@@ -210,7 +211,8 @@ function resultados(e, d) {
     resto.length > 0 && el("section", { class: "bloco" }, el("h2", {}, "Vencedores"), el("ul", { class: "cats" }, resto.map((c) => {
       const v = ficha(d.venc[c.id]);
       return quadro(`#/ver/${e.ano}/${c.id}`, capa(v), c.nome, el("span", {}, v.titulo));
-    })))));
+    }))),
+    relatorios(baixarBt("Relatório", () => baixarResultado(e, d)))));
 }
 
 // ---------- BinGEx ----------
@@ -248,13 +250,14 @@ function bingex(e, d) {
   const marcadas = `${d.bingo.filter((b) => b.marcada).length} de 25 casas marcadas.`;
   const espera = grupo("Esperando o admin", "pendente", "Nada esperando."), fora = grupo("Ficaram de fora", "recusada", "Ninguém por enquanto.");
   app.replaceChildren(el("div", { class: "edicao" },
-    barra(e, "bingex", edicoes, total > 0 && baixarBt("Cartela", () => baixarBingo(e, d))),
+    trocaAno(e.ano, "bingex", edicoes),
     el("header", { class: "abre" }, el("h1", {}, "BinGEx " + e.ano),
       el("p", {}, feitas.length ? `${feitas.length} ${feitas.length === 1 ? "linha fechada" : "linhas fechadas"}, ${marcadas}` : total ? marcadas : "A cartela ainda está vazia. Mande a primeira sugestão."),
       ["indicados", "votacao"].includes(f) && (eu
         ? el("form", { class: "sugerir", onsubmit: (ev) => { ev.preventDefault(); tentar(ok, async () => { await chamar("aw_bingo_sugerir", { p_ano: e.ano, p_texto: txt.value }); toast("Sugestão enviada"); await recarregar(); }); } }, txt, ok)
         : el("button", { class: "bt", onclick: entrar }, "Entrar com Discord para sugerir"))),
     el("div", { class: "bingo" }, el("ol", { class: "cartela" }, casas), (espera || fora) && el("aside", {}, espera, fora)),
+    total > 0 && relatorios(baixarBt("Cartela", () => baixarBingo(e, d))),
     adm && el("div", { class: "lixeira", "aria-hidden": "true" }, desenho(LIXO), "Solte aqui para excluir")));
 }
 // admin: arrasta entre a cartela, a espera e os de fora; casa ocupada troca de lugar

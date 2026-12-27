@@ -64,9 +64,7 @@ function inicio() {
     app.append(el("section", { class: "membros" }, el("div", { class: "cabeca" }, el("h2", {}, "Membros"), modos), palco));
     trocar(vistaSalva(), false);
   }
-  app.append(rodape());
 }
-const rodape = () => el("footer", {}, "Feito por ArthasEx para o DiEx.");
 
 // três jeitos de ver os membros; a escolha fica guardada no navegador
 const VISTAS = { bolinhas: ["Bolinhas", verBolinhas], lista: ["Lista", verLista], carrossel: ["Carrossel", verCarrossel] };
