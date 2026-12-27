@@ -39,7 +39,7 @@ h1, h2, h3 { font-family: var(--titulo); line-height: 1; margin: 0; letter-spaci
 
 /* capa */
 .capa { position: relative; height: min(100svh, 980px); min-height: 560px; overflow: hidden; }
-.capa h1 { position: absolute; left: 50%; bottom: 17%; transform: translate(calc(-50% + var(--lx) * -14px), calc(var(--ly) * 8px)); font-weight: 800; font-size: clamp(170px, min(44vw, 74svh), 760px); line-height: 0.78; letter-spacing: -0.075em; padding: 0.14em 0.08em 0.1em 0; color: transparent; background: var(--metal); background-size: 125% 100%; background-position: calc(50% + var(--lx) * 50%) 0; -webkit-background-clip: text; background-clip: text; }
+.capa h1 { white-space: nowrap; overflow-wrap: normal; position: absolute; left: 50%; bottom: 17%; transform: translate(calc(-50% + var(--lx) * -14px), calc(var(--ly) * 8px)); font-weight: 800; font-size: clamp(170px, min(44vw, 74svh), 760px); line-height: 0.78; letter-spacing: -0.075em; padding: 0.14em 0.08em 0.1em 0; color: transparent; background: var(--metal); background-size: 125% 100%; background-position: calc(50% + var(--lx) * 50%) 0; -webkit-background-clip: text; background-clip: text; }
 .capa .emb { position: absolute; left: 50%; bottom: 0; height: min(84%, 860px); max-width: none; transform: translate(calc(-46% + var(--lx) * 16px), 0); filter: drop-shadow(-10px 0 18px #ff7a3390) drop-shadow(12px 0 22px #2fb3c080); pointer-events: none; user-select: none; }
 .capa .agora { position: absolute; left: clamp(18px, 4vw, 56px); bottom: 34px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; max-width: 300px; font-weight: 600; font-size: 18px; line-height: 1.3; text-shadow: 0 1px 14px #06141b; }
 
