@@ -1,4 +1,4 @@
--- BinGEx: mover uma sugestão; se a casa já tem dono, as duas trocam de lugar.
+-- BingEx: mover uma sugestão; se a casa já tem dono, as duas trocam de lugar.
 -- Só acrescenta. Pode rodar de novo.
 create or replace function public.aw_bingo_mover(p_id bigint, p_status text, p_posicao int) returns void
 language plpgsql security definer set search_path = public as $$

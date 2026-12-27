@@ -110,7 +110,7 @@ async function baixarBingo(e, d) {
   await fontes();
   const lado = 226, gap = 12, W = 120 + 5 * lado + 4 * gap, [c, x] = pincel(W, 220 + 5 * (lado + gap) + 40);
   const n = linhasFeitas(d).length, acesas = new Set(linhasFeitas(d).flat());
-  cabecalho(x, W, "BinGEx " + e.ano, `${d.bingo.filter((b) => b.marcada).length} de 25 casas, ${n} ${n === 1 ? "linha" : "linhas"}`);
+  cabecalho(x, W, "BingEx " + e.ano, `${d.bingo.filter((b) => b.marcada).length} de 25 casas, ${n} ${n === 1 ? "linha" : "linhas"}`);
   for (let i = 0; i < 25; i++) {
     const b = d.bingo.find((k) => k.posicao === i && !k.oculta), a = 60 + (i % 5) * (lado + gap), t = 216 + Math.floor(i / 5) * (lado + gap);
     caixa(x, a, t, lado, lado, 20);

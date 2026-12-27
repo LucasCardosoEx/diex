@@ -51,7 +51,7 @@ function painelEdicao(e, d, f) {
     })],
     encerrada: [
       bt("Fechar a edição", async () => {
-        if (!(await perguntar(`Fechar a edição ${e.ano}?`, "Ela vira histórico: votos, vencedores e BinGEx não mudam nunca mais. Os feitos são entregues agora.", "Fechar de vez"))) return;
+        if (!(await perguntar(`Fechar a edição ${e.ano}?`, "Ela vira histórico: votos, vencedores e BingEx não mudam nunca mais. Os feitos são entregues agora.", "Fechar de vez"))) return;
         const n = await chamar("aw_fechar_edicao", { p_ano: e.ano });
         toast(`Edição fechada, ${n} feitos entregues`);
         await recarregar(e.ano);
@@ -75,7 +75,7 @@ function painelDatas(e) {
   return s;
 }
 const painelApagar = (e) => secao("Apagar edição", el("p", {}, "Só funciona se ninguém além de você votou."), bt("Apagar " + e.ano, async () => {
-  if (!(await perguntar(`Apagar a edição ${e.ano}?`, "Some com indicados, BinGEx e datas dela. Não dá para desfazer.", "Apagar"))) return;
+  if (!(await perguntar(`Apagar a edição ${e.ano}?`, "Some com indicados, BingEx e datas dela. Não dá para desfazer.", "Apagar"))) return;
   await chamar("aw_apagar_edicao", { p_ano: e.ano });
   delete anos[e.ano];
   toast("Edição apagada");
@@ -204,5 +204,5 @@ function painelBot(b) {
     chave.setAttribute("aria-checked", String(quer));
     toast(quer ? "Bot ligado" : "Bot desligado");
   }));
-  return secao("Bot do Discord", el("div", { class: "linha-bot" }, chave, el("p", {}, b?.webhook ? "Avisa vencedores, BinGEx e edição nova." : "Sem webhook por enquanto, então não tem como enviar nada.")));
+  return secao("Bot do Discord", el("div", { class: "linha-bot" }, chave, el("p", {}, b?.webhook ? "Avisa vencedores, BingEx e edição nova." : "Sem webhook por enquanto, então não tem como enviar nada.")));
 }

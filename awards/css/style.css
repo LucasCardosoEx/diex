@@ -76,6 +76,8 @@ button.indicado:hover { transform: translateY(-6px); }
 .pe { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; width: 100%; padding: 20px; }
 .pe b { font: 800 23px/1.05 var(--titulo); letter-spacing: -0.02em; }
 .pe > span { font-size: 14px; color: #cfdcdf; }
+.pe b, .pe > span:not(.rostos) { max-width: 100%; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+.pe > span:not(.rostos) { -webkit-line-clamp: 2; }
 .pe em { font-style: normal; font-weight: 600; font-size: 14px; padding: 4px 12px; border-radius: 999px; color: #1d0b02; background: linear-gradient(100deg, #ff7a33, #ffd9b0); }
 .pe em.meu { color: var(--noite); background: var(--osso); }
 .escolhido { box-shadow: 0 0 0 4px #f6ebe0, 0 0 60px #ff7a3380; }
@@ -112,11 +114,14 @@ li.voando { display: flex; align-items: center; gap: 14px; padding: 10px 14px; b
 button.casa { cursor: pointer; }
 button.casa:hover { filter: brightness(1.2); }
 .casa b { font: 600 clamp(12px, 1.45vw, 18px)/1.15 var(--titulo); overflow-wrap: anywhere; }
+.casa.longa-txt b { font-size: clamp(11px, 1.15vw, 14.5px); }
 .casa small { font-weight: 600; opacity: 0.8; }
 .casa.livre { background: #ffffff0a; }
 .casa.marcada { color: #1d0b02; background: linear-gradient(150deg, #ffb27a, #ff7a33 60%, #d9561a); }
 .casa.linha-feita { background: var(--metal); background-size: 180% 100%; background-position: calc(50% + var(--lx) * 50%) 0; }
-.sugerir { display: flex; gap: 10px; max-width: 620px; }
+.sugerir { display: flex; align-items: center; gap: 10px; max-width: 620px; margin-top: 24px; }
+.sugerir input { flex: 1; min-width: 0; }
+.sugerir .bt { flex: none; margin: 0; }
 .sugestoes, .linhas-adm { list-style: none; margin: 20px 0 0; padding: 0; }
 .sugestoes li, .linhas-adm li { display: flex; align-items: center; gap: 14px; padding: 10px 0; border-top: 1px solid #f6ebe01f; }
 .sugestoes li > span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -143,7 +148,7 @@ button.casa:hover { filter: brightness(1.2); }
 .perigo { color: #ff9d92; }
 .perigo:hover { color: #fff; background: #a83227; }
 .cats-adm { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.cats-adm a { display: grid; align-content: start; gap: 4px; height: 100%; padding: 16px 18px; border-radius: 18px; text-decoration: none; background: linear-gradient(170deg, #143844, #0a1f28); }
+.cats-adm a { grid-template-columns: minmax(0, 1fr); display: grid; align-content: start; gap: 4px; height: 100%; padding: 16px 18px; border-radius: 18px; text-decoration: none; background: linear-gradient(170deg, #143844, #0a1f28); }
 .cats-adm a:hover { box-shadow: 0 0 0 2px var(--brasa); }
 .cats-adm b { font: 800 19px/1.15 var(--titulo); }
 .cats-adm span { color: var(--apagado); font-size: 14px; }
@@ -152,6 +157,9 @@ button.casa:hover { filter: brightness(1.2); }
 .admin p { color: var(--apagado); margin: 0 0 16px; }
 .admin form { margin-top: 20px; }
 .admin form .bt { justify-self: start; }
+.linhas-adm b, .linhas-adm span, .cats-adm b { overflow-wrap: anywhere; }
+.linhas-adm li > * { min-width: 0; }
+.linhas-adm .bt, .linhas-adm img { flex: none; }
 .linhas-adm a { display: grid; gap: 2px; width: 100%; }
 .linhas-adm a:hover b { color: var(--brasa); }
 .linhas-adm li > b, .linhas-adm li > span:nth-child(2) { flex: 1; min-width: 0; display: grid; }
@@ -170,7 +178,8 @@ button.casa:hover { filter: brightness(1.2); }
 .chave[aria-checked="true"] i { transform: translateX(28px); }
 .caixa { display: flex; align-items: center; gap: 12px; }
 .caixa input { width: 22px; min-height: 22px; accent-color: var(--brasa); }
-dialog h2 { font-size: 26px; margin-bottom: 14px; }
+dialog h2 { font-size: 26px; line-height: 1.1; margin-bottom: 14px; }
+dialog .perigo { margin-left: auto; }
 
 @media (max-width: 760px) {
   .goty { grid-template-columns: 1fr; }
@@ -185,6 +194,8 @@ dialog h2 { font-size: 26px; margin-bottom: 14px; }
   .cartela { gap: 4px; }
   .casa { padding: 6px; border-radius: 10px; }
   .casa b { font-size: 10.5px; hyphens: auto; }
+  .casa.longa-txt { padding: 4px; }
+  .casa.longa-txt b { font-size: 8.5px; line-height: 1.1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; }
   .casa .rostos, .casa small { display: none; }
   .cat .arte { height: 132px; }
   .legenda { padding: 12px 13px 15px; font-size: 13px; }

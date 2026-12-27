@@ -1,5 +1,5 @@
 "use strict";
-// Awards: indicados, votação, resultados e BinGEx, separados por edição.
+// Awards: indicados, votação, resultados e BingEx, separados por edição.
 let edicoes = []; // mais nova primeiro
 let pessoas = [];
 let fichas = {};
@@ -215,7 +215,7 @@ function resultados(e, d) {
     relatorios(baixarBt("Relatório", () => baixarResultado(e, d)))));
 }
 
-// ---------- BinGEx ----------
+// ---------- BingEx ----------
 const LINHAS = [0, 1, 2, 3, 4].flatMap((i) => [[0, 1, 2, 3, 4].map((j) => i * 5 + j), [0, 1, 2, 3, 4].map((j) => j * 5 + i)]).concat([[0, 6, 12, 18, 24], [4, 8, 12, 16, 20]]);
 function linhasFeitas(d) {
   const m = new Set(d.bingo.filter((b) => b.marcada).map((b) => b.posicao));
@@ -227,7 +227,7 @@ function bingex(e, d) {
   const casas = Array.from({ length: 25 }, (_, i) => {
     const b = d.bingo.find((x) => x.posicao === i);
     const oculta = !b && d.ocultas.some((o) => o.posicao === i);
-    const cl = "casa" + (b?.marcada ? " marcada" : "") + (acesas.has(i) ? " linha-feita" : "") + (b || oculta ? "" : " livre");
+    const cl = "casa" + (b?.marcada ? " marcada" : "") + (acesas.has(i) ? " linha-feita" : "") + (b || oculta ? "" : " livre") + (b?.texto.length > 32 ? " longa-txt" : "");
     const dentro = b ? [el("b", {}, b.texto), b.contador > 0 && el("small", {}, b.contador + "×"), b.oculta && el("small", {}, "Oculta"), pessoa(b.autor) && rostos([b.autor])] : [oculta ? "?" : ""];
     const no = adm && b ? el("button", { type: "button", class: cl, "aria-pressed": String(b.marcada), onclick: () => mexerBingo(e, d, b) }, dentro) : el("div", { class: cl }, dentro);
     if (adm && b) pegarBingo(e, d, b, no, no);
@@ -251,7 +251,7 @@ function bingex(e, d) {
   const espera = grupo("Esperando aprovação", "pendente", "Nada esperando."), fora = grupo("Ficaram de fora", "recusada", "Ninguém por enquanto.");
   app.replaceChildren(el("div", { class: "edicao" },
     trocaAno(e.ano, "bingex", edicoes),
-    el("header", { class: "abre" }, el("h1", {}, "BinGEx " + e.ano),
+    el("header", { class: "abre" }, el("h1", {}, "BingEx " + e.ano),
       el("p", {}, feitas.length ? `${feitas.length} ${feitas.length === 1 ? "linha fechada" : "linhas fechadas"}, ${marcadas}` : total ? marcadas : "A cartela ainda está vazia. Mande a primeira sugestão."),
       ["indicados", "votacao"].includes(f) && (eu
         ? el("form", { class: "sugerir", onsubmit: (ev) => { ev.preventDefault(); tentar(ok, async () => { await chamar("aw_bingo_sugerir", { p_ano: e.ano, p_texto: txt.value }); toast("Sugestão enviada"); await recarregar(); }); } }, txt, ok)
@@ -314,7 +314,7 @@ function mexerBingo(e, d, b) {
     await recarregar();
   }); } }, el("h2", {}, b.texto), el("label", {}, "Situação", st), lc, el("label", { class: "caixa" }, marcada, "Aconteceu"), el("label", { class: "caixa" }, oculta, "Esconder o texto de todo mundo"), el("label", {}, "Quantas vezes rolou", cont),
     el("div", { class: "linha" }, ok, el("button", { type: "button", class: "bt vazio", onclick: () => j.close() }, "Cancelar"),
-      el("button", { type: "button", class: "bt vazio", onclick: () => { j.addEventListener("close", () => excluirBingo(b), { once: true }); j.close(); } }, "Excluir"))));
+      el("button", { type: "button", class: "bt vazio perigo", onclick: () => { j.addEventListener("close", () => excluirBingo(b), { once: true }); j.close(); } }, "Excluir"))));
   j.showModal();
 }
 
@@ -332,7 +332,7 @@ function abas() {
   const [r] = rota(), e = edicoes[0], f = fase(e);
   const l = [["", f === "indicados" ? "Indicados" : "Votação", ["", "votar", "votacao", "ver"]]];
   if (edicoes.some(saiu)) l.push(["resultados", "Resultados", ["resultados"]]);
-  l.push(["bingex", "BinGEx", ["bingex"]]);
+  l.push(["bingex", "BingEx", ["bingex"]]);
   $("#abas").replaceChildren(...l.map(([h, t, rs]) => el("a", { href: "#/" + h, "aria-current": rs.includes(r) && "page" }, t)));
 }
 let virada;

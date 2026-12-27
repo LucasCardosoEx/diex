@@ -1,4 +1,4 @@
--- DiEx Awards: edições, indicados editáveis, votação, BinGEx e bot (desligado).
+-- DiEx Awards: edições, indicados editáveis, votação, BingEx e bot (desligado).
 -- Só acrescenta. Pode rodar de novo.
 
 alter table public.aw_edicoes add column if not exists indicados_ate  timestamptz;
@@ -219,7 +219,7 @@ begin
   on conflict (id) do update set titulo = excluded.titulo, sub = excluded.sub, imagem = excluded.imagem;
 end $$;
 
--- ---------- admin: vencedores e BinGEx ----------
+-- ---------- admin: vencedores e BingEx ----------
 create or replace function public.aw_definir_vencedor(p_ano int, p_categoria text, p_indicado text) returns void
 language plpgsql security definer set search_path = public as $$
 begin
@@ -294,7 +294,7 @@ begin
       coalesce((select nome from aw_categorias where ano = new.ano and id = new.categoria), new.categoria),
       '🏆 ' || coalesce((select titulo from aw_fichas where id = new.indicado), new.indicado));
   elsif tg_table_name = 'aw_bingo' then
-    if new.marcada and not old.marcada and not new.oculta then perform aw_bot.enviar('BinGEx', '✅ ' || new.texto); end if;
+    if new.marcada and not old.marcada and not new.oculta then perform aw_bot.enviar('BingEx', '✅ ' || new.texto); end if;
   elsif tg_op = 'INSERT' then
     perform aw_bot.enviar(new.nome, 'Nova edição aberta.');
   end if;
