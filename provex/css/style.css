@@ -1158,7 +1158,3 @@ body {
 .f-perg:focus-within { box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35); }
 .f-estado .acoes .primario { margin-top: 6px; }
 
-/* volta para o site principal */
-.volta-diex{margin-right:14px;padding:8px 14px 8px 0;border-right:1px solid var(--line);color:var(--muted);font-weight:700;text-decoration:none}
-.volta-diex:hover{color:var(--fg)}
-.topo .marca{margin-right:auto}

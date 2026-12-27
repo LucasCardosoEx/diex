@@ -21,8 +21,9 @@ const DESENHOS = {
 
 // ---------- dados ----------
 async function carregar() {
+  const gente = (extra) => sb.from("dx_pessoas").select("id,slug,nick,avatar,bio,jogo,titulo" + extra).order("nick");
   const [p, f, g] = await Promise.all([
-    sb.from("dx_pessoas").select("id,slug,nick,avatar,bio,jogo,titulo").order("nick"),
+    gente(",vitrine,guardados").then((r) => (r.error ? gente("") : r)),
     sb.from("dx_feitos").select("*"),
     sb.from("dx_ganhos").select("*").order("ano", { ascending: false }),
   ]);
@@ -183,7 +184,8 @@ function carta(f, lista) {
   const c = el("button", { class: "carta " + f.raridade, "aria-pressed": "false", "aria-label": `${f.nome}: ${f.descricao}. ${det.join(", ")}` },
     el("div", { class: "lado frente" }, DESENHOS[f.id] ? desenho(DESENHOS[f.id]) : el("div", { class: "emoji" }, f.icone), el("strong", {}, f.nome), el("span", {}, det[0])),
     el("div", { class: "lado tras" }, el("strong", {}, f.descricao), det.map((d) => el("span", {}, d))));
-  c.addEventListener("click", () => c.setAttribute("aria-pressed", c.getAttribute("aria-pressed") !== "true"));
+  const li = el("li", { "data-f": f.id }, c);
+  c.addEventListener("click", () => li.classList.toggle("virada", c.getAttribute("aria-pressed") !== "true") ? c.setAttribute("aria-pressed", "true") : c.setAttribute("aria-pressed", "false"));
   c.addEventListener("pointermove", (e) => {
     if (e.pointerType === "touch") return;
     const r = c.parentElement.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
@@ -197,7 +199,165 @@ function carta(f, lista) {
     c.classList.remove("mexendo");
     for (const k of ["--px", "--py", "--rx", "--ry"]) c.style.removeProperty(k);
   });
-  return el("li", {}, c);
+  return li;
+}
+// ordem escolhida pela pessoa; o que ela ainda não organizou entra no fim
+function separar(p, ids) {
+  const guardados = (p.guardados || []).filter((i) => ids.includes(i));
+  const vitrine = (p.vitrine || []).filter((i) => ids.includes(i) && !guardados.includes(i));
+  return { guardados, vitrine: [...vitrine, ...ids.filter((i) => !vitrine.includes(i) && !guardados.includes(i))] };
+}
+const LIXO = "M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13M10.5 11v5M13.5 11v5", VOLTAR = "M12 20V5M6 11l6-6 6 6";
+
+// inventário: arrasta para organizar, lixinho para guardar
+function inventario(p, meus, { vitrine, guardados }) {
+  const cima = el("ul", { class: "cartas", "aria-label": "Feitos no perfil" });
+  const baixo = el("ul", { class: "cartas guardados", "aria-label": "Feitos guardados" });
+  const dica = el("p", {}, "Arraste uma carta para cá, ou clique nela e depois no lixinho.");
+  const ids = (ul) => [...ul.children].map((li) => li.dataset.f);
+  const arrumar = () => {
+    dica.hidden = baixo.children.length > 0;
+    for (const li of [...cima.children, ...baixo.children]) {
+      const fora = li.parentElement === baixo, b = li.querySelector(".lixo"), nome = feitos[li.dataset.f].nome;
+      b.replaceChildren(desenho(fora ? VOLTAR : LIXO));
+      b.setAttribute("aria-label", fora ? `Mostrar ${nome} no perfil` : `Tirar ${nome} do perfil`);
+      if (fora) { li.classList.remove("virada"); li.querySelector(".carta").setAttribute("aria-pressed", "false"); }
+    }
+  };
+  // um salvamento por vez, sempre com a arrumação mais recente
+  let salvando = false, denovo = false;
+  async function salvar() {
+    arrumar();
+    p.vitrine = ids(cima);
+    p.guardados = ids(baixo);
+    if (salvando) return (denovo = true);
+    salvando = true;
+    try {
+      do { denovo = false; await chamar("dx_salvar_vitrine", { p_vitrine: p.vitrine, p_guardados: p.guardados }); } while (denovo);
+    } catch (e) { toast("Não salvou: " + e.message); }
+    salvando = false;
+  }
+  const mover = (li, fn) => { const antes = medidas(); fn(); deslizar(antes, li); };
+  const medidas = () => new Map([...cima.children, ...baixo.children].map((l) => [l, l.getBoundingClientRect()]));
+  function deslizar(antes, menos) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    for (const [l, a] of antes) {
+      if (l === menos) continue;
+      const d = l.getBoundingClientRect(), x = a.left - d.left, y = a.top - d.top;
+      if (x || y) l.animate([{ transform: `translate(${x}px,${y}px)` }, { transform: "none" }], { duration: 230, easing: "cubic-bezier(.2,.8,.2,1)" });
+    }
+  }
+  for (const [ul, l] of [[cima, vitrine], [baixo, guardados]]) for (const i of l) {
+    const li = carta(feitos[i], meus[i]), c = li.querySelector(".carta");
+    li.append(el("button", { type: "button", class: "lixo", onclick: () => {
+      const guardar = li.parentElement === cima;
+      mover(li, () => (guardar ? baixo : cima).append(li));
+      salvar();
+      toast(guardar ? "Guardado. Você pode mostrar de novo quando quiser" : "De volta ao perfil");
+    } }));
+    // no teclado: Shift + setas muda a posição
+    c.addEventListener("keydown", (e) => {
+      const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key], viz = d && (d < 0 ? li.previousElementSibling : li.nextElementSibling);
+      if (!e.shiftKey || !viz) return;
+      e.preventDefault();
+      mover(null, () => (d < 0 ? viz.before(li) : viz.after(li)));
+      c.focus();
+      salvar();
+    });
+    arrastavel(li, c);
+    ul.append(li);
+  }
+  function arrastavel(li, c) {
+    let ini = null, voo = null, espera, y = 0, x = 0, rolar, arrastou = false;
+    const comecar = () => {
+      const r = li.getBoundingClientRect();
+      ini.dx = ini.x - r.left; ini.dy = ini.y - r.top;
+      voo = li.cloneNode(true);
+      voo.classList.remove("virada");
+      voo.classList.add("voando");
+      voo.querySelector(".carta").setAttribute("aria-pressed", "false");
+      voo.style.width = r.width + "px";
+      li.parentElement.parentElement.closest(".perfil").append(voo);
+      li.classList.add("vaga");
+      document.documentElement.classList.add("arrastando");
+      arrastou = true;
+      seguir();
+      rolar = setInterval(() => { const v = y < 90 ? -14 : y > innerHeight - 90 ? 14 : 0; if (v) { scrollBy(0, v); encaixar(); } }, 16);
+    };
+    const seguir = () => (voo.style.transform = `translate(${x - ini.dx}px,${y - ini.dy}px) rotate(3deg)`);
+    const encaixar = () => {
+      const alvo = document.elementFromPoint(x, y), outro = alvo?.closest(".inventario .cartas > li"), ul = alvo?.closest(".inventario .cartas") || (alvo?.closest(".guarda") && baixo);
+      if (outro === li || (!outro && (!ul || ul === li.parentElement))) return;
+      if (outro?.getAnimations().length) return; // ainda está deslizando
+      mover(li, () => {
+        if (!outro) return ul.append(li);
+        const depois = outro.parentElement === li.parentElement && li.compareDocumentPosition(outro) & Node.DOCUMENT_POSITION_FOLLOWING;
+        depois ? outro.after(li) : outro.before(li);
+      });
+    };
+    const mexer = (e) => {
+      if (e.pointerId !== ini?.id) return;
+      x = e.clientX; y = e.clientY;
+      if (!voo) {
+        const longe = Math.hypot(x - ini.x, y - ini.y) > 7;
+        if (longe && ini.toque) return acabar(); // era rolagem da página
+        if (!longe || ini.toque) return;
+        comecar();
+      }
+      seguir();
+      encaixar();
+    };
+    const acabar = () => {
+      clearTimeout(espera);
+      clearInterval(rolar);
+      removeEventListener("pointermove", mexer);
+      removeEventListener("pointerup", acabar);
+      removeEventListener("pointercancel", acabar);
+      if (voo) {
+        voo.remove();
+        li.classList.remove("vaga");
+        document.documentElement.classList.remove("arrastando");
+        salvar();
+      }
+      voo = ini = null;
+    };
+    c.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 || ini) return;
+      arrastou = false;
+      x = e.clientX; y = e.clientY;
+      ini = { id: e.pointerId, x, y, toque: e.pointerType !== "mouse" };
+      if (ini.toque) espera = setTimeout(comecar, 320); // no celular, segurar a carta
+      addEventListener("pointermove", mexer);
+      addEventListener("pointerup", acabar);
+      addEventListener("pointercancel", acabar);
+    });
+    li.addEventListener("touchmove", (e) => voo && e.preventDefault(), { passive: false });
+    c.addEventListener("contextmenu", (e) => arrastou && e.preventDefault());
+    c.addEventListener("dragstart", (e) => e.preventDefault());
+    // soltar depois de arrastar não vira a carta
+    c.addEventListener("click", (e) => { if (arrastou) { e.stopImmediatePropagation(); arrastou = false; } }, true);
+  }
+  arrumar();
+  return el("div", { class: "inventario" }, cima, el("section", { class: "guarda" }, el("h2", {}, "Guardados"), dica, baixo));
+}
+
+// catálogo: tudo o que existe e quem já ganhou
+function catalogo(slug) {
+  const p = pessoas.find((x) => x.slug === slug) || pessoas.find((x) => x.id === eu?.id);
+  const lista = Object.values(feitos).sort((a, b) => PESO[a.raridade] - PESO[b.raridade] || a.ordem - b.ordem);
+  const donos = (f) => { const s = new Set(ganhos.filter((g) => g.feito === f.id).map((g) => g.pessoa)); return pessoas.filter((x) => s.has(x.id)); };
+  const tem = p ? lista.filter((f) => donos(f).includes(p)).length : 0;
+  app.replaceChildren(el("div", { class: "catalogo" },
+    el("h1", {}, "Todos os feitos"),
+    p && el("p", {}, el("a", { href: "#/p/" + p.slug }, p.id === eu?.id ? `Você tem ${tem} de ${lista.length}` : `${p.nick} tem ${tem} de ${lista.length}`)),
+    el("ul", {}, lista.map((f) => {
+      const d = donos(f);
+      return el("li", { class: p && !d.includes(p) && "falta" },
+        el("div", { class: "mini " + f.raridade, "aria-hidden": "true" }, el("div", { class: "lado frente" }, DESENHOS[f.id] ? desenho(DESENHOS[f.id]) : el("div", { class: "emoji" }, f.icone))),
+        el("div", {}, el("b", {}, f.nome), el("p", {}, f.descricao), el("div", { class: "donos" }, d.length
+          ? d.map((x) => el("a", { href: "#/p/" + x.slug, title: x.nick, "aria-label": x.nick, class: x === p && "eu-tenho" }, foto(x, 64)))
+          : el("span", {}, "Ninguém tem ainda"))));
+    }))));
 }
 function perfil(slug) {
   // quem está escondido da lista ainda vê o próprio perfil
@@ -207,14 +367,16 @@ function perfil(slug) {
   const meus = Object.groupBy ? Object.groupBy(ganhos.filter((g) => g.pessoa === p.id), (g) => g.feito) : ganhos.filter((g) => g.pessoa === p.id).reduce((o, g) => ((o[g.feito] ||= []).push(g), o), {});
   const ids = Object.keys(meus).filter((i) => feitos[i]).sort((a, b) => PESO[feitos[a].raridade] - PESO[feitos[b].raridade] || feitos[a].ordem - feitos[b].ordem);
   const meu = eu?.id === p.id;
+  const partes = separar(p, ids);
   app.replaceChildren(el("article", { class: "perfil" },
     el("div", { class: "faixa", "aria-hidden": "true" }, foto(p, 128)),
     el("div", { class: "quem" }, foto(p, 512),
       el("div", {}, el("h1", {}, p.nick), p.titulo && feitos[p.titulo] && el("p", { class: "titulo" }, feitos[p.titulo].titulo)),
-      meu && el("span", { class: "linha" }, !escondido && el("button", { class: "bt", onclick: () => editar(p, ids) }, "Editar perfil"), el("button", { class: "bt vazio", onclick: sair }, "Sair"))),
+      meu && el("span", { class: "linha" }, !escondido && el("button", { class: "bt", onclick: () => editar(p, ids) }, "Editar perfil"))),
     escondido && el("div", { class: "sobre" }, el("p", {}, "Este perfil está escondido. Só você vê.")),
     (p.bio || p.jogo) && el("div", { class: "sobre" }, p.bio && el("p", {}, p.bio), p.jogo && el("p", { class: "jogo" }, "Jogo favorito: " + p.jogo)),
-    ids.length ? el("ul", { class: "cartas", "aria-label": "Feitos" }, ids.map((i) => carta(feitos[i], meus[i])))
+    el("div", { class: "feitos-topo" }, el("h2", {}, "Feitos"), el("a", { class: "bt vazio", href: "#/feitos/" + p.slug }, "Ver todos os feitos")),
+    ids.length ? (meu && !escondido ? inventario(p, meus, partes) : el("ul", { class: "cartas", "aria-label": "Feitos" }, partes.vitrine.map((i) => carta(feitos[i], meus[i]))))
       : el("p", { class: "vazio-msg" }, meu ? "Você ainda não tem feitos. Entre no próximo Amigo Oculto ou faça o ProvEx." : "Ainda sem feitos.")));
 }
 function editar(p, ids) {
@@ -274,14 +436,17 @@ function render() {
   // o retorno do login chega em #access_token=...; o supabase cuida dele
   const [r, x] = rota();
   if (r === "awards") return location.replace("awards/"); // endereço antigo
+  // a foto do topo, em qualquer página, aponta para cá
+  if (r === "eu") return eu ? location.replace("#/p/" + eu.slug) : location.replace("#/");
   pararPiscina?.();
   pararPiscina = null;
-  const nome = r === "p" ? "perfil" : r === "admin" ? r : "inicio";
+  const nome = r === "p" ? "perfil" : ["admin", "feitos"].includes(r) ? r : "inicio";
   document.body.dataset.rota = nome;
   document.title = nome === "perfil" ? (pessoas.find((p) => p.slug === x)?.nick || "Perfil") + " no DiEx" : "DiEx";
   dispatchEvent(new Event("rota"));
   if (nome === "perfil") perfil(x);
   else if (nome === "admin") admin();
+  else if (nome === "feitos") catalogo(x);
   else inicio();
 }
 addEventListener("hashchange", () => { render(); scrollTo(0, 0); app.focus({ preventScroll: true }); });

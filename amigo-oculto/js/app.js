@@ -7,7 +7,7 @@
 
 const CFG = window.AO_CONFIG;
 // Versão deste código. Precisa ser igual ao versao.json e aos ?v= do index.html.
-const VERSAO = "20261227g";
+const VERSAO = "20261227h";
 const $ = (s) => document.querySelector(s);
 const BUCKET = "ao-capas";
 const PRINTS = "ao-prints";
@@ -1819,41 +1819,16 @@ function renderRodape() {
 }
 
 function renderConta() {
-  const box = $("#conta");
-  document.querySelector(".volta-diex").hidden = !(session && souAdmin); // por enquanto só o admin vê o caminho para o site novo
-  box.replaceChildren();
-  // atalho para o site do DiEx Awards (abre numa aba nova)
-  const aw = el("a", "botao-awards");
-  aw.href = "https://lucascardosoex.github.io/DiExAwardsVote2026/";
-  aw.target = "_blank";
-  aw.rel = "noopener";
-  aw.title = "DiEx Awards";
-  aw.setAttribute("aria-label", "Abrir o DiEx Awards");
-  const awIcone = el("img", "aw-icone");
-  awIcone.src = "img/awards-icone.png";
-  awIcone.alt = "";
-  awIcone.width = awIcone.height = 22;
-  aw.append(awIcone, el("span", "aw-txt", "DiEx Awards"));
-  box.append(aw);
-  if (!sb) return;
-  if (session) {
-    // botão exclusivo do admin, separado das abas da galera
-    if (souAdmin) {
-      const adm = el("a", "botao-admin" + (rotaAtual() === "admin" ? " ativo" : ""));
-      adm.href = "#/admin";
-      adm.title = "Painel do admin";
-      adm.append(el("span", "adm-icone", "⚙"), el("span", "adm-txt", "Admin"));
-      if (rotaAtual() === "admin") adm.setAttribute("aria-current", "page");
-      box.append(adm);
-    }
-    box.append(
-      avatar(meuId()),
-      el("span", "conta-nick", perfil(meuId()).nick),
-      botao("Sair", "ghost", deslogar),
-    );
-  } else {
-    box.append(botao("Entrar com Discord", "discord", entrar));
-  }
+  const p = session ? perfil(meuId()) : null;
+  desenharTopo({
+    logado: !!session,
+    nick: p?.nick,
+    avatar: p?.avatar,
+    admin: souAdmin,
+    noAdmin: rotaAtual() === "admin",
+    entrar,
+    sair: deslogar,
+  });
 }
 
 function rotaAtual() {

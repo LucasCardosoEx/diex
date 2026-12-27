@@ -260,7 +260,6 @@ function abas() {
   const l = [["", f === "fechada" ? "Resultados" : f === "indicados" ? "Indicados" : "Votação", ["", "votar"]], ["bingex", "BinGEx", ["bingex"]]];
   if (f !== "fechada" && edicoes.some(saiu)) l.push(["resultados", "Resultados", ["resultados", "ver"]]);
   else l[0][2].push("resultados", "ver");
-  if (eu?.admin) l.push(["admin", "Admin", ["admin"]]);
   $("#abas").replaceChildren(...l.map(([h, t, rs]) => el("a", { href: "#/" + h, "aria-current": rs.includes(r) && "page" }, t)));
 }
 let virada;

@@ -69,12 +69,9 @@ async function sair() {
   try { await sb.auth.signOut({ scope: "local" }); } catch { /* sem conexão: volta para o início do mesmo jeito */ }
   location.replace(RAIZ);
 }
-function conta(sessao) {
-  $("#conta").replaceChildren(
-    ...(eu
-      ? [eu.admin && el("a", { class: "bt vazio", href: RAIZ + "#/admin", style: null }, "Admin"), el("a", { class: "eu", href: RAIZ + "#/p/" + eu.slug, "aria-label": "Seu perfil" }, foto(eu, 80), el("span", {}, eu.nick))]
-      : sessao ? [el("button", { class: "bt vazio", onclick: sair }, "Sair")]
-      : [el("button", { class: "bt vazio", onclick: entrar }, "Entrar com Discord")]
-    ).filter(Boolean)
-  );
+let sessaoAtual = null;
+function conta(sessao = sessaoAtual) {
+  sessaoAtual = sessao;
+  desenharTopo({ logado: !!sessao, nick: eu?.nick, avatar: eu?.avatar, admin: eu?.admin, noAdmin: /^#\/admin/.test(location.hash), entrar, sair });
 }
+addEventListener("hashchange", () => conta());

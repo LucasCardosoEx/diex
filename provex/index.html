@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR" data-v="20261227g">
+<html lang="pt-BR" data-v="20261227h">
   <head>
     <meta charset="utf-8" />
     <meta name="robots" content="noindex, nofollow" />
@@ -29,25 +29,18 @@
     <link rel="preload" href="fonts/bodoni-moda-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="img/embaixadora.webp" as="image" type="image/webp" />
-    <link rel="stylesheet" href="css/style.css?v=20261227g" />
-    <link rel="stylesheet" href="../css/tema.css?v=20261227g" />
-    <link rel="stylesheet" href="../css/carregando.css?v=20261227g" />
+    <link rel="stylesheet" href="css/style.css?v=20261227h" />
+    <link rel="stylesheet" href="../css/tema.css?v=20261227h" />
+    <link rel="stylesheet" href="../css/topo.css?v=20261227h" />
+    <link rel="stylesheet" href="../css/carregando.css?v=20261227h" />
   </head>
-  <body>
+  <body class="com-topo">
     <canvas id="fundo" aria-hidden="true"></canvas>
+    <header class="dx-topo" id="topo"></header>
     <div class="carregamento" id="carregamento" role="status" aria-label="Carregando"><span>DiEx</span></div>
-    <script src="../js/carregando.js?v=20261227g"></script>
+    <script src="../js/carregando.js?v=20261227h"></script>
 
     <div class="pagina">
-      <header class="topo">
-        <a class="volta-diex" hidden href="../" aria-label="Voltar para o DiEx">DiEx</a>
-        <a class="marca" href="#/"
-          ><img class="marca-icone" src="img/icone-180.png?v=2" alt="" width="42" height="42" /><span class="marca-txt"
-            >Prov<em>Ex</em></span
-          ></a
-        >
-        <div class="conta" id="conta" aria-live="polite"><span class="hint">Carregando…</span></div>
-      </header>
 
       <div class="notice" id="aviso" role="alert" hidden></div>
 
@@ -121,9 +114,10 @@
     </dialog>
     <div class="toast" id="toast" role="status" hidden></div>
 
-    <script src="../js/fundo.js?v=20261227g"></script>
+    <script src="../js/topo.js?v=20261227h"></script>
+    <script src="../js/fundo.js?v=20261227h"></script>
     <script src="../js/vendor/supabase.js?v=2.45.4"></script>
-    <script src="js/config.js?v=20261227g"></script>
-    <script src="js/app.js?v=20261227g"></script>
+    <script src="js/config.js?v=20261227h"></script>
+    <script src="js/app.js?v=20261227h"></script>
   </body>
 </html>

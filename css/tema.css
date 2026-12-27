@@ -23,13 +23,8 @@ body { background: none; }
 ::selection { background: var(--fita); color: var(--fita-ink); }
 :focus-visible { outline: 3px solid var(--fita); outline-offset: 3px; }
 
-/* topo sem a fita; vira uma linha de luz */
-.topo { padding: 18px 0; }
-.topo::after { height: 1px; bottom: 0; border: 0; background: linear-gradient(90deg, transparent, #ff7a33 22%, #ffd9b0 46%, #2f95a3 78%, transparent); opacity: 0.7; }
-.topo .marca-icone, .marca-tag { display: none; }
 .marca-txt { font-size: 26px; letter-spacing: -0.04em; }
 .marca-txt em, .rodape .marca span { color: transparent; background: var(--metal); -webkit-background-clip: text; background-clip: text; padding-right: 0.06em; }
-.volta-diex { font: 800 20px/1 var(--display); letter-spacing: -0.04em; color: var(--fg); }
 
 h1, h2, h3, .cartao h2, .secao > h2 { font-family: var(--display); font-weight: 800; letter-spacing: -0.03em; }
 main h1 { font-size: clamp(42px, 8vw, 92px); line-height: 0.95; letter-spacing: -0.05em; }
@@ -79,12 +74,10 @@ input, textarea, select { background: #06141b; border-radius: 12px; }
 .res-anos button.ativa { background: var(--fg); border-color: var(--fg); color: #06141b; }
 
 /* topo e rodapé enxutos */
-.botao-awards, .rodape .outro-site, .rodape-creditos { display: none; }
-.botao-admin, .botao-admin:hover { background: #ffffff1a; color: var(--fg); border: 0; border-radius: 999px; box-shadow: none; }
+.rodape .outro-site, .rodape-creditos { display: none; }
 .rodape .marca-icone { display: none; }
 .rodape-cols { grid-template-columns: 1.4fr 1fr; }
 @media (max-width: 760px) {
   .rodape-cols { grid-template-columns: 1fr; }
   .marca-txt { font-size: 21px; }
-  .volta-diex { margin-right: 8px; padding-right: 10px; font-size: 17px; }
 }

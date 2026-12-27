@@ -7,7 +7,7 @@
 
 const CFG = window.QZ_CONFIG;
 // Versão deste código. Precisa ser igual ao versao.json e aos ?v= do index.html.
-const VERSAO = "20261227g";
+const VERSAO = "20261227h";
 const $ = (s) => document.querySelector(s);
 const MAX_TEXTO = 2000;
 
@@ -964,35 +964,21 @@ function revisandoId() {
 
 let fotoVelhaAvisada = false;
 function renderConta() {
-  const box = $("#conta");
-  document.querySelector(".volta-diex").hidden = !(session && souAdmin); // por enquanto só o admin vê o caminho para o site novo
-  box.replaceChildren();
-  if (!sb) return;
-  if (session) {
-    if (souAdmin) {
-      const noAdmin = rotaAtual() === "admin";
-      const adm = el("a", "botao-admin" + (noAdmin ? " ativo" : ""));
-      adm.href = noAdmin ? "#/" : "#/admin";
-      adm.title = noAdmin ? "Voltar para a prova" : "Painel do admin";
-      adm.append(el("span", "adm-icone", noAdmin ? "📝" : "⚙"), el("span", "adm-txt", noAdmin ? "Prova" : "Admin"));
-      box.append(adm);
-    }
-    const minhaFoto = avatar(meuId());
-    if (minhaFoto.tagName === "IMG") {
-      minhaFoto.addEventListener("error", () => {
-        if (fotoVelhaAvisada) return;
-        fotoVelhaAvisada = true;
-        aviso("Sua foto do Discord mudou desde o seu último login. Saia e entre de novo pra ela aparecer certa (inclusive no aviso do resultado).");
-      });
-    }
-    box.append(
-      minhaFoto,
-      el("span", "conta-nick", perfil(meuId()).nick),
-      botao("Sair", "ghost", sair),
-    );
-  } else {
-    box.append(botao("Entrar com Discord", "discord", entrar));
-  }
+  const p = session ? perfil(meuId()) : null;
+  desenharTopo({
+    logado: !!session,
+    nick: p?.nick,
+    avatar: p?.avatar,
+    admin: souAdmin,
+    noAdmin: rotaAtual() === "admin",
+    entrar,
+    sair: sair,
+    fotoFalhou: () => {
+      if (fotoVelhaAvisada) return;
+      fotoVelhaAvisada = true;
+      aviso("Sua foto do Discord mudou desde o seu último login. Saia e entre de novo pra ela aparecer certa (inclusive no aviso do resultado).");
+    },
+  });
 }
 
 // ---------------------------------------------------------------------

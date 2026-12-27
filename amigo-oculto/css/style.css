@@ -1589,7 +1589,3 @@ details.perfil-recolhido[open] > summary { margin-bottom: 12px; }
 .form-prazo { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .form-prazo input { max-width: 220px; }
 
-/* volta para o site principal */
-.volta-diex{margin-right:14px;padding:8px 14px 8px 0;border-right:1px solid var(--line);color:var(--muted);font-weight:700;text-decoration:none}
-.volta-diex:hover{color:var(--fg)}
-.topo .marca{margin-right:auto}
