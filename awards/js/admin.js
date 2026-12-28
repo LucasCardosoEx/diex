@@ -21,7 +21,7 @@ async function admin(x, y) {
   const meio = { fechada: () => [novaEdicao(e), votos], indicados: () => painelIndicados(e, d), votacao: () => votos, encerrada: () => [painelVencedores(e, d), votos] }[f]();
   app.replaceChildren(el("div", { class: "admin" },
     f === "fechada" ? el("header", {}, el("h1", {}, "Painel")) : painelEdicao(e, d, f),
-    el("div", { class: "colunas" }, el("div", {}, [meio].flat()), el("aside", {}, datas, EV.renomear && f !== "fechada" && painelNome(e), EV.bot && painelBot(bot), f !== "fechada" && painelApagar(e))),
+    el("div", { class: "colunas" }, el("div", {}, [meio].flat()), el("aside", {}, datas, EV.renomear && f !== "fechada" && painelNome(e), EV.bot && painelBot(bot), EV.indicacoes && f !== "fechada" && painelZerar(e, d), f !== "fechada" && painelApagar(e))),
     relatorios(baixarBt("Resultado", () => baixarResultado(e, d)), EV.bingo && baixarBt("Cartela", () => baixarBingo(e, d)))));
 }
 const salvarDatas = (e, m) => chamar(EV.p + "salvar_datas", { p_ano: e.ano, p_indicados_ate: e.indicados_ate, p_votacao_ate: e.votacao_ate, p_aberta: e.votacao_aberta, ...m }).then(() => recarregar(e.ano));
@@ -44,7 +44,7 @@ function painelEdicao(e, d, f) {
   const vencido = e.votacao_ate && ms(e.votacao_ate) <= agora();
   const acoes = {
     indicados: [bt("Fechar indicados e abrir a votação", async () => {
-      if (await perguntar("Fechar os indicados?", "A votação abre na hora. Depois do primeiro voto, os indicados não mudam mais.", "Fechar e abrir votação")) await salvar({ p_indicados_ate: new Date(agora() - 2000).toISOString(), p_aberta: true });
+      if (await perguntar("Fechar os indicados?", "A votação abre na hora. Para mudar os indicados depois, só apagando os votos.", "Fechar e abrir votação")) await salvar({ p_indicados_ate: new Date(agora() - 2000).toISOString(), p_aberta: true });
     })],
     votacao: [bt("Encerrar votação agora", async () => {
       if (await perguntar("Encerrar a votação?", "Ninguém mais vota. Você pode reabrir depois.", "Encerrar")) await salvar({ p_aberta: false });
@@ -63,8 +63,22 @@ function painelEdicao(e, d, f) {
   return el("header", {}, el("h1", {}, e.nome),
     el("ol", { class: "etapas", "aria-label": "Etapas da edição" }, etapas.map(([k, n]) => el("li", { "aria-current": k === f && "step" }, n))),
     el("p", {}, { indicados: "Monte as categorias e os indicados.", votacao: "A votação está aberta.", encerrada: "Escolha os vencedores e feche a edição." }[f]),
-    decisao(acoes[0], null, acoes[1], f !== "indicados" && !d.votos.length && !Object.keys(d.venc).length && bt("Voltar para os indicados", () => salvar({ p_indicados_ate: null, p_votacao_ate: vencido ? null : e.votacao_ate, p_aberta: true }), "vazio com-seta")));
+    decisao(acoes[0], null, acoes[1], f !== "indicados" && bt("Voltar para os indicados", () => voltarEdicao(e, d, false), "vazio com-seta")));
 }
+// volta para a primeira etapa; o banco guarda uma cópia do que sai
+async function voltarEdicao(e, d, zerar) {
+  const gente = new Set(d.votos.map((v) => v.pessoa)).size, venc = Object.keys(d.venc).length;
+  const conta = (n, um, varios) => n > 0 && `${n} ${n === 1 ? um : varios}`;
+  const some = [d.votos.length > 0 && `${conta(d.votos.length, "voto", "votos")} de ${conta(gente, "pessoa", "pessoas")}`, conta(venc, "vencedor", "vencedores"), zerar && conta(d.sugestoes.length, "sugestão", "sugestões")].filter(Boolean);
+  if (some.length || zerar) {
+    const texto = (some.length ? `Apaga ${some.join(", ").replace(/, ([^,]*)$/, " e $1")}.` : "Não há votos nem sugestões para apagar.") + (EV.indicacoes && !zerar ? " As sugestões continuam." : "") + " As categorias continuam.";
+    if (!(await perguntar(zerar ? "Recomeçar do zero?" : "Voltar para os indicados?", texto, zerar ? "Recomeçar" : "Voltar"))) return;
+  }
+  await chamar(EV.p + "voltar", { p_ano: e.ano, ...(EV.indicacoes && { p_zerar: zerar }) });
+  toast("De volta aos indicados");
+  await recarregar(e.ano);
+}
+const painelZerar = (e, d) => secao("Recomeçar do zero", el("p", {}, "Para testes: apaga votos, vencedores e sugestões, e volta para os indicados. Categorias e indicados do bolão ficam."), bt("Recomeçar", () => voltarEdicao(e, d, true), "vazio perigo"));
 function painelDatas(e) {
   const ind = el("input", { type: "datetime-local", value: paraCampo(e.indicados_ate) }), vot = el("input", { type: "datetime-local", value: paraCampo(e.votacao_ate) });
   const s = secao("Datas", formulario(async () => {
