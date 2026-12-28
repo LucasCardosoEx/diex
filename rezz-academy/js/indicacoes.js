@@ -11,7 +11,7 @@ const resumoSug = (d, c) => {
 };
 
 function blocoSugerir(d, livres) {
-  return el("section", {}, el("h2", { class: "titulo-bloco" }, "A galera indica"),
+  return el("section", {}, el("h2", { class: "titulo-bloco" }, "Você indica"),
     el("ul", { class: "cats cats-livres" }, livres.map((c) => {
       const l = sugestoesDe(d, c.id).filter((s) => situacao(d, s) !== "recusada"), n = meusVotos(d, c.id);
       return el("li", {}, el("a", { class: "cat livre" + (n ? " votada" : ""), href: "#/votar/" + c.id }, el("b", {}, c.nome),
