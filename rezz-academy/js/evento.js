@@ -1,0 +1,10 @@
+"use strict";
+// O que muda do motor do Awards (../awards/js) para este evento.
+window.EVENTO = {
+  p: "rz_", nome: "Rezz Academy", curto: "Rezz Academy", balde: "rz-imagens", arquivo: "rezz-academy",
+  organiza: "rz_organiza", bingo: false, bot: false, feitos: false, indicacoes: true, renomear: true,
+  trofeu: "rezz-academy/img/trofeu.webp",
+  tinta: ["#12060a", "233,185,73", "150,24,40"],
+  metal: [[0, "#b8862b"], [0.4, "#ffe6a3"], [0.55, "#fff8e2"], [0.75, "#f0c35a"], [1, "#c9973a"]],
+  luz: ["vec3(.058,.016,.026)", "vec3(.95,.62,.16)", "vec3(1.,.85,.48)", "vec3(.52,.05,.1)", "vec3(.5,.36,.14)", "vec3(1.,.8,.4)"],
+};

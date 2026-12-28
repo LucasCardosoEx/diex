@@ -1,0 +1,54 @@
+/* Rezz Academy: dourado e vermelho escuro por cima do visual do Awards */
+:root {
+  --noite: #12060a; --petroleo: #3a0f1a; --chuva: #e3b54f; --brasa: #e9b949; --brasa-escura: #6b4a10; --agua: #a81f33; --mel: #ffd982;
+  --placa1: #54141f; --placa2: #421019; --placa3: #1c080d; --placa4: #290b12; --apagado: #cbb3a6;
+  --metal: linear-gradient(105deg, #b8862b, #ffe6a3 38%, #fff8e2 50%, #f0c35a 68%, #c9973a);
+}
+.bt:not(.vazio) { background-image: linear-gradient(100deg, #d9a537, #ffe29a 60%, #fff3cf); }
+.dx-secao { background-image: var(--metal); }
+.carregamento { background: #12060a; }
+.carregamento span { background-image: linear-gradient(100deg, #3a0f1a 38%, #c9973a 44%, #fff3cf 49%, #ffd982 54%, #a81f33 59%, #3a0f1a 65%); }
+.sem-webgl body { background: radial-gradient(80% 60% at 10% 40%, #6b4a1099, transparent), #12060a; }
+input, textarea, select { background-color: #1a070c; border-color: #7d5a2e; }
+dialog#janela { background: linear-gradient(170deg, #4a121d, #1c080d); }
+.indicado:not(.venceu):not(.escolhido) { background-color: var(--placa3); }
+
+/* o troféu aparece em quem já venceu */
+.trofeu.trofeu { position: absolute; right: 10px; bottom: 8px; z-index: 1; width: auto; height: 84px; aspect-ratio: auto; border-radius: 0; box-shadow: none; object-fit: contain; filter: drop-shadow(0 4px 12px #000c) drop-shadow(0 0 16px #e9b949aa); animation: sobe 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+.cat .arte { position: relative; }
+.cat .arte > .trofeu { width: auto; height: 84px; object-fit: contain; transform: none; }
+.cat:hover .arte > .trofeu { transform: none; }
+.goty-arte { min-height: 180px; }
+.goty-arte .trofeu { right: 22px; bottom: 18px; height: 150px; }
+.goty-arte .trofeu:only-child { right: auto; left: 0; }
+@keyframes sobe { from { translate: 0 40px; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .trofeu.trofeu { animation: none; } }
+
+/* indicações livres */
+.cats-livres { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
+.cat.livre { gap: 12px; padding: 24px; color: var(--apagado); }
+.cat.livre > b { font: 800 clamp(26px, 3vw, 38px)/1.05 var(--titulo); letter-spacing: -0.03em; color: var(--osso); }
+.lista-minha { display: flex; flex-wrap: wrap; gap: 7px; }
+.lista-minha span { max-width: 100%; padding: 5px 13px; border-radius: 999px; font-size: 14px; color: var(--osso); background: #ffffff14; overflow-wrap: anywhere; }
+.lista-minha .e-venc { color: #2a1903; background: var(--brasa); font-weight: 600; }
+.indicar { max-width: 760px; }
+.linha-indicar { display: flex; align-items: center; gap: 12px; }
+.linha-indicar > input { flex: 1; min-width: 0; }
+.linha-indicar label { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 16px; border-radius: 999px; background: #ffffff14; cursor: pointer; }
+.linha-indicar label:has(:checked) { color: #2a1903; background: var(--brasa); }
+.linha-indicar input[type="radio"] { width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; accent-color: #2a1903; }
+.citados + .citados { margin-top: 34px; }
+.citados { margin-top: 22px; }
+.citados h3 { font-size: 24px; }
+.citados p { margin: 6px 0 0; color: var(--apagado); }
+.citados .linhas-adm { margin-top: 10px; }
+.citados .linhas-adm li { flex-wrap: wrap; }
+.citados .linhas-adm li > span:first-child { flex: 1 1 180px; display: grid; }
+.em-linha select { flex: 0 1 260px; min-width: 0; }
+@media (max-width: 560px) {
+  .em-linha:has(select) { flex-wrap: wrap; }
+  .em-linha:has(select) > input, .em-linha select { flex: 1 1 100%; }
+  .linha-indicar label { padding: 0 12px; font-size: 14px; }
+  .trofeu.trofeu, .cat .arte > .trofeu { height: 62px; }
+  .goty-arte .trofeu { height: 120px; }
+}

@@ -2,9 +2,10 @@
 // Relatórios em imagem, desenhados no navegador e baixados na hora.
 function pincel(w, h) {
   const c = Object.assign(document.createElement("canvas"), { width: w, height: h }), x = c.getContext("2d");
-  x.fillStyle = "#06141b";
+  const [escuro, luz1, luz2] = EV.tinta || ["#06141b", "255,122,51", "47,149,163"];
+  x.fillStyle = escuro;
   x.fillRect(0, 0, w, h);
-  for (const [px, py, cor] of [[0, h * 0.35, "255,122,51"], [w, h * 0.1, "47,149,163"]]) {
+  for (const [px, py, cor] of [[0, h * 0.35, luz1], [w, h * 0.1, luz2]]) {
     const g = x.createRadialGradient(px, py, 0, px, py, Math.max(w, 900) * 0.62);
     g.addColorStop(0, `rgba(${cor},.5)`);
     g.addColorStop(1, `rgba(${cor},0)`);
@@ -40,7 +41,7 @@ function escrever(x, texto, px, py, larg, linhas, alt) {
 const caixa = (x, a, b, w, h, r) => { x.beginPath(); x.roundRect(a, b, w, h, r); };
 function metal(x, a, b) {
   const g = x.createLinearGradient(a, 0, b, 0);
-  [[0, "#ff8a45"], [0.4, "#ffd9b0"], [0.55, "#fff4e6"], [0.75, "#9fdbe2"], [1, "#2f95a3"]].forEach(([p, c]) => g.addColorStop(p, c));
+  (EV.metal || [[0, "#ff8a45"], [0.4, "#ffd9b0"], [0.55, "#fff4e6"], [0.75, "#9fdbe2"], [1, "#2f95a3"]]).forEach(([p, c]) => g.addColorStop(p, c));
   return g;
 }
 function cabecalho(x, w, titulo, sub) {
@@ -98,13 +99,13 @@ function baixarResultado(e, d) {
   const it = d.cats.filter((c) => d.venc[c.id]).map((c) => ({ c: c.nome, f: ficha(d.venc[c.id]) }));
   if (!it.length) throw new Error("Ainda não tem vencedor.");
   const [top] = acertos(d);
-  return grade(e.nome, top ? `Quem mais acertou: ${top.p.nick}, ${top.n} de ${d.cats.length}` : "", it, `diex-awards-${e.ano}`);
+  return grade(e.nome, top ? `Quem mais acertou: ${top.p.nick}, ${top.n} de ${doBolao(d).length}` : "", it, `${EV.arquivo}-${e.ano}`);
 }
 function baixarVotos(e, d, p) {
   const it = d.cats.map((c) => [c, d.votos.find((v) => v.pessoa === p.id && v.categoria === c.id)]).filter(([, v]) => v).map(([c, v]) => ({ c: c.nome, f: ficha(v.indicado), certo: d.venc[c.id] === v.indicado }));
   if (!it.length) throw new Error("Essa pessoa ainda não votou.");
   const n = it.filter((i) => i.certo).length, saiuAlgo = Object.keys(d.venc).length;
-  return grade("Votos: " + p.nick, `${e.nome}, ${saiuAlgo ? `${n} de ${d.cats.length} acertos` : `${it.length} de ${d.cats.length} categorias`}`, it, `votos-${p.slug}-${e.ano}`);
+  return grade("Votos: " + p.nick, `${e.nome}, ${saiuAlgo ? `${n} de ${doBolao(d).length} acertos` : `${it.length} de ${doBolao(d).length} categorias`}`, it, `votos-${p.slug}-${e.ano}`);
 }
 async function baixarBingo(e, d) {
   await fontes();

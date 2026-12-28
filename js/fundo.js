@@ -6,6 +6,8 @@
   if (!gl) return document.documentElement.classList.add("sem-webgl");
 
   const VERT = "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
+  // cores: base, luz da esquerda, brilho dela, luz da direita, chuva perto de cada uma
+  const L = window.EVENTO?.luz || ["vec3(.016,.052,.075)", "vec3(1.,.36,.09)", "vec3(1.,.72,.36)", "vec3(.05,.5,.58)", "vec3(.35,.8,.88)", "vec3(1.,.55,.25)"];
   const FRAG = `
   #ifdef GL_FRAGMENT_PRECISION_HIGH
   precision highp float;
@@ -28,12 +30,12 @@
     vec2 a=vec2(-L*.62,-.05)+m*vec2(.28,.2), b=vec2(L*.6,.22)+m*vec2(-.18,-.12);
     float A=exp(-2.6*length((u-a)*vec2(.85,1.1)+.22*(q-.5)));
     float B=exp(-2.0*length((u-b)*vec2(.8,1.)+.3*(q-.5)));
-    vec3 c=vec3(.016,.052,.075);
-    c+=vec3(1.,.36,.09)*A*(.35+1.1*f);
-    c+=vec3(1.,.72,.36)*pow(A,3.)*f*.9;
-    c+=vec3(.05,.5,.58)*B*(.3+1.05*f);
+    vec3 c=${L[0]};
+    c+=${L[1]}*A*(.35+1.1*f);
+    c+=${L[2]}*pow(A,3.)*f*.9;
+    c+=${L[3]}*B*(.3+1.05*f);
     float g=chuva(u,7.,1.6)*.5+chuva(u+3.1,12.,2.2)*.3;
-    c+=g*(vec3(.35,.8,.88)*(.1+B)+vec3(1.,.55,.25)*A);
+    c+=g*(${L[4]}*(.1+B)+${L[5]}*A);
     c*=mix(1.,.34,s);
     c*=1.-.35*dot(u,u);
     c+=(h(gl_FragCoord.xy+fract(t))-.5)*.022;

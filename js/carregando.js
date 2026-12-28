@@ -7,7 +7,7 @@
   }
   const raiz = new URL("..", document.currentScript.src); // pasta principal do site
   const versao = document.documentElement.dataset.v;
-  const paginas = ["", "awards/", "amigo-oculto/", "provex/"].map((p) => new URL(p, raiz).href);
+  const paginas = ["", "awards/", "rezz-academy/", "amigo-oculto/", "provex/"].map((p) => new URL(p, raiz).href);
   const aqui = new URL(".", location.href).href;
   // uma tentativa por página e versão: se recarregou e continuou velha, não insiste nem fica avisando
   const marca = "dx-versao " + aqui;
@@ -94,7 +94,7 @@
   // com a página parada, já deixa as outras seções baixadas
   addEventListener("load", () => setTimeout(() => {
     if (navigator.connection?.saveData) return;
-    const arquivos = paginas.flatMap((p) => (p === aqui ? [] : [p, ...["css/style.css", "js/app.js"].map((a) => `${p}${a}?v=${versao}`)]));
+    const arquivos = paginas.flatMap((p) => (p === aqui ? [] : [p, ...(p.endsWith("rezz-academy/") ? ["css/style.css"] : ["css/style.css", "js/app.js"]).map((a) => `${p}${a}?v=${versao}`)]));
     for (const href of arquivos) document.head.append(Object.assign(document.createElement("link"), { rel: "prefetch", href }));
   }, 1200));
 })();

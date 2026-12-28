@@ -61,6 +61,8 @@ async function tentar(bt, fn) {
 async function identificar(sessao) {
   eu = null;
   if (sessao) try { eu = await chamar("dx_entrar"); } catch { /* o site segue aberto para leitura */ }
+  // evento com organizador próprio: ali ele tem o painel, mesmo sem ser admin do site
+  if (eu && window.EVENTO?.organiza) eu.admin = !!(await chamar(EVENTO.organiza).catch(() => false));
   conta(sessao);
 }
 const entrar = () =>
