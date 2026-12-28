@@ -44,7 +44,7 @@ async function baixarAno(ano) {
     todas(() => de(EV.p + "votos", "pessoa,categoria,indicado", "pessoa")().order("categoria")),
     EV.bingo ? todas(de(EV.p + "bingo", "*", "id")) : [],
     EV.bingo ? sb.rpc(EV.p + "bingo_ocultas", { p_ano: ano }) : {},
-    EV.indicacoes ? todas(de(EV.p + "sugestoes", "id,categoria,chave,titulo,autor,fora", "id")).catch(() => []) : [],
+    EV.indicacoes ? todas(de(EV.p + "sugestoes", "*", "id")).catch(() => []) : [],
     EV.indicacoes ? todas(() => de(EV.p + "apoios", "sugestao,pessoa", "sugestao")().order("pessoa")).catch(() => []) : [],
   ]);
   return { cats, inds, venc: Object.fromEntries(venc.map((v) => [v.categoria, v.indicado])), votos, bingo, ocultas: oc.data || [], sugestoes, apoios };

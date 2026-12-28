@@ -15,24 +15,64 @@ function blocoSugerir(d, livres) {
     el("ul", { class: "cats cats-livres" }, livres.map((c) => {
       const l = sugestoesDe(d, c.id).filter((s) => situacao(d, s) !== "recusada"), n = meusVotos(d, c.id);
       return el("li", {}, el("a", { class: "cat livre" + (n ? " votada" : ""), href: "#/votar/" + c.id }, el("b", {}, c.nome),
+        l.some((s) => capaSug(s, situacao(d, s))) && el("span", { class: "capinhas" }, l.map((s) => capaSug(s, situacao(d, s))).filter(Boolean).slice(0, 5).map((i) => capa({ titulo: "", imagem: i }))),
         l.length > 0 && el("span", { class: "lista-minha" }, l.slice(0, 5).map((s) => el("span", { class: situacao(d, s) === "aprovada" && "e-ind" }, `${s.titulo} (${apoiosDe(d, s).length})`)), l.length > 5 && el("span", {}, `+${l.length - 5}`)),
         el("span", {}, n ? `Você usou ${n} de ${VOTOS} votos` : "Sugira e vote nos indicados")));
     })));
 }
 
+const FOTO = "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9.5h.01";
+const capaSug = (s, st) => (st === "aprovada" && fichas["x-" + s.chave]?.imagem) || s.imagem || "";
+const mandarCapa = async (id, arq) => chamar(EV.p + "sug_imagem", { p_id: id, p_imagem: await enviarImagem(arq, `up/sug/${sessaoAtual.user.id}/${id}`) });
+const campoImagem = (extra = {}) => el("input", { type: "file", accept: "image/png,image/jpeg,image/webp", ...extra });
+function formSugerir(e, c) {
+  const txt = el("input", { maxlength: 90, required: true, "aria-label": "Sua sugestão", placeholder: "Escreva sua sugestão", autocomplete: "off" });
+  const arq = campoImagem({ "aria-label": "Capa (opcional)" }), ok = el("button", { class: "bt" }, "Sugerir");
+  const escolher = el("label", { class: "bt vazio escolher" }, desenho(FOTO), el("span", {}, "Capa"), arq);
+  const marcar = () => { escolher.classList.toggle("tem", !!arq.files[0]); escolher.lastChild.previousSibling.textContent = arq.files[0] ? "Capa escolhida" : "Capa"; };
+  arq.addEventListener("change", marcar);
+  return el("form", { class: "sugerir", "data-cat": c.id, onsubmit: (ev) => {
+    ev.preventDefault();
+    const titulo = txt.value, imagem = arq.files[0], tinha = new Set(anos[e.ano].sugestoes.map((s) => s.id));
+    txt.value = "";
+    tentar(ok, async () => {
+      try { await chamar(EV.p + "sugerir", { p_ano: e.ano, p_categoria: c.id, p_titulo: titulo }); } catch (x) { txt.value ||= titulo; throw x; }
+      arq.value = "";
+      marcar();
+      toast("Sugestão enviada");
+      await recarregar(e.ano);
+      // a capa só entra em sugestão nova; se o nome já existia, vale a de quem sugeriu primeiro
+      const nova = imagem && anos[e.ano].sugestoes.find((s) => s.categoria === c.id && s.autor === eu.id && !tinha.has(s.id));
+      if (nova) { await mandarCapa(nova.id, imagem); await recarregar(e.ano); }
+    });
+  } }, txt, escolher, ok);
+}
+function trocarCapa(e, s) {
+  const j = $("#janela"), arq = campoImagem({ required: true });
+  j.replaceChildren(el("h2", {}, "Capa de " + s.titulo), formulario(async () => {
+    await mandarCapa(s.id, arq.files[0]);
+    j.close();
+    await recarregar(e.ano);
+  }, "Salvar", el("label", {}, "Imagem", arq), el("button", { type: "button", class: "bt vazio", onclick: () => j.close() }, "Cancelar")));
+  j.showModal();
+}
 function telaSugerir(e, d, c) {
   const adm = eu?.admin, usados = meusVotos(d, c.id), todasS = sugestoesDe(d, c.id);
   const grupo = (st) => todasS.filter((s) => situacao(d, s) === st);
   const item = (s) => {
     const quem = apoiosDe(d, s), meu = eu && quem.includes(eu.id), st = situacao(d, s), p = pessoa(s.autor);
     const miolo = el("div", { class: "miolo" }, el("b", {}, s.titulo), p && el("small", {}, "sugerido por " + p.nick), quem.length > 0 && rostos(quem));
-    const li = el("li", { class: "sug-item" }, miolo,
+    const img = capaSug(s, st);
+    const minha = eu && s.autor === eu.id && st === "pendente";
+    const li = el("li", { class: "sug-item" }, img ? capa({ titulo: s.titulo, imagem: img }) : null, miolo,
       el("button", { type: "button", class: "apoio", "aria-pressed": String(!!meu), "aria-label": `${meu ? "Tirar voto de" : "Votar em"} ${s.titulo}`, disabled: st === "recusada" && !meu, onclick: () => (eu ? apoiar(e, d, s, !meu) : entrar()) }, `${meu ? "Votado" : "Votar"} ${quem.length}`),
+      !adm && minha && icone("foto", img ? "Trocar a capa" : "Colocar uma capa", desenho(FOTO), () => trocarCapa(e, s)),
       adm && el("div", { class: "acoes-sug" },
+        icone("foto", img ? "Trocar a capa" : "Colocar uma capa", desenho(FOTO), () => trocarCapa(e, s)),
         st !== "aprovada" && icone("ok", "Aprovar (vira indicado)", desenho(IC.ok), () => moverSug(e, d, s, "aprovada")),
         st === "pendente" && icone("nao", "Deixar de fora", desenho(IC.nao), () => moverSug(e, d, s, "recusada")),
         st !== "pendente" && icone("tirar", "Voltar para as sugestões", desenho(IC.tirar), () => moverSug(e, d, s, "pendente")),
-        icone("editar", st === "aprovada" ? "Nome e imagem" : "Corrigir o nome", desenho("M4 20h4L19 9l-4-4L4 16zM13 7l4 4"), () => (st === "aprovada" ? fichaNova(e, c.id, ficha("x-" + s.chave)) : corrigirSug(e, s))),
+        icone("editar", st === "aprovada" ? "Nome e detalhe" : "Corrigir o nome", desenho("M4 20h4L19 9l-4-4L4 16zM13 7l4 4"), () => (st === "aprovada" ? fichaNova(e, c.id, ficha("x-" + s.chave)) : corrigirSug(e, s))),
         icone("apagar", "Excluir", desenho(LIXO), () => excluirSug(e, d, s))));
     if (adm) pegarSug(e, d, s, li, miolo);
     return li;
@@ -41,20 +81,19 @@ function telaSugerir(e, d, c) {
     const l = grupo(st);
     return (l.length > 0 || adm || st !== "recusada") && el("section", { "data-st": st }, el("h2", {}, titulo), l.length ? el("ul", { class: "sug" + (adm ? " pode-arrastar" : "") }, l.map(item)) : el("p", {}, vazio));
   };
-  const txt = el("input", { maxlength: 90, required: true, "aria-label": "Sua sugestão", placeholder: "Escreva sua sugestão", autocomplete: "off", "data-cat": c.id }), ok = el("button", { class: "bt" }, "Sugerir");
-  // a tela se redesenha quando chega novidade: o que estava sendo digitado continua
-  const antes = $(".mandar input"), focado = antes && antes === document.activeElement;
-  if (antes?.dataset.cat === c.id) txt.value = antes.value;
+  // a tela se redesenha quando chega novidade: o formulário continua o mesmo, com o que já foi preenchido
+  const velho = $(".sugerir"), focado = velho?.contains(document.activeElement) && document.activeElement;
+  const form = velho?.dataset.cat === c.id ? velho : formSugerir(e, c);
   app.replaceChildren(el("div", { class: "edicao" },
     el("header", { class: "abre" }, el("a", { class: "volta com-seta", href: "#/" }, "Todas as categorias"), el("h1", {}, c.nome), c.descricao && el("p", {}, c.descricao)),
     el("div", { class: "mandar" }, eu
-      ? [el("form", { class: "sugerir", onsubmit: (ev) => { ev.preventDefault(); const titulo = txt.value; txt.value = ""; tentar(ok, async () => { try { await chamar(EV.p + "sugerir", { p_ano: e.ano, p_categoria: c.id, p_titulo: titulo }); } catch (x) { txt.value ||= titulo; throw x; } toast("Sugestão enviada"); await recarregar(e.ano); }); } }, txt, ok),
+      ? [form,
         el("p", {}, `Você usou ${usados} de ${VOTOS} votos. Sugerir já conta como um.`)]
       : el("button", { class: "bt", onclick: entrar }, "Entrar com Discord para sugerir e votar")),
     el("div", { class: "quadro-sug" }, bloco("Sugestões", "pendente", "Nenhuma esperando. Mande a sua."),
       el("div", {}, bloco("Indicados", "aprovada", adm ? "Arraste para cá ou clique no ✓." : "Ainda não tem nenhum aprovado."), bloco("Ficaram de fora", "recusada", "Ninguém por enquanto."))),
     adm && el("div", { class: "lixeira", "aria-hidden": "true" }, desenho(LIXO), "Solte aqui para excluir")));
-  if (focado && antes.dataset.cat === c.id) txt.focus({ preventScroll: true });
+  if (focado && form === velho) focado.focus({ preventScroll: true });
 }
 // muda na tela na hora e vai para o banco em fila (awards/js/app.js)
 async function gravarSug(e, mudar, gravar) {
@@ -78,7 +117,7 @@ function moverSug(e, d, s, st) {
   const id = "x-" + s.chave;
   return gravarSug(e, () => {
     d.inds = d.inds.filter((i) => !(i.categoria === s.categoria && i.indicado === id));
-    if (st === "aprovada") { d.inds.push({ categoria: s.categoria, indicado: id }); fichas[id] ??= { id, titulo: s.titulo, sub: "", imagem: "" }; }
+    if (st === "aprovada") { d.inds.push({ categoria: s.categoria, indicado: id }); fichas[id] ??= { id, titulo: s.titulo, sub: "", imagem: "" }; fichas[id].imagem ||= s.imagem || ""; }
     s.fora = st === "recusada";
   }, () => chamar(EV.p + "sug_mover", { p_id: s.id, p_status: st }));
 }

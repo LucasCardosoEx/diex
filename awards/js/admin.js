@@ -164,13 +164,21 @@ function editarCategoria(e, d, id) {
         await recarregar(e.ano);
       }, "vazio perigo")))))));
 }
-// imagem quadrada e leve antes de enviar
+// imagem mais leve antes de enviar; a proporção não muda
 async function prepararImagem(arq) {
-  const img = await createImageBitmap(arq), lado = Math.min(img.width, img.height), t = Math.min(512, lado);
-  const c = Object.assign(document.createElement("canvas"), { width: t, height: t });
-  c.getContext("2d").drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, t, t);
+  const img = await createImageBitmap(arq), k = Math.min(1, 900 / Math.max(img.width, img.height));
+  const c = Object.assign(document.createElement("canvas"), { width: Math.round(img.width * k), height: Math.round(img.height * k) });
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
   const blob = (await new Promise((r) => c.toBlob(r, "image/webp", 0.85))) || (await new Promise((r) => c.toBlob(r, "image/jpeg", 0.85)));
   return blob;
+}
+// envia e devolve o caminho que vai para o banco
+async function enviarImagem(arq, inicio) {
+  const blob = await prepararImagem(arq).catch(() => { throw new Error("Não consegui ler essa imagem."); });
+  const caminho = `${inicio}-${agora()}.${blob.type === "image/webp" ? "webp" : "jpg"}`;
+  const { error } = await sb.storage.from(BUCKET).upload(caminho, blob, { contentType: blob.type, cacheControl: "31536000" });
+  if (error) throw new Error("A imagem não subiu: " + error.message);
+  return caminho;
 }
 function fichaNova(e, cat, atual) {
   const j = $("#janela");
@@ -180,17 +188,12 @@ function fichaNova(e, cat, atual) {
     let id = atual?.id || idDe(tit.value) || "indicado";
     if (!atual) for (let n = 2, b = id; fichas[id]; n++) id = b + "-" + n;
     let imagem = atual?.imagem || "";
-    if (arq.files[0]) {
-      const blob = await prepararImagem(arq.files[0]).catch(() => { throw new Error("Não consegui ler essa imagem."); });
-      imagem = `up/${id}-${agora()}.${blob.type === "image/webp" ? "webp" : "jpg"}`;
-      const { error } = await sb.storage.from(BUCKET).upload(imagem, blob, { contentType: blob.type, cacheControl: "31536000" });
-      if (error) throw new Error("A imagem não subiu: " + error.message);
-    }
+    if (arq.files[0]) imagem = await enviarImagem(arq.files[0], `up/${id}`);
     await chamar(EV.p + "salvar_ficha", { p_id: id, p_titulo: tit.value, p_sub: sub.value, p_imagem: imagem });
     if (!atual) await chamar(EV.p + "por_indicado", { p_ano: e.ano, p_categoria: cat, p_indicado: id });
     j.close();
     await recarregar(e.ano);
-  }, "Salvar", el("label", {}, "Nome", tit), el("label", {}, "Estúdio ou detalhe", sub), el("label", {}, "Imagem (fica quadrada)", arq), el("button", { type: "button", class: "bt vazio", onclick: () => j.close() }, "Cancelar")));
+  }, "Salvar", el("label", {}, "Nome", tit), el("label", {}, "Estúdio ou detalhe", sub), el("label", {}, "Imagem", arq), el("button", { type: "button", class: "bt vazio", onclick: () => j.close() }, "Cancelar")));
   j.showModal();
 }
 
