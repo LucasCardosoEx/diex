@@ -164,11 +164,11 @@ function editarCategoria(e, d, id) {
         await recarregar(e.ano);
       }, "vazio perigo")))))));
 }
-// imagem mais leve antes de enviar; a proporção não muda
+// imagem quadrada e leve antes de enviar
 async function prepararImagem(arq) {
-  const img = await createImageBitmap(arq), k = Math.min(1, 900 / Math.max(img.width, img.height));
-  const c = Object.assign(document.createElement("canvas"), { width: Math.round(img.width * k), height: Math.round(img.height * k) });
-  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  const img = await createImageBitmap(arq), lado = Math.min(img.width, img.height), t = Math.min(512, lado);
+  const c = Object.assign(document.createElement("canvas"), { width: t, height: t });
+  c.getContext("2d").drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, t, t);
   const blob = (await new Promise((r) => c.toBlob(r, "image/webp", 0.85))) || (await new Promise((r) => c.toBlob(r, "image/jpeg", 0.85)));
   return blob;
 }

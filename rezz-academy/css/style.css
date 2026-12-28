@@ -45,9 +45,9 @@ dialog#janela { background: linear-gradient(170deg, #4a121d, #1c080d); }
 .sug { list-style: none; margin: 14px 0 0; padding: 0; }
 .sug > li, li.sug-item.voando { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 13px 0; border-top: 1px solid #f6ebe01f; list-style: none; }
 li.sug-item.voando { padding: 13px 16px; border-radius: 16px; background: var(--placa1); }
-.sug-item > img { flex: none; width: 58px; height: 84px; border-radius: 9px; object-fit: cover; }
+.sug-item > img { flex: none; width: 64px; height: 64px; border-radius: 9px; object-fit: cover; }
 .capinhas { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
-.capinhas img { width: 100%; aspect-ratio: 2/3; border-radius: 9px; object-fit: cover; }
+.capinhas img { width: 100%; aspect-ratio: 1; border-radius: 9px; object-fit: cover; }
 .mandar .sugerir { flex-wrap: wrap; }
 .mandar .sugerir > input { flex: 1 1 240px; }
 .escolher { position: relative; gap: 8px; padding: 0 16px; cursor: pointer; }
