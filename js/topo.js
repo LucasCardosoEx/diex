@@ -2,7 +2,7 @@
 // Topo único do DiEx: menu, nome da seção, admin e perfil. Igual em todas as páginas.
 (() => {
   const RAIZ = new URL("..", document.currentScript.src).pathname;
-  const SECOES = [["", "Início"], ["awards/", "DiEx Awards", "Awards"], ["rezz-academy/", "Rezz Academy"], ["amigo-oculto/", "Amigo Oculto"], ["provex/", "ProvEx"]];
+  const SECOES = [["", "Início"], ["awards/", "DiEx Awards", "Awards"], ["rezz-academy/", "Rezz Academy Awards"], ["amigo-oculto/", "Amigo Oculto"], ["provex/", "ProvEx"]];
   const aqui = SECOES.slice(1).find(([p]) => location.pathname.startsWith(RAIZ + p)) || SECOES[0];
 
   function no(tag, props = {}, ...filhos) {

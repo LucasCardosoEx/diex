@@ -19,10 +19,9 @@ async function admin(x, y) {
   if (location.hash !== aqui) return; // já foi para outra tela enquanto esperava
   const datas = f !== "fechada" && painelDatas(e), votos = f !== "indicados" && participantes(e, d);
   const meio = { fechada: () => [novaEdicao(e), votos], indicados: () => painelIndicados(e, d), votacao: () => votos, encerrada: () => [painelVencedores(e, d), votos] }[f]();
-  const citados = EV.indicacoes && f !== "fechada" && painelCitados(e, d);
   app.replaceChildren(el("div", { class: "admin" },
     f === "fechada" ? el("header", {}, el("h1", {}, "Painel")) : painelEdicao(e, d, f),
-    el("div", { class: "colunas" }, el("div", {}, (f === "encerrada" ? [citados, meio] : [meio, citados]).flat()), el("aside", {}, datas, EV.renomear && f !== "fechada" && painelNome(e), EV.bot && painelBot(bot), f !== "fechada" && painelApagar(e))),
+    el("div", { class: "colunas" }, el("div", {}, [meio].flat()), el("aside", {}, datas, EV.renomear && f !== "fechada" && painelNome(e), EV.bot && painelBot(bot), f !== "fechada" && painelApagar(e))),
     relatorios(baixarBt("Resultado", () => baixarResultado(e, d)), EV.bingo && baixarBt("Cartela", () => baixarBingo(e, d)))));
 }
 const salvarDatas = (e, m) => chamar(EV.p + "salvar_datas", { p_ano: e.ano, p_indicados_ate: e.indicados_ate, p_votacao_ate: e.votacao_ate, p_aberta: e.votacao_aberta, ...m }).then(() => recarregar(e.ano));
@@ -103,7 +102,7 @@ function painelIndicados(e, d) {
       el("p", {}, `${d.cats.length} categorias` + (vazias ? `, ${vazias} sem indicados.` : ".")),
       el("ul", { class: "cats-adm" }, d.cats.map((c) => {
         const l = indicados(d, c.id);
-        return el("li", {}, el("a", { href: "#/admin/c/" + c.id }, el("b", {}, c.nome), el("span", {}, livre(c) ? "Indicação livre" : l.length ? `${l.length} ${l.length === 1 ? "indicado" : "indicados"}` : "Sem indicados"), l.length > 0 && el("span", { class: "tiras" }, l.slice(0, 7).map((i) => capa(i)))));
+        return el("li", {}, el("a", { href: "#/admin/c/" + c.id }, el("b", {}, c.nome), el("span", {}, livre(c) ? resumoSug(d, c) : l.length ? `${l.length} ${l.length === 1 ? "indicado" : "indicados"}` : "Sem indicados"), l.length > 0 && el("span", { class: "tiras" }, l.slice(0, 7).map((i) => capa(i)))));
       })))];
 }
 function limparBt(e, cat, texto, n) {
@@ -132,11 +131,12 @@ function editarCategoria(e, d, id) {
   const tipo = EV.indicacoes && escolherTipo(c.modo), ordem = EV.indicacoes && el("input", { type: "number", min: 0, max: 9999, value: c.ordem, required: true });
   app.replaceChildren(el("div", { class: "admin" },
     el("header", {}, el("a", { class: "volta com-seta", href: "#/admin" }, "Voltar para o painel"), el("h1", {}, c.nome)),
-    el("div", { class: "colunas" }, el("div", {}, livre(c) ? el("p", {}, "Aqui cada pessoa escreve até 4 indicados e marca o vencedor. A contagem fica no painel, só para quem organiza.") : [
+    el("div", { class: "colunas" }, el("div", {}, [
+      livre(c) && secao("Sugestões da galera", el("p", {}, resumoSug(d, c) + ". Aprove, deixe de fora ou arraste na página da categoria."), el("a", { class: "bt", href: "#/votar/" + c.id }, "Ver as sugestões")),
       secao("Colocar indicado", el("div", { class: "em-linha" }, busca, bt("Cadastrar novo", () => fichaNova(e, id))), achados),
       el("section", {}, el("div", { class: "cabeca" }, el("h2", {}, "Indicados"), lista.length > 0 && limparBt(e, c, "Limpar", lista.length)),
         lista.length ? el("ul", { class: "linhas-adm" }, lista.map((i) => el("li", {}, capa(i), el("span", {}, el("b", {}, i.titulo), el("span", {}, i.sub)),
-          i.imagem.startsWith("up/") && !historico.has(i.id) && bt("Editar", () => fichaNova(e, id, i), "vazio"),
+          (i.imagem.startsWith("up/") || !i.imagem) && !historico.has(i.id) && bt("Editar", () => fichaNova(e, id, i), "vazio"),
           bt("Tirar", async () => { await chamar(EV.p + "tirar_indicado", { p_ano: e.ano, p_categoria: id, p_indicado: i.id }); await recarregar(e.ano); }, "vazio")))) : el("p", {}, "Nenhum ainda. Busque ou cadastre acima."))]),
     el("aside", {}, secao("Nome e descrição", formulario(async () => {
       await chamar(EV.p + "salvar_categoria", { p_ano: e.ano, p_id: id, p_nome: nome.value, p_descricao: desc.value, p_ordem: ordem ? +ordem.value : c.ordem, ...(tipo && { p_modo: tipo.value }) });
@@ -183,7 +183,7 @@ function fichaNova(e, cat, atual) {
 // ---------- vencedores, gente e bot ----------
 function painelVencedores(e, d) {
   return secao("Vencedores", el("ul", { class: "linhas-adm" }, d.cats.map((c) => {
-    const s = el("select", { "aria-label": "Vencedor de " + c.nome }, el("option", { value: "" }, "Escolher"), indicados(d, c.id).map((i) => el("option", { value: i.id, selected: d.venc[c.id] === i.id }, `${i.titulo} (${livre(c) ? vencedorDe(d, c.id, i.id) : votosDe(d, c.id, i.id).length})`)));
+    const s = el("select", { "aria-label": "Vencedor de " + c.nome }, el("option", { value: "" }, "Escolher"), indicados(d, c.id).map((i) => el("option", { value: i.id, selected: d.venc[c.id] === i.id }, `${i.titulo} (${votosDe(d, c.id, i.id).length})`)));
     s.addEventListener("change", async () => {
       s.disabled = true;
       try {
@@ -196,7 +196,7 @@ function painelVencedores(e, d) {
   })));
 }
 function participantes(e, d) {
-  const votou = {}, bolao = doBolao(d), total = bolao.length;
+  const votou = {}, bolao = d.cats, total = bolao.length;
   for (const v of d.votos) (votou[v.pessoa] ??= new Set()).add(v.categoria);
   const faltam = (p) => bolao.filter((c) => !votou[p.id].has(c.id));
   // quem está mais perto de terminar primeiro; quem já terminou fica no fim

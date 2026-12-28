@@ -7,8 +7,9 @@ const anos = {}; // ano -> { cats, inds, venc, votos, bingo, ocultas }
 // Este código serve a mais de um evento: cada página pode definir window.EVENTO antes (veja rezz-academy/js/evento.js)
 const EV = { p: "aw_", nome: "DiEx Awards", curto: "Awards", balde: "aw-imagens", arquivo: "diex-awards", bingo: true, bot: true, feitos: true, ...window.EVENTO };
 const BUCKET = EV.balde;
-// categoria de indicação livre: cada um escreve os seus, não entra no bolão
+// categoria em que a galera sugere os indicados: tem voto, mas não conta nos acertos do bolão
 const livre = (c) => c.modo === "indicacao";
+const f0 = (e) => fase(e) === "indicados";
 const doBolao = (d) => d.cats.filter((c) => !livre(c));
 
 // ---------- dados ----------
@@ -36,16 +37,17 @@ async function todas(montar) {
 }
 async function baixarAno(ano) {
   const de = (t, c, o) => () => sb.from(t).select(c).eq("ano", ano).order(o);
-  const [cats, inds, venc, votos, bingo, oc, citacoes] = await Promise.all([
+  const [cats, inds, venc, votos, bingo, oc, sugestoes, apoios] = await Promise.all([
     todas(de(EV.p + "categorias", "*", "ordem")),
     todas(() => de(EV.p + "indicados", "categoria,indicado", "categoria")().order("indicado")),
     todas(de(EV.p + "vencedores", "categoria,indicado", "categoria")),
     todas(() => de(EV.p + "votos", "pessoa,categoria,indicado", "pessoa")().order("categoria")),
     EV.bingo ? todas(de(EV.p + "bingo", "*", "id")) : [],
     EV.bingo ? sb.rpc(EV.p + "bingo_ocultas", { p_ano: ano }) : {},
-    EV.indicacoes && eu ? todas(() => de(EV.p + "citacoes", "categoria,pessoa,chave,titulo,vencedor,ordem", "categoria")().order("pessoa").order("ordem")) : [],
+    EV.indicacoes ? todas(de(EV.p + "sugestoes", "id,categoria,chave,titulo,autor,fora", "id")).catch(() => []) : [],
+    EV.indicacoes ? todas(() => de(EV.p + "apoios", "sugestao,pessoa", "sugestao")().order("pessoa")).catch(() => []) : [],
   ]);
-  return { cats, inds, venc: Object.fromEntries(venc.map((v) => [v.categoria, v.indicado])), votos, bingo, ocultas: oc.data || [], citacoes };
+  return { cats, inds, venc: Object.fromEntries(venc.map((v) => [v.categoria, v.indicado])), votos, bingo, ocultas: oc.data || [], sugestoes, apoios };
 }
 // guarda o que chegou nos mesmos objetos, porque os botões da tela apontam para eles
 function guardarAno(ano, n) {
@@ -102,7 +104,8 @@ const votosDe = (d, cat, ind) => d.votos.filter((v) => v.categoria === cat && (!
 const meuVoto = (d, cat) => eu && d.votos.find((v) => v.categoria === cat && v.pessoa === eu.id)?.indicado;
 function acertos(d) {
   const r = {};
-  for (const v of d.votos) r[v.pessoa] = (r[v.pessoa] || 0) + (d.venc[v.categoria] === v.indicado);
+  const conta = new Set(doBolao(d).map((c) => c.id));
+  for (const v of d.votos) if (conta.has(v.categoria)) r[v.pessoa] = (r[v.pessoa] || 0) + (d.venc[v.categoria] === v.indicado);
   return Object.entries(r).map(([id, n]) => ({ p: pessoa(id), n })).filter((x) => x.p).sort((a, b) => b.n - a.n || a.p.nick.localeCompare(b.p.nick));
 }
 
@@ -141,7 +144,8 @@ function trocaAno(ano, base, lista) {
 function inicio(e, d) {
   const f = fase(e);
   if (saiu(e)) return encerrada(e, d);
-  const bolao = doBolao(d), livres = d.cats.filter(livre), total = bolao.length;
+  // enquanto monta os indicados, as categorias de sugestão têm um bloco só delas
+  const livres = f === "indicados" ? d.cats.filter(livre) : [], bolao = livres.length ? doBolao(d) : d.cats, total = bolao.length;
   const feitos = eu ? bolao.filter((c) => meuVoto(d, c.id)).length : 0;
   const prox = bolao.find((c) => !meuVoto(d, c.id)) || bolao[0];
   const frase = {
@@ -150,11 +154,11 @@ function inicio(e, d) {
   }[f];
   app.replaceChildren(el("div", { class: "edicao" },
     trocaAno(e.ano, "votacao", edicoes),
-    el("header", { class: "abre" }, el("h1", {}, f === "indicados" && !livres.length ? "Indicados " + e.ano : e.nome), el("p", {}, frase),
+    el("header", { class: "abre" }, el("h1", {}, f === "indicados" && !EV.indicacoes ? "Indicados " + e.ano : e.nome), el("p", {}, frase),
       f === "votacao" && total > 0 && (eu
         ? el("div", { class: "andamento" }, medidor(feitos, total), el("a", { class: "bt", href: "#/votar/" + prox.id }, feitos === 0 ? "Começar a votar" : feitos < total ? "Continuar votando" : "Rever meus votos"))
         : el("button", { class: "bt", onclick: entrar }, "Entrar com Discord para votar"))),
-    livres.length > 0 && blocoIndicar(d, livres),
+    livres.length > 0 && blocoSugerir(d, livres),
     livres.length > 0 && el("h2", { class: "titulo-bloco" }, "Bolão"),
     livres.length > 0 && !total && el("p", { class: "aviso" }, "As categorias do bolão chegam em breve."),
     el("ul", { class: "cats" }, bolao.map((c) => {
@@ -178,7 +182,7 @@ function mosaico(inds) {
 // votação encerrada: em cada quadro, o vencedor e o voto da pessoa
 function encerrada(e, d) {
   const bolao = doBolao(d), votou = eu && d.cats.some((c) => meuVoto(d, c.id));
-  const certos = d.cats.filter((c) => d.venc[c.id] && meuVoto(d, c.id) === d.venc[c.id]).length;
+  const certos = bolao.filter((c) => d.venc[c.id] && meuVoto(d, c.id) === d.venc[c.id]).length;
   const linha = (rotulo, id, vazio, cor) => el("span", { class: "voto " + cor }, el("i", {}, rotulo), el("span", {}, id ? ficha(id).titulo : vazio));
   app.replaceChildren(el("div", { class: "edicao" },
     trocaAno(e.ano, "votacao", edicoes),
@@ -186,9 +190,9 @@ function encerrada(e, d) {
       el("p", {}, votou ? `Você acertou ${certos} de ${bolao.length}.` : eu ? "Você não votou nesta edição." : "Entre para ver os seus votos ao lado dos vencedores."),
       !eu && el("button", { class: "bt", onclick: entrar }, "Entrar com Discord")),
     el("ul", { class: "cats" }, d.cats.map((c) => {
-      const v = d.venc[c.id], m = meuVoto(d, c.id), cor = !m || !v ? "nada" : m === v ? "acertou" : "errou";
+      const v = d.venc[c.id], m = meuVoto(d, c.id), cor = !m || !v || livre(c) ? "nada" : m === v ? "acertou" : "errou";
       return quadro(`#/ver/${e.ano}/${c.id}`, v ? [capa(ficha(v)), trofeu()] : mosaico(indicados(d, c.id)), c.nome,
-        [linha("Vencedor", v, "Ainda não saiu", v ? "acertou" : "nada"), eu && !livre(c) && linha(cor === "errou" ? "Seu voto (errou)" : cor === "acertou" ? "Seu voto (acertou)" : "Seu voto", m, "Não votou", cor)], eu && !livre(c) ? "q-" + cor : "");
+        [linha("Vencedor", v, "Ainda não saiu", v ? "acertou" : "nada"), eu && linha(cor === "errou" ? "Seu voto (errou)" : cor === "acertou" ? "Seu voto (acertou)" : "Seu voto", m, "Não votou", cor)], eu && !livre(c) ? "q-" + cor : "");
     })),
     votou && relatorios(baixarBt("Meus votos", () => baixarVotos(e, d, eu)))));
 }
@@ -200,7 +204,7 @@ function medidor(n, t) {
 function categoria(e, d, id) {
   const i = d.cats.findIndex((c) => c.id === id);
   if (i < 0) return naoAchei();
-  if (livre(d.cats[i]) && !saiu(e)) return telaIndicar(e, d, d.cats[i]);
+  if (livre(d.cats[i]) && f0(e)) return telaSugerir(e, d, d.cats[i]);
   const c = d.cats[i], f = fase(e), venc = d.venc[id], meu = meuVoto(d, id);
   const base = e === edicoes[0] ? "#/votar/" : `#/ver/${e.ano}/`;
   const viz = (k) => d.cats[(i + k + d.cats.length) % d.cats.length];
@@ -226,7 +230,7 @@ async function votar(e, d, cat, ind) {
   const envio = enviar(() => chamar(EV.p + "votar", { p_ano: e.ano, p_categoria: cat, p_indicado: ind }), () => { falhou = true; recarregar(e.ano); });
   render();
   await envio;
-  if (!falhou && ind && doBolao(d).every((c) => meuVoto(d, c.id))) toast("Você votou em todas as categorias");
+  if (!falhou && ind && d.cats.every((c) => meuVoto(d, c.id))) toast("Você votou em todas as categorias");
 }
 
 // ---------- resultados ----------
@@ -438,7 +442,7 @@ function agendar(ms = 700) {
 }
 // ocupado agora: tenta de novo daqui a pouco, em vez de perder a novidade
 const ocupado = () => naFila > 0 || $("#janela").open || document.documentElement.matches(".arrastando") ||
-  (rota()[0] !== "bingex" && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName));
+  (rota()[0] !== "bingex" && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) && !!document.activeElement.value);
 async function sincronizar() {
   if (document.hidden || rota()[0] === "admin") return;
   if (ocupado()) return agendar(1500);
@@ -456,7 +460,7 @@ async function sincronizar() {
 }
 function aoVivo() {
   const canal = sb.channel(EV.p + "aovivo");
-  for (const t of ["edicoes", "votos", "vencedores", EV.bingo ? "bingo" : "indicados"]) canal.on("postgres_changes", { event: "*", schema: "public", table: EV.p + t }, () => agendar());
+  for (const t of ["edicoes", "votos", "vencedores", ...(EV.bingo ? ["bingo"] : ["indicados"]), ...(EV.indicacoes ? ["sugestoes", "apoios"] : [])]) canal.on("postgres_changes", { event: "*", schema: "public", table: EV.p + t }, () => agendar());
   canal.subscribe();
   // ao voltar para a aba: a conexão pode ter caído no segundo plano
   document.addEventListener("visibilitychange", () => !document.hidden && agendar(100));

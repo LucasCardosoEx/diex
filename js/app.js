@@ -47,7 +47,7 @@ function inicio() {
         el("a", { class: "bt", href: "amigo-oculto/", style: null }, "Ver o Amigo Oculto"))),
     el("section", { class: "portas", "aria-label": "Seções" },
       el("a", { class: "porta", href: "awards/" }, el("img", { class: "arte", src: "img/trofeu.webp", alt: "", loading: "lazy" }), el("h2", {}, "Awards")),
-      el("a", { class: "porta porta-rezz", href: "rezz-academy/" }, el("img", { class: "estatueta", src: "rezz-academy/img/trofeu.webp", alt: "", loading: "lazy" }), el("h2", {}, "Rezz Academy")),
+      el("a", { class: "porta porta-rezz", href: "rezz-academy/" }, el("img", { class: "estatueta", src: "rezz-academy/img/trofeu.webp", alt: "", loading: "lazy" }), el("h2", {}, "Rezz Academy Awards")),
       el("a", { class: "porta", href: "amigo-oculto/" }, capas, el("h2", {}, "Amigo Oculto")),
       el("a", { class: "porta", href: "provex/" }, el("div", { class: "nota", "aria-hidden": "true" }, "10"), el("h2", {}, "ProvEx")))
   );

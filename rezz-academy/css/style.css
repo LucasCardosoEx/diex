@@ -24,31 +24,46 @@ dialog#janela { background: linear-gradient(170deg, #4a121d, #1c080d); }
 @keyframes sobe { from { translate: 0 40px; opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .trofeu.trofeu { animation: none; } }
 
-/* indicações livres */
+/* carregamento: troféu ao lado das iniciais */
+.carregamento { grid-auto-flow: column; justify-content: center; gap: clamp(14px, 3vw, 40px); }
+.carregamento img { width: auto; height: clamp(120px, 22vw, 230px); filter: drop-shadow(0 0 34px #e9b94988); }
+
+/* sugestões da galera */
 .cats-livres { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
 .cat.livre { gap: 12px; padding: 24px; color: var(--apagado); }
 .cat.livre > b { font: 800 clamp(26px, 3vw, 38px)/1.05 var(--titulo); letter-spacing: -0.03em; color: var(--osso); }
 .lista-minha { display: flex; flex-wrap: wrap; gap: 7px; }
 .lista-minha span { max-width: 100%; padding: 5px 13px; border-radius: 999px; font-size: 14px; color: var(--osso); background: #ffffff14; overflow-wrap: anywhere; }
-.lista-minha .e-venc { color: #2a1903; background: var(--brasa); font-weight: 600; }
-.indicar { max-width: 760px; }
-.linha-indicar { display: flex; align-items: center; gap: 12px; }
-.linha-indicar > input { flex: 1; min-width: 0; }
-.linha-indicar label { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 16px; border-radius: 999px; background: #ffffff14; cursor: pointer; }
-.linha-indicar label:has(:checked) { color: #2a1903; background: var(--brasa); }
-.linha-indicar input[type="radio"] { width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; accent-color: #2a1903; }
-.citados + .citados { margin-top: 34px; }
-.citados { margin-top: 22px; }
-.citados h3 { font-size: 24px; }
-.citados p { margin: 6px 0 0; color: var(--apagado); }
-.citados .linhas-adm { margin-top: 10px; }
-.citados .linhas-adm li { flex-wrap: wrap; }
-.citados .linhas-adm li > span:first-child { flex: 1 1 180px; display: grid; }
+.lista-minha .e-ind { color: #2a1903; background: var(--brasa); font-weight: 600; }
+.mandar { max-width: 640px; margin-bottom: 40px; }
+.mandar p { margin: 12px 2px 0; color: var(--apagado); }
+.quadro-sug { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 26px; align-items: start; }
+.quadro-sug > div { display: grid; gap: 26px; }
+.quadro-sug section { padding: 22px; border-radius: 24px; background: linear-gradient(165deg, #ffffff0d, #e3b54f17); }
+.quadro-sug h2 { font-size: 27px; font-weight: 800; }
+.quadro-sug section > p { margin: 10px 0 0; color: var(--apagado); }
+.sug { list-style: none; margin: 14px 0 0; padding: 0; }
+.sug > li, li.sug-item.voando { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 13px 0; border-top: 1px solid #f6ebe01f; list-style: none; }
+li.sug-item.voando { padding: 13px 16px; border-radius: 16px; background: var(--placa1); }
+.sug .miolo { flex: 1 1 200px; min-width: 0; display: grid; gap: 3px; }
+.sug .miolo b { font: 800 20px/1.15 var(--titulo); overflow-wrap: anywhere; }
+.sug .miolo small { color: var(--apagado); font-size: 13px; }
+.pode-arrastar .miolo { cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.sug .rostos { margin: 2px 0 0; }
+.apoio { flex: none; min-width: 92px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; font-weight: 600; color: var(--osso); background: #ffffff14; cursor: pointer; }
+.apoio:hover { background: #ffffff29; }
+.apoio[aria-pressed="true"] { color: #2a1903; background: var(--brasa); }
+.apoio:disabled { cursor: default; opacity: 0.75; }
+@media (max-width: 900px) { .quadro-sug { grid-template-columns: minmax(0, 1fr); } }
+/* nome comprido no topo do celular */
+@media (max-width: 560px) {
+  .dx-logo:has(+ .dx-secao) { display: none; }
+  .dx-secao { min-width: 0; font-size: clamp(15px, 4.9vw, 21px); overflow: hidden; text-overflow: ellipsis; }
+}
 .em-linha select { flex: 0 1 260px; min-width: 0; }
 @media (max-width: 560px) {
   .em-linha:has(select) { flex-wrap: wrap; }
   .em-linha:has(select) > input, .em-linha select { flex: 1 1 100%; }
-  .linha-indicar label { padding: 0 12px; font-size: 14px; }
   .trofeu.trofeu, .cat .arte > .trofeu { height: 62px; }
   .goty-arte .trofeu { height: 120px; }
 }

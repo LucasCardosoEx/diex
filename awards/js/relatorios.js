@@ -102,10 +102,10 @@ function baixarResultado(e, d) {
   return grade(e.nome, top ? `Quem mais acertou: ${top.p.nick}, ${top.n} de ${doBolao(d).length}` : "", it, `${EV.arquivo}-${e.ano}`);
 }
 function baixarVotos(e, d, p) {
-  const it = d.cats.map((c) => [c, d.votos.find((v) => v.pessoa === p.id && v.categoria === c.id)]).filter(([, v]) => v).map(([c, v]) => ({ c: c.nome, f: ficha(v.indicado), certo: d.venc[c.id] === v.indicado }));
+  const it = d.cats.map((c) => [c, d.votos.find((v) => v.pessoa === p.id && v.categoria === c.id)]).filter(([, v]) => v).map(([c, v]) => ({ c: c.nome, f: ficha(v.indicado), certo: !livre(c) && d.venc[c.id] === v.indicado }));
   if (!it.length) throw new Error("Essa pessoa ainda não votou.");
   const n = it.filter((i) => i.certo).length, saiuAlgo = Object.keys(d.venc).length;
-  return grade("Votos: " + p.nick, `${e.nome}, ${saiuAlgo ? `${n} de ${doBolao(d).length} acertos` : `${it.length} de ${doBolao(d).length} categorias`}`, it, `votos-${p.slug}-${e.ano}`);
+  return grade("Votos: " + p.nick, `${e.nome}, ${saiuAlgo ? `${n} de ${doBolao(d).length} acertos` : `${it.length} de ${d.cats.length} categorias`}`, it, `votos-${p.slug}-${e.ano}`);
 }
 async function baixarBingo(e, d) {
   await fontes();

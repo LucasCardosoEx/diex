@@ -58,6 +58,7 @@ h1, h2, h3 { font-family: var(--titulo); line-height: 1; margin: 0; letter-spaci
 .porta p { position: absolute; z-index: 2; left: 28px; top: 24px; margin: 0; font-weight: 600; text-shadow: 0 1px 10px #000; }
 .porta .arte { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .porta-rezz { background: radial-gradient(70% 55% at 60% 40%, #c9973a66, transparent), linear-gradient(200deg, #5a1220, #14060a); }
+.porta-rezz h2 { right: 20px; white-space: normal; line-height: 0.95; }
 .porta .estatueta { position: absolute; left: 56%; top: 12%; height: min(48%, 260px); translate: -50% 0; filter: drop-shadow(0 0 34px #e9b94999); transition: translate 0.55s; }
 .porta:hover .estatueta { translate: -50% -10px; }
 .capas { position: absolute; inset: -20% -30%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; transform: rotate(-12deg); filter: saturate(0.55) brightness(0.75); transition: filter 0.5s; }
