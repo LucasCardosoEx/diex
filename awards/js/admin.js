@@ -193,10 +193,17 @@ function painelVencedores(e, d) {
   })));
 }
 function participantes(e, d) {
-  const n = {};
-  for (const v of d.votos) n[v.pessoa] = (n[v.pessoa] || 0) + 1;
-  const l = pessoas.filter((p) => n[p.id]).sort((a, b) => n[b.id] - n[a.id]);
-  return secao(`Quem votou em ${e.ano}`, l.length ? el("ul", { class: "linhas-adm" }, l.map((p) => el("li", {}, foto(p, 64), el("b", {}, p.nick), el("span", {}, n[p.id] === d.cats.length ? "Todas" : `Faltam ${d.cats.length - n[p.id]}`), bt("Baixar", () => baixarVotos(e, d, p), "vazio")))) : el("p", {}, "Ninguém ainda."));
+  const votou = {}, total = d.cats.length;
+  for (const v of d.votos) (votou[v.pessoa] ??= new Set()).add(v.categoria);
+  const faltam = (p) => d.cats.filter((c) => !votou[p.id].has(c.id));
+  // quem está mais perto de terminar primeiro; quem já terminou fica no fim
+  const l = pessoas.filter((p) => votou[p.id]).map((p) => [p, faltam(p)]).sort(([, a], [, b]) => !a.length - !b.length || a.length - b.length);
+  const fora = pessoas.filter((p) => !votou[p.id]);
+  return secao(`Quem votou em ${e.ano}`,
+    l.length ? el("ul", { class: "linhas-adm quem-votou" }, l.map(([p, f]) => el("li", {}, foto(p, 64), el("div", {}, el("b", {}, p.nick),
+      f.length ? el("details", {}, el("summary", {}, `${f.length === 1 ? "Falta 1 categoria" : `Faltam ${f.length} de ${total}`}`), el("ul", {}, f.map((c) => el("li", {}, c.nome)))) : el("span", {}, "Votou em todas")),
+      bt("Baixar", () => baixarVotos(e, d, p), "vazio")))) : el("p", {}, "Ninguém ainda."),
+    fora.length > 0 && !e.fechada && el("div", { class: "nao-votou" }, el("h3", {}, `Ainda não votaram (${fora.length})`), el("ul", {}, fora.map((p) => el("li", {}, foto(p, 64), p.nick)))));
 }
 function painelBot(b) {
   const chave = el("button", { type: "button", class: "chave", role: "switch", "aria-checked": String(!!b?.ligado), "aria-label": "Avisos no Discord" }, el("i"));

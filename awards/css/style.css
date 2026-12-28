@@ -197,6 +197,18 @@ button.casa:hover { filter: brightness(1.15); }
 .linhas-adm img:not(.foto) { flex: none; width: 52px; height: 52px; border-radius: 10px; object-fit: cover; }
 .linhas-adm select { width: min(320px, 55%); }
 .linhas-adm .bt { padding: 0 16px; }
+.quem-votou > li { align-items: flex-start; }
+.quem-votou > li > div { flex: 1; display: grid; gap: 2px; padding-top: 1px; }
+.quem-votou summary { width: fit-content; padding: 4px 0; font-size: 14px; color: #ffb27a; cursor: pointer; }
+.quem-votou summary:hover { color: var(--osso); }
+.quem-votou details ul, .nao-votou ul { list-style: none; display: flex; flex-wrap: wrap; gap: 7px; margin: 6px 0 8px; padding: 0; }
+.quem-votou details li { display: block; padding: 5px 12px; border: 0; border-radius: 999px; font-size: 13.5px; background: #ffffff14; }
+.nao-votou { margin-top: 28px; }
+.nao-votou h3 { font-size: 19px; margin-bottom: 12px; }
+.nao-votou li { display: flex; align-items: center; gap: 8px; padding: 4px 14px 4px 4px; border-radius: 999px; font-size: 14px; background: #ffffff0f; }
+.nao-votou .foto { width: 28px; height: 28px; }
+.falta { color: var(--apagado); }
+.sem-venc .arte { opacity: 0.45; }
 .linha-bot { display: flex; align-items: center; gap: 18px; }
 .linha-bot p { margin: 0; }
 .chave { flex: none; width: 66px; height: 38px; padding: 4px; border: 0; border-radius: 999px; background: #ffffff24; cursor: pointer; transition: background 0.25s; }

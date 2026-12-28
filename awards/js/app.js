@@ -219,23 +219,23 @@ async function votar(e, d, cat, ind) {
 
 // ---------- resultados ----------
 function resultados(e, d) {
-  const com = d.cats.filter((c) => d.venc[c.id]);
-  if (!com.length) return app.replaceChildren(el("div", { class: "edicao" }, el("header", { class: "abre" }, el("h1", {}, e.nome), el("p", {}, "Nenhum vencedor anunciado ainda."))));
-  const [prim, ...resto] = com, goty = ficha(d.venc[prim.id]);
+  const saindo = d.cats.some((c) => d.venc[c.id]), prim = d.cats[0], goty = prim && d.venc[prim.id] && ficha(d.venc[prim.id]);
+  const resto = goty ? d.cats.slice(1) : d.cats;
   const rank = acertos(d), max = Math.max(1, d.cats.length);
   app.replaceChildren(el("article", { class: "edicao" },
-    trocaAno(e.ano, "resultados", edicoes.filter(saiu)),
-    el("div", { class: "goty" }, el("div", {}, el("p", {}, `${prim.nome} ${e.ano}`), el("h1", {}, goty.titulo)), goty.imagem && capa(goty, { loading: "eager" })),
-    rank.length > 0 && el("section", { class: "bloco" }, el("h2", {}, "Quem mais acertou"), el("ol", { class: "placar" }, rank.map(({ p, n }) => {
+    trocaAno(e.ano, "resultados", edicoes),
+    goty ? el("div", { class: "goty" }, el("div", {}, el("p", {}, `${prim.nome} ${e.ano}`), el("h1", {}, goty.titulo)), goty.imagem && capa(goty, { loading: "eager" }))
+      : el("header", { class: "abre" }, el("h1", {}, "Resultados " + e.ano), el("p", {}, saindo ? "Os vencedores estão saindo." : "Ainda não saiu. Os vencedores aparecem aqui depois que a votação encerrar.")),
+    saindo && rank.length > 0 && el("section", { class: "bloco" }, el("h2", {}, "Quem mais acertou"), el("ol", { class: "placar" }, rank.map(({ p, n }) => {
       const barra = el("i", {}, String(n));
       barra.style.setProperty("--w", (n / max) * 100 + "%");
       return el("li", {}, foto(p, 80), el("a", { href: RAIZ + "#/p/" + p.slug }, p.nick), barra);
     }))),
-    resto.length > 0 && el("section", { class: "bloco" }, el("h2", {}, "Vencedores"), el("ul", { class: "cats" }, resto.map((c) => {
-      const v = ficha(d.venc[c.id]);
-      return quadro(`#/ver/${e.ano}/${c.id}`, capa(v), c.nome, el("span", {}, v.titulo));
+    resto.length > 0 && el("section", { class: "bloco" }, saindo && el("h2", {}, "Vencedores"), el("ul", { class: "cats" }, resto.map((c) => {
+      const v = d.venc[c.id] && ficha(d.venc[c.id]);
+      return quadro(`#/ver/${e.ano}/${c.id}`, v ? capa(v) : mosaico(indicados(d, c.id)), c.nome, el("span", { class: v ? null : "falta" }, v ? v.titulo : "Ainda não saiu"), v ? "" : "sem-venc");
     }))),
-    relatorios(baixarBt("Relatório", () => baixarResultado(e, d)))));
+    saindo && relatorios(baixarBt("Relatório", () => baixarResultado(e, d)))));
 }
 
 // ---------- BingEx ----------
@@ -387,14 +387,13 @@ function anoDaTela() {
   const [r, x] = rota();
   const dado = ["votacao", "resultados", "bingex", "ver"].includes(r) ? +x : 0;
   if (edicao(dado)) return dado;
-  if (r === "resultados") return edicoes.find(saiu)?.ano ?? edicoes[0]?.ano;
   return edicoes[0]?.ano;
 }
 const naoAchei = () => app.replaceChildren(el("div", { class: "edicao" }, el("header", { class: "abre" }, el("h1", {}, "Não tem nada aqui"), el("a", { class: "bt com-seta", href: "#/" }, "Voltar para o Awards"))));
 function abas() {
   const [r] = rota(), e = edicoes[0], f = fase(e);
   const l = [["", f === "indicados" ? "Indicados" : "Votação", ["", "votar", "votacao", "ver"]]];
-  if (edicoes.some(saiu)) l.push(["resultados", "Resultados", ["resultados"]]);
+  if (edicoes.length) l.push(["resultados", "Resultados", ["resultados"]]);
   l.push(["bingex", "BingEx", ["bingex"]]);
   $("#abas").replaceChildren(...l.map(([h, t, rs]) => el("a", { href: "#/" + h, "aria-current": rs.includes(r) && "page" }, t)));
 }
@@ -408,7 +407,7 @@ async function render() {
   document.title = `DiEx Awards ${ano}`;
   if (r === "votar") categoria(e, d, x);
   else if (r === "ver") categoria(e, d, y);
-  else if (r === "resultados") saiu(e) ? resultados(e, d) : naoAchei();
+  else if (r === "resultados") resultados(e, d);
   else if (r === "bingex") bingex(e, d);
   else if (r === "admin") await admin(x, y);
   else inicio(e, d);
