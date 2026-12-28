@@ -2,7 +2,7 @@
 // Topo único do DiEx: menu, nome da seção, admin e perfil. Igual em todas as páginas.
 (() => {
   const RAIZ = new URL("..", document.currentScript.src).pathname;
-  const SECOES = [["", "Início"], ["awards/", "Awards"], ["amigo-oculto/", "Amigo Oculto"], ["provex/", "ProvEx"]];
+  const SECOES = [["", "Início"], ["awards/", "DiEx Awards", "Awards"], ["amigo-oculto/", "Amigo Oculto"], ["provex/", "ProvEx"]];
   const aqui = SECOES.slice(1).find(([p]) => location.pathname.startsWith(RAIZ + p)) || SECOES[0];
 
   function no(tag, props = {}, ...filhos) {
@@ -32,7 +32,7 @@
   topo.append(
     no("button", { class: "dx-ic", type: "button", "aria-label": "Abrir o menu", "aria-haspopup": "dialog", onclick: () => menu.showModal() }, icone("M4 7h16M4 12h16M4 17h10")),
     no("a", { class: "dx-logo", href: RAIZ }, "DiEx"),
-    aqui[0] && no("a", { class: "dx-secao", href: RAIZ + aqui[0] }, aqui[1]),
+    aqui[0] && no("a", { class: "dx-secao", href: RAIZ + aqui[0] }, aqui[2] || aqui[1]),
     lado);
   document.body.append(menu);
   // clicar fora ou escolher um destino fecha o menu
