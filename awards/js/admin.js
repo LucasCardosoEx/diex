@@ -27,10 +27,11 @@ async function admin(x, y) {
 const salvarDatas = (e, m) => chamar(EV.p + "salvar_datas", { p_ano: e.ano, p_indicados_ate: e.indicados_ate, p_votacao_ate: e.votacao_ate, p_aberta: e.votacao_aberta, ...m }).then(() => recarregar(e.ano));
 
 function novaEdicao(ult) {
-  const ano = el("input", { type: "number", min: ult.ano + 1, max: 2100, value: ult.ano + 1, required: true });
-  const nome = el("input", { maxlength: 60, placeholder: EV.nome + " " + (ult.ano + 1) });
+  const prox = ult ? ult.ano + 1 : new Date().getFullYear();
+  const ano = el("input", { type: "number", min: ult ? prox : 2020, max: 2100, value: prox, required: true });
+  const nome = el("input", { maxlength: 60, placeholder: EV.nome + " " + prox });
   const ind = el("input", { type: "datetime-local" }), vot = el("input", { type: "datetime-local" });
-  return secao("Abrir nova edição", el("p", {}, `Começa com as categorias e os indicados de ${ult.ano}. Você muda o que quiser até fechar os indicados.`),
+  return secao("Abrir nova edição", el("p", {}, (!ult ? "Começa com Melhor Filme e Melhor Ator." : EV.indicacoes ? `Começa com as categorias de ${ult.ano}.` : `Começa com as categorias e os indicados de ${ult.ano}.`) + " Você muda o que quiser até fechar os indicados."),
     formulario(async () => {
       await chamar(EV.p + "abrir_edicao", { p_ano: +ano.value, p_nome: nome.value, p_indicados_ate: doCampo(ind.value), p_votacao_ate: doCampo(vot.value) });
       toast("Edição aberta");
@@ -88,7 +89,7 @@ function painelDatas(e) {
   s.className = "datas";
   return s;
 }
-const painelApagar = (e) => secao("Apagar edição", el("p", {}, "Só funciona se ninguém além de você votou."), bt("Apagar " + e.ano, async () => {
+const painelApagar = (e) => secao("Apagar edição", el("p", {}, "Só funciona se ninguém além de você participou." + (EV.indicacoes ? " Se for teste, use antes o Recomeçar do zero." : "")), bt("Apagar " + e.ano, async () => {
   if (!(await perguntar(`Apagar a edição ${e.ano}?`, "Some com indicados, categorias e datas dela. Não dá para desfazer.", "Apagar"))) return;
   await chamar(EV.p + "apagar_edicao", { p_ano: e.ano });
   delete anos[e.ano];

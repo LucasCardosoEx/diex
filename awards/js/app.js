@@ -220,7 +220,7 @@ function categoria(e, d, id) {
   };
   app.replaceChildren(el("div", { class: "edicao" },
     el("header", { class: "abre cat-topo" }, el("a", { class: "volta com-seta", href: e === edicoes[0] ? "#/" : "#/votacao/" + e.ano }, "Todas as categorias"),
-      el("div", { class: "cat-nome" }, seta(-1, "Anterior", "M15 4l-8 8 8 8"), el("h1", {}, c.nome), seta(1, "Próxima", "M9 4l8 8-8 8")), c.descricao && !livre(c) && el("p", {}, c.descricao)),
+      el("div", { class: "cat-nome" }, seta(-1, "Anterior", "M15 4l-8 8 8 8"), el("h1", {}, c.nome), seta(1, "Próxima", "M9 4l8 8-8 8")), livre(c) ? f === "votacao" && el("p", {}, "Estes são os indicados. Agora vote em quem deve vencer.") : c.descricao && el("p", {}, c.descricao)),
     lista.length ? el("ul", { class: "indicados" }, lista.map(card)) : el("p", { class: "aviso" }, saiu(e) ? "Ainda não saiu." : "Os indicados ainda não foram colocados.")));
 }
 async function votar(e, d, cat, ind) {
@@ -415,7 +415,11 @@ function abas() {
 }
 let virada;
 async function render() {
-  if (!edicoes.length) return app.replaceChildren(el("div", { class: "edicao" }, el("header", { class: "abre" }, el("h1", {}, EV.curto), el("p", {}, "Nenhuma edição por enquanto."))));
+  if (!edicoes.length) {
+    $("#abas").replaceChildren();
+    if (eu?.admin) return app.replaceChildren(el("div", { class: "admin" }, el("header", {}, el("h1", {}, EV.curto), el("p", {}, "Nenhuma edição aberta.")), el("div", { class: "colunas" }, el("div", {}, novaEdicao(null)))));
+    return app.replaceChildren(el("div", { class: "edicao" }, el("header", { class: "abre" }, el("h1", {}, EV.curto), el("p", {}, "Nenhuma edição por enquanto."))));
+  }
   const ano = anoDaTela();
   if (!anos[ano]) await carregarAno(ano);
   const e = edicao(ano), d = anos[ano], [r, x, y] = rota();
@@ -447,6 +451,10 @@ async function sincronizar() {
   if (document.hidden || rota()[0] === "admin") return;
   if (ocupado()) return agendar(1500);
   const ano = anoDaTela(), m = mexeu;
+  if (!ano) { // sem edição: só interessa saber se abriu uma
+    await carregarBase().catch(() => {});
+    return edicoes.length ? recarregar().catch(() => {}) : undefined;
+  }
   let base, novo;
   try { [base, novo] = await Promise.all([baixarBase(), baixarAno(ano)]); } catch { return; }
   if (m !== mexeu || ocupado() || ano !== anoDaTela()) return agendar();

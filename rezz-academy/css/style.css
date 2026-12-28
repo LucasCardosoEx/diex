@@ -34,14 +34,17 @@ dialog#janela { background: linear-gradient(170deg, #4a121d, #1c080d); }
 .cat.livre > b { font: 800 clamp(26px, 3vw, 38px)/1.05 var(--titulo); letter-spacing: -0.03em; color: var(--osso); }
 .lista-minha { display: flex; flex-wrap: wrap; gap: 7px; }
 .lista-minha span { max-width: 100%; padding: 5px 13px; border-radius: 999px; font-size: 14px; color: var(--osso); background: #ffffff14; overflow-wrap: anywhere; }
-.lista-minha .e-ind { color: #2a1903; background: var(--brasa); font-weight: 600; }
-.mandar { max-width: 640px; margin-bottom: 40px; }
-.mandar p { margin: 12px 2px 0; color: var(--apagado); }
-.quadro-sug { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 26px; align-items: start; }
-.quadro-sug > div { display: grid; gap: 26px; }
-.quadro-sug section { padding: 22px; border-radius: 24px; background: linear-gradient(165deg, #ffffff0d, #e3b54f17); }
+.quadro-sug { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 400px); gap: 26px 34px; align-items: start; }
+.quadro-sug aside { display: grid; gap: 22px; }
+.quadro-sug .aprovados { min-height: 240px; border-radius: 24px; }
+.aprovados .indicados { justify-content: flex-start; margin-top: 18px; }
+.aprovados .indicados li { position: relative; }
+.pode-arrastar .indicado { cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.acoes-ind { position: absolute; right: 12px; top: 12px; z-index: 2; display: flex; gap: 7px; }
+.acoes-ind .ic { background: #14060ae6; }
+.quadro-sug aside section { padding: 22px; border-radius: 24px; background: linear-gradient(165deg, #ffffff0d, #e3b54f17); }
 .quadro-sug h2 { font-size: 27px; font-weight: 800; }
-.quadro-sug section > p { margin: 10px 0 0; color: var(--apagado); }
+.quadro-sug p { margin: 10px 0 0; color: var(--apagado); }
 .sug { list-style: none; margin: 14px 0 0; padding: 0; }
 .sug > li, li.sug-item.voando { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 13px 0; border-top: 1px solid #f6ebe01f; list-style: none; }
 li.sug-item.voando { padding: 13px 16px; border-radius: 16px; background: var(--placa1); }
@@ -64,7 +67,10 @@ li.sug-item.voando { padding: 13px 16px; border-radius: 16px; background: var(--
 .apoio:hover { background: #ffffff29; }
 .apoio[aria-pressed="true"] { color: #2a1903; background: var(--brasa); }
 .apoio:disabled { cursor: default; opacity: 0.75; }
-@media (max-width: 900px) { .quadro-sug { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 900px) {
+  .quadro-sug { grid-template-columns: minmax(0, 1fr); }
+  .quadro-sug aside { order: -1; }
+}
 /* nome comprido no topo do celular */
 @media (max-width: 560px) {
   .dx-logo:has(+ .dx-secao) { display: none; }
