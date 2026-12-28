@@ -7,20 +7,26 @@
   }
   const raiz = new URL("..", document.currentScript.src); // pasta principal do site
   const versao = document.documentElement.dataset.v;
-  // o ?v= faz o navegador buscar a página nova, sem usar a guardada
-  const irPara = (v) => {
-    const u = new URL(location.href);
-    u.searchParams.set("v", v);
-    try { sessionStorage.setItem("dx-versao", v); } catch {}
-    location.replace(u);
+  const paginas = ["", "awards/", "amigo-oculto/", "provex/"].map((p) => new URL(p, raiz).href);
+  const aqui = new URL(".", location.href).href;
+  // uma tentativa por página e versão: se recarregou e continuou velha, não insiste nem fica avisando
+  const marca = "dx-versao " + aqui;
+  const jaTentou = (v) => { try { return sessionStorage.getItem(marca) === v; } catch { return false; } };
+  const trocar = (v) => {
+    try { sessionStorage.setItem(marca, v); } catch {}
+    location.reload();
   };
-  // recarregou para esta versão e continuou velha? não insiste sozinho
-  const jaTentou = (v) => { try { return sessionStorage.getItem("dx-versao") === v; } catch { return false; } };
+  // Troca a cópia que o navegador guardou de TODAS as páginas (ele segura cada uma por 10 min).
+  // Só vale quando o servidor já entrega a nova: logo depois de publicar ele ainda pode mandar a velha.
+  async function renovar(v) {
+    const textos = await Promise.all(paginas.map((p) => fetch(p, { cache: "reload" }).then((r) => (r.ok ? r.text() : ""))));
+    return textos.every((x) => x.includes(`data-v="${v}"`));
+  }
   // não recarrega sozinho por cima do que a pessoa está fazendo
   const ocupado = () => !!document.querySelector("dialog[open]") || window.temAlgoAberto?.() ||
     [...document.querySelectorAll("textarea, input:not([type]), input[type=text], input[type=search], input[type=file]")].some((c) => c.value !== c.defaultValue && c.getClientRects().length);
   const entrando = /access_token|error=/.test(location.hash);
-  let nova = null, abrindo = true;
+  let nova = null, abrindo = true, tentarDeNovo;
   async function conferir() {
     const primeira = abrindo;
     abrindo = false;
@@ -28,12 +34,17 @@
       try {
         const r = await fetch(new URL("versao.json?t=" + Date.now(), raiz), { cache: "no-store" });
         const v = String((await r.json()).versao || "").replace(/[^0-9a-z]/gi, "");
-        if (!r.ok || !(v > versao)) return; // nunca volta para uma versão mais velha
+        if (!r.ok || !(v > versao) || jaTentou(v)) return; // nunca volta para uma versão mais velha
+        if (!(await renovar(v))) {
+          clearTimeout(tentarDeNovo);
+          tentarDeNovo = setTimeout(conferir, 45000);
+          return;
+        }
         nova = v;
       } catch { return; }
     }
     // abrindo a página ou com a aba escondida: troca sozinho. Usando: só avisa
-    if ((primeira || document.hidden) && !jaTentou(nova) && !entrando && !ocupado()) return irPara(nova);
+    if ((primeira || document.hidden) && !entrando && !ocupado()) return trocar(nova);
     avisar();
   }
   function avisar() {
@@ -44,7 +55,7 @@
     s.textContent = "Saiu uma versão nova do site.";
     b.type = "button";
     b.textContent = "Atualizar";
-    b.addEventListener("click", () => irPara(nova));
+    b.addEventListener("click", () => trocar(nova));
     a.append(s, b);
     document.body.append(a);
   }
@@ -81,8 +92,6 @@
   };
 
   // com a página parada, já deixa as outras seções baixadas
-  const paginas = ["", "awards/", "amigo-oculto/", "provex/"].map((p) => new URL(p, raiz).href);
-  const aqui = new URL(".", location.href).href;
   addEventListener("load", () => setTimeout(() => {
     if (navigator.connection?.saveData) return;
     const arquivos = paginas.flatMap((p) => (p === aqui ? [] : [p, ...["css/style.css", "js/app.js"].map((a) => `${p}${a}?v=${versao}`)]));
