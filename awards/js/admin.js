@@ -221,9 +221,9 @@ function participantes(e, d) {
   const l = pessoas.filter((p) => votou[p.id]).map((p) => [p, faltam(p)]).sort(([, a], [, b]) => !a.length - !b.length || a.length - b.length);
   const fora = pessoas.filter((p) => !votou[p.id]);
   return secao(`Quem votou em ${e.ano}`,
-    l.length ? el("ul", { class: "linhas-adm quem-votou" }, l.map(([p, f]) => el("li", {}, foto(p, 64), el("div", {}, el("b", {}, p.nick),
+    l.length ? paginar("votou" + EV.p + e.ano, l, ([p, f]) => el("li", {}, foto(p, 64), el("div", {}, el("b", {}, p.nick),
       f.length ? el("details", {}, el("summary", {}, `${f.length === 1 ? "Falta 1 categoria" : `Faltam ${f.length} de ${total}`}`), el("ul", {}, f.map((c) => el("li", {}, c.nome)))) : el("span", {}, "Votou em todas")),
-      bt("Baixar", () => baixarVotos(e, d, p), "vazio")))) : el("p", {}, "Ninguém ainda."),
+      bt("Baixar", () => baixarVotos(e, d, p), "vazio")), el("ul", { class: "linhas-adm quem-votou" })) : el("p", {}, "Ninguém ainda."),
     fora.length > 0 && !e.fechada && el("div", { class: "nao-votou" }, el("h3", {}, `Ainda não votaram (${fora.length})`), el("ul", {}, fora.map((p) => el("li", {}, foto(p, 64), p.nick)))));
 }
 function painelBot(b) {

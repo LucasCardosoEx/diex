@@ -167,7 +167,7 @@ function inicio(e, d) {
     }))));
 }
 // troféu do evento: só aparece em quem já venceu
-const trofeu = () => EV.trofeu && el("img", { class: "trofeu", src: RAIZ + EV.trofeu, alt: "" });
+const trofeu = (grande) => EV.trofeu && el("img", { class: "trofeu", src: RAIZ + (grande ? EV.trofeu : EV.trofeuPequeno || EV.trofeu), alt: "" });
 // relatórios: no fim da página, centralizados
 const relatorios = (...botoes) => el("div", { class: "relatorios" }, botoes);
 const baixarBt = (texto, fn) => { const b = bt(texto, fn, "vazio"); b.prepend(desenho("M12 4v11M7 11l5 5 5-5M5 20h14")); return b; };
@@ -240,13 +240,13 @@ function resultados(e, d) {
   const rank = acertos(d), max = Math.max(1, doBolao(d).length);
   app.replaceChildren(el("article", { class: "edicao" },
     trocaAno(e.ano, "resultados", edicoes),
-    goty ? el("div", { class: "goty" }, el("div", {}, el("p", {}, `${prim.nome} ${e.ano}`), el("h1", {}, goty.titulo)), goty.imagem || EV.trofeu ? el("div", { class: "goty-arte" }, goty.imagem && capa(goty, { loading: "eager" }), trofeu()) : null)
+    goty ? el("div", { class: "goty" }, el("div", {}, el("p", {}, `${prim.nome} ${e.ano}`), el("h1", {}, goty.titulo)), goty.imagem || EV.trofeu ? el("div", { class: "goty-arte" }, goty.imagem && capa(goty, { loading: "eager" }), trofeu(true)) : null)
       : el("header", { class: "abre" }, el("h1", {}, "Resultados " + e.ano), el("p", {}, saindo ? "Os vencedores estão saindo." : "Ainda não saiu. Os vencedores aparecem aqui depois que a votação encerrar.")),
-    saindo && rank.length > 0 && el("section", { class: "bloco" }, el("h2", {}, "Quem mais acertou"), el("ol", { class: "placar" }, rank.map(({ p, n }) => {
+    saindo && rank.length > 0 && el("section", { class: "bloco" }, el("h2", {}, "Quem mais acertou"), paginar("placar" + EV.p + e.ano, rank, ({ p, n }) => {
       const barra = el("i", {}, String(n));
       barra.style.setProperty("--w", (n / max) * 100 + "%");
       return el("li", {}, foto(p, 80), el("a", { href: RAIZ + "#/p/" + p.slug }, p.nick), barra);
-    }))),
+    }, el("ol", { class: "placar" }))),
     resto.length > 0 && el("section", { class: "bloco" }, saindo && el("h2", {}, "Vencedores"), el("ul", { class: "cats" }, resto.map((c) => {
       const v = d.venc[c.id] && ficha(d.venc[c.id]);
       return quadro(`#/ver/${e.ano}/${c.id}`, v ? [capa(v), trofeu()] : mosaico(indicados(d, c.id)), c.nome, el("span", { class: v ? null : "falta" }, v ? v.titulo : "Ainda não saiu"), v ? "" : "sem-venc");

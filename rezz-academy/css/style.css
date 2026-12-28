@@ -19,10 +19,15 @@ dialog#janela { background: linear-gradient(170deg, #4a121d, #1c080d); }
 .cat .arte > .trofeu { width: auto; height: 84px; object-fit: contain; transform: none; }
 .cat:hover .arte > .trofeu { transform: none; }
 .goty-arte { min-height: 180px; }
-.goty-arte .trofeu { right: 22px; bottom: 18px; height: 150px; }
-.goty-arte .trofeu:only-child { right: auto; left: 0; }
+.goty-arte .trofeu { right: 18px; bottom: 16px; height: min(300px, 72%); }
+.goty-arte:has(> .trofeu:only-child) { min-height: 360px; }
+.goty-arte .trofeu:only-child { right: auto; left: 0; height: 340px; }
 @keyframes sobe { from { translate: 0 40px; opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .trofeu.trofeu { animation: none; } }
+
+/* troféu de fundo: parado atrás de tudo, apagado o bastante para não brigar com o texto */
+body::after { content: ""; position: fixed; right: max(-40px, 2vw); bottom: -4vh; z-index: -1; width: 40vh; height: 100vh; background: url("../img/trofeu.webp") center / contain no-repeat; opacity: 0.2; pointer-events: none; mask-image: linear-gradient(#000 55%, transparent 96%); }
+@media (max-width: 800px) { body::after { right: 50%; translate: 50% 0; opacity: 0.12; } }
 
 /* carregamento: troféu ao lado das iniciais */
 .carregamento { grid-auto-flow: column; justify-content: center; gap: clamp(14px, 3vw, 40px); }
@@ -81,5 +86,5 @@ li.sug-item.voando { padding: 13px 16px; border-radius: 16px; background: var(--
   .em-linha:has(select) { flex-wrap: wrap; }
   .em-linha:has(select) > input, .em-linha select { flex: 1 1 100%; }
   .trofeu.trofeu, .cat .arte > .trofeu { height: 62px; }
-  .goty-arte .trofeu { height: 120px; }
+  .goty-arte .trofeu { height: 200px; }
 }
