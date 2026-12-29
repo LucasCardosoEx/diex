@@ -92,7 +92,7 @@ function painelDatas(e) {
   s.className = "datas";
   return s;
 }
-const painelApagar = (e) => secao("Apagar edição", el("p", {}, "Só funciona se ninguém além de você participou."), bt("Apagar " + e.ano, async () => {
+const painelApagar = (e) => secao("Apagar edição", bt("Apagar " + e.ano, async () => {
   if (!(await perguntar(`Apagar a edição ${e.ano}?`, "Some com indicados, categorias e datas dela. Não dá para desfazer.", "Apagar"))) return;
   await chamar(EV.p + "apagar_edicao", { p_ano: e.ano });
   delete anos[e.ano];
