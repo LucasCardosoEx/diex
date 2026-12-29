@@ -7,7 +7,7 @@
 
 const CFG = window.AO_CONFIG;
 // Versão deste código. Precisa ser igual ao versao.json e aos ?v= do index.html.
-const VERSAO = "20261228k";
+const VERSAO = "20261228l";
 const $ = (s) => document.querySelector(s);
 const BUCKET = "ao-capas";
 const PRINTS = "ao-prints";
@@ -1973,9 +1973,7 @@ function viewInicio() {
   if (!participantes.length) {
     sec.append(el("p", "hint", "Ninguém entrou ainda. Seja o primeiro!"));
   } else {
-    const grade = el("div", "grade-participantes");
-    participantes.forEach((p) => grade.append(cartaoPerfil(p)));
-    sec.append(grade);
+    sec.append(paginar("ao-participantes", participantes, cartaoPerfil, el("div", "grade-participantes"), { mouse: false }));
   }
   app.append(sec);
 }
@@ -2597,8 +2595,7 @@ function viewSugestoes() {
 
   if (edicao.fase === "encerrado") {
     app.append(cabecalho("Sugestões", "As listas que cada um montou, agora liberadas para todo mundo."));
-    const grade = el("div", "grade-listas");
-    participantes.forEach((p) => {
+    const montar = (p) => {
       const para = sugestoes.filter((s) => s.para === p.user_id);
       const sec = el("section", "cartao lista");
       const h = el("div", "participante-topo");
@@ -2615,9 +2612,9 @@ function viewSugestoes() {
           sec.append(bloco);
         });
       }
-      grade.append(doisLados(sec));
-    });
-    app.append(grade);
+      return doisLados(sec);
+    };
+    app.append(paginar("ao-listas", participantes, montar, el("div", "grade-listas"), { mouse: false }));
     return;
   }
 
@@ -2643,8 +2640,8 @@ function viewSugestoes() {
   // quem você tirou aparece primeiro (só você vê esta página)
   if (abriu) outros.sort((a, b) => (b.user_id === meu.tirou) - (a.user_id === meu.tirou));
 
-  const grade = el("div", "grade-listas");
-  outros.forEach((p) => {
+  // o que já foi digitado fica em "rascunhos", então trocar de página não perde nada
+  const montar = (p) => {
     const sec = el("section", "cartao lista");
     sec.dataset.para = p.user_id;
     const h = el("div", "participante-topo");
@@ -2712,9 +2709,9 @@ function viewSugestoes() {
       sugerir(p.user_id, f);
     };
     sec.append(f);
-    grade.append(doisLados(sec));
-  });
-  app.append(grade);
+    return doisLados(sec);
+  };
+  app.append(paginar("ao-sugerir", outros, montar, el("div", "grade-listas"), { mouse: false }));
 }
 
 // Layout 1x1: perfil e formulário à esquerda, sugestões à direita
@@ -3101,9 +3098,7 @@ function viewProgresso() {
   if (outros.length) {
     const sec = el("section", "secao");
     sec.append(el("h2", null, meu ? "Os outros participantes" : "Participantes"));
-    const g = el("div", "grade-quadro");
-    outros.forEach((p) => g.append(cartaoProgresso(p, false)));
-    sec.append(g);
+    sec.append(paginar("ao-progresso", outros, (p) => cartaoProgresso(p, false), el("div", "grade-quadro"), { mouse: false }));
     app.append(sec);
   }
 }
@@ -3311,8 +3306,7 @@ function cartaoHistorico(h, ed) {
 
 function painelHistorico(ed) {
   const painel = el("section", "res-painel");
-  const g = el("div", "res-grade");
-  historico.filter((h) => h.ano === ed.ano).forEach((h) => g.append(cartaoHistorico(h, ed)));
+  const g = paginar("ao-hist" + ed.ano, historico.filter((h) => h.ano === ed.ano), (h) => cartaoHistorico(h, ed), el("div", "res-grade"));
   painel.append(g, el("h2", "res-titulo", `Resultados Amigo Oculto DiEx ${ed.ano}`));
   const leg = el("div", "res-legenda");
   legendaDe(ed).forEach(([k, t]) => {
@@ -3340,8 +3334,7 @@ function painelAndamento(ed) {
   }[ed.fase];
   painel.append(el("p", "res-fase", "⏳ " + fase));
   if (ed.fase === "sorteado") painel.append(barraContagem());
-  const g = el("div", "res-grade");
-  participantes.forEach((p) => {
+  const montar = (p) => {
     const c = el("article", "res-item espera");
     const pes = el("div", "res-pessoa espera");
     pes.append(
@@ -3352,8 +3345,9 @@ function painelAndamento(ed) {
     const capa = el("div", "res-capa");
     capa.append(el("div", "capa res-segredo", "🎁"));
     c.append(pes, capa);
-    g.append(c);
-  });
+    return c;
+  };
+  const g = paginar("ao-espera", participantes, montar, el("div", "res-grade"));
   if (!participantes.length) g.append(el("p", "hint", "Ninguém se inscreveu ainda."));
   painel.append(g, el("h2", "res-titulo", `Amigo Oculto DiEx ${ed.ano}`), el("p", "res-fase sub", "Em andamento · o resultado aparece aqui na revelação"));
   return painel;
@@ -3409,8 +3403,7 @@ function viewResultados() {
   }
 
   const painel = el("section", "res-painel");
-  const g = el("div", "res-grade");
-  [...lista].sort((a, b) => a.ordem - b.ordem).forEach((p) => g.append(cartaoResultadoPar(p, ed)));
+  const g = paginar("ao-res" + ed.ano, [...lista].sort((a, b) => a.ordem - b.ordem), (p) => cartaoResultadoPar(p, ed), el("div", "res-grade"));
   painel.append(g, el("h2", "res-titulo", `Resultados Amigo Oculto DiEx ${ed.ano}`));
   const leg = el("div", "res-legenda");
   legendaDe(ed).forEach(([k, t]) => {
@@ -3705,14 +3698,14 @@ function viewAdmin() {
       acoes.append(b);
       c.append(acoes);
       if (participantes.length < 3) c.append(el("p", "hint", "Precisa de pelo menos 3 pessoas."));
-      const ul = el("ul", "lista-admin");
-      participantes.forEach((p) => {
+      const montar = (p) => {
         const li = el("li");
         li.append(pessoa(p.user_id));
         if (p.user_id !== meuId())
           li.append(botao("Remover", "ghost perigo", () => removerParticipante(p.user_id)));
-        ul.append(li);
-      });
+        return li;
+      };
+      const ul = paginar("ao-inscritos", participantes, montar, el("ul", "lista-admin"));
       c.append(el("h3", "mini", `Inscritos (${participantes.length})`), ul);
       c.append(
         el("p", "hint", "Regras: ninguém tira a si mesmo, sem par fechado (A tira B e B tira A) e o sorteio evita repetir os pares do ano anterior."),

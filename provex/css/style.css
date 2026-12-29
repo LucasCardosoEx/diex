@@ -1121,3 +1121,6 @@ body {
 .f-perg:focus-within { box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35); }
 .f-estado .acoes .primario { margin-top: 6px; }
 
+
+.lista-respostas { display: grid; gap: 12px; }
+.lista-respostas > .f-cartao { margin: 0; }

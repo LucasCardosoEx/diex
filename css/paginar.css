@@ -1,0 +1,22 @@
+/* lista de pessoas em páginas (js/paginar.js) */
+.paginada { overflow: clip; overflow-clip-margin: 6px; }
+.arrasta-lado { align-content: start; touch-action: pan-y; }
+.paginada .rodape-pag { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-top: 16px; }
+.paginada .rodape-pag > span { font-size: 15px; color: var(--apagado, #a9bdc2); }
+.paginada .setas-pag, .paginada .nums-pag { display: flex; align-items: center; gap: 4px; }
+.paginada .nums-pag span { padding: 0 2px; color: var(--apagado, #a9bdc2); }
+.paginada .nums-pag button { min-width: 40px; height: 40px; min-height: 0; padding: 0 6px; border: 0; border-radius: 50%; font: 600 15px/1 "Inter", sans-serif; color: var(--apagado, #a9bdc2); background: none; cursor: pointer; }
+.paginada .nums-pag button:hover { color: var(--osso, #f6ebe0); background: #ffffff14; }
+.paginada .nums-pag [aria-current] { color: var(--noite, #06141b); background: var(--osso, #f6ebe0); }
+.paginada .nums-pag [aria-current]:hover { color: var(--noite, #06141b); background: var(--osso, #f6ebe0); }
+.paginada .seta-pag { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; color: var(--osso, #f6ebe0); background: #ffffff14; cursor: pointer; }
+.paginada .seta-pag:hover:not(:disabled) { color: var(--noite, #06141b); background: var(--osso, #f6ebe0); }
+.paginada .seta-pag:disabled { opacity: 0.3; cursor: default; }
+.paginada .seta-pag svg { fill: none; stroke-linecap: round; stroke-linejoin: round; width: 22px; height: 22px; stroke: currentColor; stroke-width: 2.2; }
+.paginada .seg { display: flex; padding: 4px; border-radius: 999px; background: #ffffff14; }
+.paginada .seg button { min-width: 44px; min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; font: 600 14px/1 "Inter", sans-serif; color: var(--apagado, #a9bdc2); background: none; cursor: pointer; }
+.paginada .seg button[aria-pressed="true"] { color: var(--noite, #06141b); background: var(--osso, #f6ebe0); }
+@media (max-width: 420px) {
+  .paginada .setas-pag, .paginada .nums-pag { gap: 1px; }
+  .paginada .nums-pag button { min-width: 32px; padding: 0 3px; }
+}

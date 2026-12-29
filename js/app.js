@@ -83,8 +83,8 @@ function verBolinhas(palco) {
   pararPiscina = ligarPiscina(piscina);
 }
 function verLista(palco) {
-  palco.replaceChildren(el("ul", { class: "linhas" }, pessoas.map((p) =>
-    el("li", {}, el("a", { href: "#/p/" + p.slug }, foto(p, 128), el("b", {}, p.nick), el("span", { class: "tit" }, tituloDe(p) || ""), el("span", {}, quantos(feitosDe(p))))))));
+  palco.replaceChildren(paginar("membros", pessoas, (p) =>
+    el("li", {}, el("a", { href: "#/p/" + p.slug }, foto(p, 128), el("b", {}, p.nick), el("span", { class: "tit" }, tituloDe(p) || ""), el("span", {}, quantos(feitosDe(p))))), el("ul", { class: "linhas" })));
 }
 function verCarrossel(palco) {
   const trilho = el("ul", { class: "trilho" }, pessoas.map((p) =>

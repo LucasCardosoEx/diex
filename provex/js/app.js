@@ -7,7 +7,7 @@
 
 const CFG = window.QZ_CONFIG;
 // Versão deste código. Precisa ser igual ao versao.json e aos ?v= do index.html.
-const VERSAO = "20261228k";
+const VERSAO = "20261228l";
 const $ = (s) => document.querySelector(s);
 const MAX_TEXTO = 2000;
 
@@ -2337,7 +2337,7 @@ function adminRespostas() {
     v.append(el("b", null, tentativas.length ? "🧹" : "📭"), document.createTextNode(tentativas.length ? "Nada aqui nesse filtro." : "Ninguém entregou ainda."));
     box.append(v);
   }
-  lista.forEach((t) => box.append(cartaoResposta(t)));
+  else box.append(paginar("px-respostas" + filtro, lista, cartaoResposta, el("div", "lista-respostas")));
   return box;
 }
 

@@ -228,26 +228,3 @@ input[type="file"]:hover::file-selector-button { background: #ffffff33; }
   * { transition: none !important; }
   .piscina { display: none; }
 }
-
-/* lista de pessoas em páginas (paginar, em js/comum.js) */
-.paginada { overflow: clip; overflow-clip-margin: 6px; }
-.arrasta-lado { align-content: start; touch-action: pan-y; }
-.rodape-pag { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-top: 16px; }
-.rodape-pag > span { font-size: 15px; color: var(--apagado); }
-.setas-pag, .nums-pag { display: flex; align-items: center; gap: 4px; }
-.nums-pag span { padding: 0 2px; color: var(--apagado); }
-.nums-pag button { min-width: 40px; height: 40px; padding: 0 6px; border: 0; border-radius: 50%; font: 600 15px/1 "Inter", sans-serif; color: var(--apagado); background: none; cursor: pointer; }
-.nums-pag button:hover { color: var(--osso); background: #ffffff14; }
-.nums-pag [aria-current] { color: var(--noite); background: var(--osso); }
-.nums-pag [aria-current]:hover { color: var(--noite); background: var(--osso); }
-.seta-pag { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; color: var(--osso); background: #ffffff14; cursor: pointer; }
-.seta-pag:hover:not(:disabled) { color: var(--noite); background: var(--osso); }
-.seta-pag:disabled { opacity: 0.3; cursor: default; }
-.seta-pag .desenho { width: 22px; height: 22px; stroke: currentColor; stroke-width: 2.2; }
-.seg { display: flex; padding: 4px; border-radius: 999px; background: #ffffff14; }
-.seg button { min-width: 44px; min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; font: 600 14px/1 "Inter", sans-serif; color: var(--apagado); background: none; cursor: pointer; }
-.seg button[aria-pressed="true"] { color: var(--noite); background: var(--osso); }
-@media (max-width: 420px) {
-  .setas-pag, .nums-pag { gap: 1px; }
-  .nums-pag button { min-width: 32px; padding: 0 3px; }
-}
