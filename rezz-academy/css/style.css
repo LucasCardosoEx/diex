@@ -35,10 +35,8 @@ body::after { content: ""; position: fixed; right: max(-40px, 2vw); bottom: -4vh
 
 /* sugestões da galera */
 .cats-livres { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
-.cat.livre { gap: 12px; padding: 24px; color: var(--apagado); }
+.cat.livre { gap: 18px; padding: 24px; color: var(--apagado); }
 .cat.livre > b { font: 800 clamp(26px, 3vw, 38px)/1.05 var(--titulo); letter-spacing: -0.03em; color: var(--osso); }
-.lista-minha { display: flex; flex-wrap: wrap; gap: 7px; }
-.lista-minha span { max-width: 100%; padding: 5px 13px; border-radius: 999px; font-size: 14px; color: var(--osso); background: #ffffff14; overflow-wrap: anywhere; }
 .quadro-sug { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 400px); gap: 26px 34px; align-items: start; }
 .quadro-sug aside { display: grid; gap: 22px; }
 .quadro-sug .aprovados { min-height: 240px; border-radius: 24px; }
@@ -54,8 +52,9 @@ body::after { content: ""; position: fixed; right: max(-40px, 2vw); bottom: -4vh
 .sug > li, li.sug-item.voando { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 13px 0; border-top: 1px solid #f6ebe01f; list-style: none; }
 li.sug-item.voando { padding: 13px 16px; border-radius: 16px; background: var(--placa1); }
 .sug-item > img { flex: none; width: 64px; height: 64px; border-radius: 9px; object-fit: cover; }
-.capinhas { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
-.capinhas img { width: 100%; aspect-ratio: 1; border-radius: 9px; object-fit: cover; }
+.capinhas { display: flex; flex-wrap: wrap; gap: 8px; }
+.capinhas img, .capinhas .mais { box-sizing: border-box; width: calc((100% - 24px) / 4); max-width: 150px; aspect-ratio: 1; border-radius: 12px; object-fit: cover; }
+.capinhas .mais { display: grid; place-items: center; font: 800 24px/1 var(--titulo); color: var(--mel); background: #ffffff14; }
 .mandar .sugerir { flex-wrap: wrap; }
 .mandar .sugerir > input { flex: 1 1 240px; }
 .escolher { position: relative; gap: 8px; padding: 0 16px; cursor: pointer; }

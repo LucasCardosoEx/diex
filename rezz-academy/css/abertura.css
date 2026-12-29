@@ -67,3 +67,5 @@ body:has(.palco-rezz)::after { content: none; }
   .palco-rezz + .edicao { padding-top: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { .palco-rezz .peca { animation: none !important; } }
+/* no celular o nome já está enorme no palco: não repete cortado no topo */
+@media (max-width: 560px) { body:has(.palco-rezz) .dx-secao { visibility: hidden; } }

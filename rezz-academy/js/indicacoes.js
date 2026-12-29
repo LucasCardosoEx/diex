@@ -13,14 +13,14 @@ const resumoSug = (d, c) => {
 function blocoSugerir(d, livres) {
   return el("section", {}, el("h2", { class: "titulo-bloco" }, "Você indica"),
     el("ul", { class: "cats cats-livres" }, livres.map((c) => {
-      const l = sugestoesDe(d, c.id).filter((s) => situacao(d, s) === "pendente"), n = meusVotos(d, c.id), inds = indicados(d, c.id);
-      const usou = el("span", {}, n ? `Você usou ${n} de ${VOTOS} votos` : "Sugira e vote nos indicados");
+      const inds = indicados(d, c.id), sug = sugestoesDe(d, c.id).filter((s) => situacao(d, s) === "pendente"), l = sug.filter((s) => s.imagem);
       // já tem indicado? o quadro fica igual ao dos jogos
-      if (inds.length) return quadro("#/votar/" + c.id, mosaico(inds), c.nome, [el("span", {}, resumoSug(d, c)), usou]);
-      return el("li", {}, el("a", { class: "cat livre", href: "#/votar/" + c.id }, el("b", {}, c.nome),
-        l.some((s) => s.imagem) && el("span", { class: "capinhas" }, l.filter((s) => s.imagem).slice(0, 5).map((s) => capa({ titulo: "", imagem: s.imagem }))),
-        l.length > 0 && el("span", { class: "lista-minha" }, l.slice(0, 5).map((s) => el("span", {}, `${s.titulo} (${apoiosDe(d, s).length})`)), l.length > 5 && el("span", {}, `+${l.length - 5}`)),
-        usou));
+      if (inds.length) return quadro("#/votar/" + c.id, mosaico(inds), c.nome, el("span", {}, `${inds.length} ${inds.length === 1 ? "indicado" : "indicados"}`));
+      // só o nome e as imagens; os títulos e os votos ficam na página da categoria
+      const cabe = l.length > 8 ? 7 : 8;
+      return el("li", {}, el("a", { class: "cat livre", href: "#/votar/" + c.id }, el("b", {}, c.nome), l.length
+        ? el("span", { class: "capinhas" }, l.slice(0, cabe).map((s) => capa(s, { alt: s.titulo, title: s.titulo })), l.length > cabe && el("span", { class: "mais" }, "+" + (l.length - cabe)))
+        : el("span", {}, sug.length ? resumoSug(d, c).split(", ")[1] : "Seja o primeiro a sugerir")));
     })));
 }
 
