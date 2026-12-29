@@ -174,7 +174,7 @@ function paginar(chave, itens, montar, lista) {
   let pag = paginaDe[chave] || 0;
   const conta = el("span", { "aria-live": "polite" }), modos = el("div", { class: "seg", role: "group", "aria-label": "Quantas pessoas mostrar" });
   const seta = (nome, d, k) => el("button", { type: "button", class: "seta-pag", "aria-label": nome, onclick: () => ir(pag + k) }, desenho(d));
-  const volta = seta("Anteriores", "M15 4l-8 8 8 8", -1), vai = seta("Próximas", "M9 4l8 8-8 8", 1), setas = el("div", { class: "setas-pag" }, volta, conta, vai);
+  const volta = seta("Anteriores", "M15 4l-8 8 8 8", -1), vai = seta("Próximas", "M9 4l8 8-8 8", 1), nums = el("div", { class: "nums-pag" }), setas = el("nav", { class: "setas-pag", "aria-label": "Páginas" }, volta, nums, vai);
   const ultima = () => (por === Infinity ? 0 : Math.ceil(total / por) - 1);
   function mostrar(lado) {
     pag = paginaDe[chave] = Math.max(0, Math.min(pag, ultima()));
@@ -184,6 +184,11 @@ function paginar(chave, itens, montar, lista) {
     lista.replaceChildren(...itens.slice(ini, fim).map((x, i) => montar(x, ini + i)));
     if (lado && !matchMedia("(prefers-reduced-motion: reduce)").matches) lista.animate([{ translate: lado * 40 + "px 0", opacity: 0 }, {}], { duration: 220, easing: "ease-out" });
     conta.textContent = `${ini + 1} a ${fim} de ${total}`;
+    // 1 2 3 4; com muitas páginas, 1 2 3 4 … 20 ou 1 … 9 10 11 … 20
+    const u = ultima(), de = Math.min(pag - 1, u - 3), ate = Math.max(pag + 1, 3);
+    const perto = [...Array(u + 1).keys()].filter((n) => u < 6 || n === 0 || n === u || (n >= de && n <= ate));
+    nums.replaceChildren(...perto.flatMap((n, i) => [i && n - perto[i - 1] > 1 ? el("span", { "aria-hidden": "true" }, "…") : null,
+      el("button", { type: "button", "aria-label": "Página " + (n + 1), "aria-current": n === pag && "page", onclick: () => n !== pag && ir(n) }, String(n + 1))]).filter(Boolean));
     volta.disabled = pag === 0;
     vai.disabled = pag === ultima();
     setas.hidden = por === Infinity;
@@ -218,5 +223,5 @@ function paginar(chave, itens, montar, lista) {
   lista.addEventListener("click", (ev) => { if (Math.abs(dx) > 8) { ev.preventDefault(); ev.stopPropagation(); dx = 0; } }, true);
   lista.addEventListener("dragstart", (ev) => ev.preventDefault());
   mostrar();
-  return el("div", { class: "paginada" }, lista, el("div", { class: "rodape-pag" }, setas, modos));
+  return el("div", { class: "paginada" }, lista, el("div", { class: "rodape-pag" }, setas, conta, modos));
 }
