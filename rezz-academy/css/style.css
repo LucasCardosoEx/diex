@@ -70,6 +70,12 @@ li.sug-item.voando { padding: 13px 16px; border-radius: 16px; background: var(--
 .apoio { flex: none; min-width: 92px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; font-weight: 600; color: var(--osso); background: #ffffff14; cursor: pointer; }
 .apoio:hover { background: #ffffff29; }
 .apoio[aria-pressed="true"] { color: #2a1903; background: var(--brasa); }
+.vencer { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px 0 13px; border: 0; border-radius: 999px; font: 600 15px/1 "Inter", sans-serif; color: var(--osso); background: #ffffff14; cursor: pointer; }
+.vencer:hover { background: #ffffff29; }
+.vencer .desenho { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; }
+.vencer[aria-pressed="true"] { color: #2a1903; background: var(--brasa); }
+.vencer[aria-pressed="true"] .desenho { fill: currentColor; }
+.aprovados .vencer { width: 100%; margin-top: 8px; }
 .apoio:disabled { cursor: default; opacity: 0.75; }
 @media (max-width: 900px) {
   .quadro-sug { grid-template-columns: minmax(0, 1fr); }

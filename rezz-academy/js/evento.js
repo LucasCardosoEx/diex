@@ -1,7 +1,7 @@
 "use strict";
 // O que muda do motor do Awards (../awards/js) para este evento.
 window.EVENTO = {
-  p: "rz_", nome: "Rezz Academy Awards", curto: "Rezz Academy Awards", balde: "rz-imagens", arquivo: "rezz-academy-awards",
+  p: "rz_", nome: "Rezz Academy Awards", curto: "Rezz Academy Awards", balde: "rz-imagens", arquivo: "rezz-academy-awards", baixarVenc: "Baixar vencedores",
   organiza: "rz_organiza", bingo: false, bot: false, feitos: false, indicacoes: true, renomear: true,
   trofeu: "rezz-academy/img/trofeu.webp", trofeuPequeno: "rezz-academy/img/trofeu-p.webp",
   tinta: ["#12060a", "233,185,73", "150,24,40"],

@@ -5,10 +5,12 @@ let pessoas = [];
 let fichas = {};
 const anos = {}; // ano -> { cats, inds, venc, votos, bingo, ocultas }
 // Este código serve a mais de um evento: cada página pode definir window.EVENTO antes (veja rezz-academy/js/evento.js)
-const EV = { p: "aw_", nome: "DiEx Awards", curto: "Awards", balde: "aw-imagens", arquivo: "diex-awards", bingo: true, bot: true, feitos: true, ...window.EVENTO };
+const EV = { p: "aw_", nome: "DiEx Awards", curto: "Awards", balde: "aw-imagens", arquivo: "diex-awards", baixarVenc: "Baixar resultados do TGA", bingo: true, bot: true, feitos: true, ...window.EVENTO };
 const BUCKET = EV.balde;
 // categoria em que a galera sugere os indicados: tem voto, mas não conta nos acertos do bolão
 const livre = (c) => c.modo === "indicacao";
+// nela os votos são secretos: o banco só entrega os da própria pessoa, menos para o dono do evento
+const secreta = (d, c) => livre(c) && !d.veVotos;
 const f0 = (e) => fase(e) === "indicados";
 const doBolao = (d) => d.cats.filter((c) => !livre(c));
 
@@ -37,17 +39,19 @@ async function todas(montar) {
 }
 async function baixarAno(ano) {
   const de = (t, c, o) => () => sb.from(t).select(c).eq("ano", ano).order(o);
-  const [cats, inds, venc, votos, bingo, oc, sugestoes, apoios] = await Promise.all([
+  const [cats, inds, venc, votos, bingo, oc, sugestoes, apoios, escolhas, visao] = await Promise.all([
     todas(de(EV.p + "categorias", "*", "ordem")),
     todas(() => de(EV.p + "indicados", "categoria,indicado", "categoria")().order("indicado")),
     todas(de(EV.p + "vencedores", "categoria,indicado", "categoria")),
     todas(() => de(EV.p + "votos", "pessoa,categoria,indicado", "pessoa")().order("categoria")),
     EV.bingo ? todas(de(EV.p + "bingo", "*", "id")) : [],
     EV.bingo ? sb.rpc(EV.p + "bingo_ocultas", { p_ano: ano }) : {},
-    EV.indicacoes ? todas(de(EV.p + "sugestoes", "*", "id")).catch(() => []) : [],
+    EV.indicacoes ? todas(de(EV.p + "sugestoes", "id,ano,categoria,chave,titulo,fora,imagem", "id")).catch(() => []) : [],
     EV.indicacoes ? todas(() => de(EV.p + "apoios", "sugestao,pessoa", "sugestao")().order("pessoa")).catch(() => []) : [],
+    EV.indicacoes && eu ? todas(() => de(EV.p + "escolhas", "categoria,pessoa,sugestao", "categoria")().order("pessoa")).catch(() => []) : [],
+    EV.indicacoes ? sb.rpc(EV.p + "visao", { p_ano: ano }) : {},
   ]);
-  return { cats, inds, venc: Object.fromEntries(venc.map((v) => [v.categoria, v.indicado])), votos, bingo, ocultas: oc.data || [], sugestoes, apoios };
+  return { cats, inds, venc: Object.fromEntries(venc.map((v) => [v.categoria, v.indicado])), votos, bingo, ocultas: oc.data || [], sugestoes, apoios, escolhas, veVotos: !!visao.data?.ve, autores: visao.data?.autores || {} };
 }
 // guarda o que chegou nos mesmos objetos, porque os botões da tela apontam para eles
 function guardarAno(ano, n) {
@@ -220,7 +224,7 @@ function categoria(e, d, id) {
   let lista = indicados(d, id);
   if (saiu(e)) lista = lista.sort((a, b) => (b.id === venc) - (a.id === venc) || votosDe(d, id, b.id).length - votosDe(d, id, a.id).length);
   const card = (n) => {
-    const quem = votosDe(d, id, n.id).map((v) => v.pessoa);
+    const quem = secreta(d, c) ? [] : votosDe(d, id, n.id).map((v) => v.pessoa);
     const dentro = [capa(n, { loading: "eager" }), el("span", { class: "pe" }, el("b", {}, n.titulo), n.sub && el("span", {}, n.sub), n.id === venc && trofeu(), n.id === venc && el("em", {}, "Vencedor"), n.id === meu && el("em", { class: !venc ? "meu" : n.id === venc ? "certo" : "errado" }, "Seu voto"), quem.length > 0 && rostos(quem))];
     const classe = "indicado" + (n.id === venc ? " venceu" : "") + (n.id === meu ? " escolhido" + (venc && n.id !== venc ? " errado" : "") : "");
     if (f !== "votacao") return el("li", {}, el("div", { class: classe }, dentro));
@@ -248,14 +252,14 @@ function resultados(e, d) {
   const rank = acertos(d), max = Math.max(1, doBolao(d).length);
   app.replaceChildren(el("article", { class: "edicao" },
     trocaAno(e.ano, "resultados", edicoes),
-    goty ? el("div", { class: "goty" }, el("div", {}, el("p", {}, `${prim.nome} ${e.ano}`), el("h1", {}, goty.titulo), frase1("", saindo && baixarBt("Baixar resultados", () => baixarResultado(e, d)))), goty.imagem || EV.trofeu ? el("div", { class: "goty-arte" }, goty.imagem && capa(goty, { loading: "eager" }), trofeu(true)) : null)
-      : el("header", { class: "abre" }, el("h1", {}, "Resultados " + e.ano), frase1(saindo ? "Os vencedores estão saindo." : "Ainda não saiu. Os vencedores aparecem aqui depois que a votação encerrar.", saindo && baixarBt("Baixar resultados", () => baixarResultado(e, d)))),
-    saindo && rank.length > 0 && el("section", { class: "bloco" }, el("h2", {}, "Quem mais acertou"), paginar("placar" + EV.p + e.ano, rank, ({ p, n }) => {
+    goty ? el("div", { class: "goty" }, el("div", {}, el("p", {}, `${prim.nome} ${e.ano}`), el("h1", {}, goty.titulo)), goty.imagem || EV.trofeu ? el("div", { class: "goty-arte" }, goty.imagem && capa(goty, { loading: "eager" }), trofeu(true)) : null)
+      : el("header", { class: "abre" }, el("h1", {}, "Resultados " + e.ano), frase1(saindo ? "Os vencedores estão saindo." : "Ainda não saiu. Os vencedores aparecem aqui depois que a votação encerrar.")),
+    saindo && rank.length > 0 && el("section", { class: "bloco" }, el("div", { class: "linha-titulo" }, el("h2", {}, "Quem mais acertou"), relatorios(baixarBt("Baixar quem mais acertou", () => baixarAcertos(e, d)))), paginar("placar" + EV.p + e.ano, rank, ({ p, n }) => {
       const barra = el("i", {}, String(n));
       barra.style.setProperty("--w", (n / max) * 100 + "%");
       return el("li", {}, foto(p, 80), el("a", { href: RAIZ + "#/p/" + p.slug }, p.nick), barra);
     }, el("ol", { class: "placar" }))),
-    resto.length > 0 && el("section", { class: "bloco" }, saindo && el("h2", {}, "Vencedores"), el("ul", { class: "cats" }, resto.map((c) => {
+    resto.length > 0 && el("section", { class: "bloco" }, saindo && el("div", { class: "linha-titulo" }, el("h2", {}, "Vencedores"), relatorios(baixarBt(EV.baixarVenc, () => baixarResultado(e, d)))), el("ul", { class: "cats" }, resto.map((c) => {
       const v = d.venc[c.id] && ficha(d.venc[c.id]);
       return quadro(`#/ver/${e.ano}/${c.id}`, v ? [capa(v), trofeu()] : mosaico(indicados(d, c.id)), c.nome, el("span", { class: v ? null : "falta" }, v ? v.titulo : "Ainda não saiu"), v ? "" : "sem-venc");
     })))));
@@ -474,7 +478,7 @@ async function sincronizar() {
 }
 function aoVivo() {
   const canal = sb.channel(EV.p + "aovivo");
-  for (const t of ["edicoes", "votos", "vencedores", ...(EV.bingo ? ["bingo"] : ["indicados"]), ...(EV.indicacoes ? ["sugestoes", "apoios"] : [])]) canal.on("postgres_changes", { event: "*", schema: "public", table: EV.p + t }, () => agendar());
+  for (const t of ["edicoes", "votos", "vencedores", ...(EV.bingo ? ["bingo"] : ["indicados"]), ...(EV.indicacoes ? ["sugestoes"] : [])]) canal.on("postgres_changes", { event: "*", schema: "public", table: EV.p + t }, () => agendar());
   canal.subscribe();
   // ao voltar para a aba: a conexão pode ter caído no segundo plano
   document.addEventListener("visibilitychange", () => !document.hidden && agendar(100));

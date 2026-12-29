@@ -2,8 +2,10 @@
 // Categorias em que a galera sugere: cada um tem 4 votos, e quem organiza aprova os indicados.
 const VOTOS = 4;
 const apoiosDe = (d, s) => d.apoios.filter((a) => a.sugestao === s.id).map((a) => a.pessoa);
+const minhaEscolha = (d, cat) => (eu ? d.escolhas.find((x) => x.categoria === cat && x.pessoa === eu.id)?.sugestao : null);
+const escolhasDe = (d, s) => d.escolhas.filter((x) => x.sugestao === s.id).length;
 const situacao = (d, s) => (d.inds.some((i) => i.categoria === s.categoria && i.indicado === "x-" + s.chave) ? "aprovada" : s.fora ? "recusada" : "pendente");
-const sugestoesDe = (d, cat) => d.sugestoes.filter((s) => s.categoria === cat).sort((a, b) => apoiosDe(d, b).length - apoiosDe(d, a).length || a.id - b.id);
+const sugestoesDe = (d, cat) => d.sugestoes.filter((s) => s.categoria === cat).sort((a, b) => (d.veVotos ? apoiosDe(d, b).length - apoiosDe(d, a).length : 0) || a.id - b.id);
 const meusVotos = (d, cat) => (eu ? d.sugestoes.filter((s) => s.categoria === cat && situacao(d, s) === "pendente" && apoiosDe(d, s).includes(eu.id)).length : 0);
 const resumoSug = (d, c) => {
   const l = sugestoesDe(d, c.id).filter((s) => situacao(d, s) === "pendente"), a = indicados(d, c.id).length;
@@ -45,7 +47,7 @@ function formSugerir(e, c) {
       toast("Sugestão enviada");
       await recarregar(e.ano);
       // a capa só entra em sugestão nova; se o nome já existia, vale a de quem sugeriu primeiro
-      const nova = imagem && anos[e.ano].sugestoes.find((s) => s.categoria === c.id && s.autor === eu.id && !tinha.has(s.id));
+      const nova = imagem && anos[e.ano].sugestoes.find((s) => s.categoria === c.id && anos[e.ano].autores[s.id] === eu.id && !tinha.has(s.id));
       if (nova) { await mandarCapa(nova.id, imagem); await recarregar(e.ano); }
     });
   } }, txt, escolher, ok);
@@ -63,11 +65,12 @@ function telaSugerir(e, d, c) {
   const adm = eu?.admin, usados = meusVotos(d, c.id), todasS = sugestoesDe(d, c.id);
   const grupo = (st) => todasS.filter((s) => situacao(d, s) === st);
   const item = (s) => {
-    const quem = apoiosDe(d, s), meu = eu && quem.includes(eu.id), st = situacao(d, s), p = pessoa(s.autor);
-    const miolo = el("div", { class: "miolo" }, el("b", {}, s.titulo), p && el("small", {}, "sugerido por " + p.nick), quem.length > 0 && rostos(quem));
-    const espera = st === "pendente", dono = eu && s.autor === eu.id && espera;
+    const quem = apoiosDe(d, s), meu = eu && quem.includes(eu.id), st = situacao(d, s), p = d.veVotos && pessoa(d.autores[s.id]);
+    const miolo = el("div", { class: "miolo" }, el("b", {}, s.titulo), p && el("small", {}, "sugerido por " + p.nick), d.veVotos && el("small", {}, placar(d, s)), d.veVotos && quem.length > 0 && rostos(quem));
+    const espera = st === "pendente", dono = eu && d.autores[s.id] === eu.id && espera;
     const li = el("li", { class: "sug-item" }, s.imagem ? capa({ titulo: s.titulo, imagem: s.imagem }) : null, miolo,
-      espera && el("button", { type: "button", class: "apoio", "aria-pressed": String(!!meu), "aria-label": `${meu ? "Tirar voto de" : "Votar em"} ${s.titulo}`, onclick: () => (eu ? apoiar(e, d, s, !meu) : entrar()) }, `${meu ? "Votado" : "Votar"} ${quem.length}`),
+      espera && el("button", { type: "button", class: "apoio", "aria-pressed": String(!!meu), "aria-label": `${meu ? "Tirar voto de" : "Votar em"} ${s.titulo}`, onclick: () => (eu ? apoiar(e, d, s, !meu) : entrar()) }, meu ? "Votado" : "Votar"),
+      espera && meu && vencedorBt(e, d, s),
       (adm || dono) && el("div", { class: "acoes-sug" },
         adm && espera && icone("ok", "Aprovar (vira indicado)", desenho(IC.ok), () => moverSug(e, d, s, "aprovada")),
         adm && espera && icone("nao", "Deixar de fora", desenho(IC.nao), () => moverSug(e, d, s, "recusada")),
@@ -80,9 +83,9 @@ function telaSugerir(e, d, c) {
   };
   // aprovado aparece como qualquer indicado do bolão; aqui não se vota mais nele
   const cartao = (n) => {
-    const s = todasS.find((x) => "x-" + x.chave === n.id), p = s && pessoa(s.autor);
-    const caixa = el("div", { class: "indicado" }, capa(n, { loading: "eager" }), el("span", { class: "pe" }, el("b", {}, n.titulo), n.sub && el("span", {}, n.sub), p && el("span", {}, "sugerido por " + p.nick)));
-    const li = el("li", {}, caixa, adm && el("div", { class: "acoes-ind" },
+    const s = todasS.find((x) => "x-" + x.chave === n.id), p = s && d.veVotos && pessoa(d.autores[s.id]);
+    const caixa = el("div", { class: "indicado" }, capa(n, { loading: "eager" }), el("span", { class: "pe" }, el("b", {}, n.titulo), n.sub && el("span", {}, n.sub), p && el("span", {}, "sugerido por " + p.nick), s && d.veVotos && el("span", {}, placar(d, s))));
+    const li = el("li", {}, caixa, s && eu && vencedorBt(e, d, s), adm && el("div", { class: "acoes-ind" },
       icone("tirar", s ? "Voltar para as sugestões" : "Tirar dos indicados", desenho(IC.tirar), () => (s ? moverSug(e, d, s, "pendente") : tirarIndicado(e, d, c.id, n.id))),
       icone("editar", "Nome, detalhe e imagem", desenho(LAPIS), () => fichaNova(e, c.id, n)),
       s && icone("apagar", "Excluir", desenho(LIXO), () => excluirSug(e, d, s))));
@@ -104,7 +107,7 @@ function telaSugerir(e, d, c) {
         aprovados.length ? el("ul", { class: "indicados" + (adm ? " pode-arrastar" : "") }, aprovados.map(cartao)) : el("p", {}, adm ? "Arraste uma sugestão para cá ou clique no ✓ dela." : "Ainda não tem nenhum aprovado.")),
       el("aside", {},
         el("section", { class: "mandar" }, el("h2", {}, "Sua sugestão"), eu
-          ? [form, el("p", {}, `Você usou ${usados} de ${VOTOS} votos. Sugerir já conta como um, e o voto volta quando a sugestão é aprovada.`)]
+          ? [form, el("p", {}, `Você usou ${usados} de ${VOTOS} votos, e sugerir já conta como um. Marque também o seu vencedor. ${d.veVotos ? "Só você vê os votos de todo mundo." : "Os votos são secretos: só o Rezz vê."}`)]
           : el("button", { class: "bt", onclick: entrar }, "Entrar com Discord para sugerir e votar")),
         bloco("Sugestões", "pendente", "Nenhuma esperando. Mande a sua."), bloco("Ficaram de fora", "recusada", "Ninguém por enquanto."))),
     adm && el("div", { class: "lixeira", "aria-hidden": "true" }, desenho(LIXO), "Solte aqui para excluir")));
@@ -123,10 +126,21 @@ function apoiar(e, d, s, sim) {
   if (sim && meusVotos(d, s.categoria) >= VOTOS) return toast(`Você já usou seus ${VOTOS} votos aqui. Tire um para votar em outro.`);
   return gravarSug(e, () => {
     d.apoios = d.apoios.filter((a) => !(a.sugestao === s.id && a.pessoa === eu.id));
+    if (!sim) d.escolhas = d.escolhas.filter((x) => !(x.sugestao === s.id && x.pessoa === eu.id));
     if (sim) d.apoios.push({ sugestao: s.id, pessoa: eu.id });
-    else if (s.autor === eu.id && !apoiosDe(d, s).length) d.sugestoes = d.sugestoes.filter((x) => x !== s);
+    else if (d.veVotos && d.autores[s.id] === eu.id && !apoiosDe(d, s).length) d.sugestoes = d.sugestoes.filter((x) => x !== s);
   }, () => chamar(EV.p + "apoiar", { p_id: s.id, p_sim: sim }));
 }
+const placar = (d, s) => { const n = apoiosDe(d, s).length, v = escolhasDe(d, s); return `${n} ${n === 1 ? "voto" : "votos"}, ${v} para vencer`; };
+const vencedorBt = (e, d, s) => {
+  const sim = minhaEscolha(d, s.categoria) === s.id;
+  return el("button", { type: "button", class: "vencer", "aria-pressed": String(sim), "aria-label": `${sim ? "Desmarcar" : "Marcar"} ${s.titulo} como meu vencedor`, onclick: () => escolher(e, d, s, !sim) }, desenho(ESTRELA), sim ? "Meu vencedor" : "Vencedor");
+};
+const ESTRELA = "M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z";
+const escolher = (e, d, s, sim) => gravarSug(e, () => {
+  d.escolhas = d.escolhas.filter((x) => !(x.categoria === s.categoria && x.pessoa === eu.id));
+  if (sim) d.escolhas.push({ categoria: s.categoria, pessoa: eu.id, sugestao: s.id });
+}, () => chamar(EV.p + "escolher", { p_id: s.id, p_sim: sim }));
 function moverSug(e, d, s, st) {
   if (situacao(d, s) === st) return;
   const id = "x-" + s.chave;

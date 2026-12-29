@@ -101,6 +101,51 @@ function baixarResultado(e, d) {
   const [top] = acertos(d);
   return grade(e.nome, top ? `Quem mais acertou: ${top.p.nick}, ${top.n} de ${doBolao(d).length}` : "", it, `${EV.arquivo}-${e.ano}`);
 }
+// a classificação inteira: todo mundo que votou, com posição (empate divide a mesma), acertos e porcentagem
+async function baixarAcertos(e, d) {
+  const l = acertos(d), total = doBolao(d).length;
+  if (!l.length || !total) throw new Error("Ainda não tem votos para contar.");
+  await fontes();
+  const W = 1240, alt = 86, topo = 222, [c, x] = pincel(W, topo + l.length * alt + 44);
+  cabecalho(x, W, "Quem mais acertou", `${e.nome}, ${l.length} ${l.length === 1 ? "pessoa" : "pessoas"} e ${total} categorias`);
+  const fotos = await Promise.all(l.map(({ p }) => carregarImg(/^https:\/\/cdn\.discordapp\.com\//.test(p.avatar || "") ? p.avatar + (p.avatar.includes("/embed/") ? "" : "?size=128") : "")));
+  const de = 450, ate = W - 262;
+  l.forEach(({ p, n }, i) => {
+    const y = topo + i * alt, meio = y + 34, pos = l.findIndex((o) => o.n === n) + 1;
+    x.textBaseline = "middle";
+    x.textAlign = "right";
+    x.font = fonte(800, 34, true);
+    x.fillStyle = pos <= 3 ? "#ffb27a" : "#a7bcc1";
+    x.fillText(pos, 104, meio + 2);
+    x.save();
+    x.beginPath();
+    x.arc(158, meio, 32, 0, 7);
+    x.clip();
+    x.fillStyle = "#143844";
+    x.fillRect(126, y, 64, 68);
+    if (fotos[i]) x.drawImage(fotos[i], 126, meio - 32, 64, 64);
+    else { x.textAlign = "center"; x.fillStyle = "#f6ebe0"; x.font = fonte(800, 30, true); x.fillText(p.nick.slice(0, 1).toUpperCase(), 158, meio + 2); }
+    x.restore();
+    x.textAlign = "left";
+    x.fillStyle = "#f6ebe0";
+    x.font = fonte(600, 26);
+    escrever(x, p.nick, 212, meio + 1, de - 232, 1, 0);
+    caixa(x, de, y + 14, ate - de, 40, 12);
+    x.fillStyle = "#ffffff14";
+    x.fill();
+    if (n) { caixa(x, de, y + 14, Math.max(24, ((ate - de) * n) / total), 40, 12); x.fillStyle = metal(x, de, de + ((ate - de) * n) / total); x.fill(); }
+    x.font = fonte(800, 30, true);
+    x.fillStyle = "#f6ebe0";
+    x.fillText(`${n} de ${total}`, ate + 20, meio + 2);
+    x.textAlign = "right";
+    x.font = fonte(600, 20);
+    x.fillStyle = "#a7bcc1";
+    x.fillText(Math.round((n / total) * 100) + "%", W - 44, meio + 2);
+  });
+  x.textAlign = "left";
+  x.textBaseline = "alphabetic";
+  await baixar(c, `quem-mais-acertou-${EV.arquivo}-${e.ano}`);
+}
 function baixarVotos(e, d, p) {
   const it = d.cats.map((c) => [c, d.votos.find((v) => v.pessoa === p.id && v.categoria === c.id)]).filter(([, v]) => v).map(([c, v]) => ({ c: c.nome, f: ficha(v.indicado), certo: !livre(c) && d.venc[c.id] === v.indicado }));
   if (!it.length) throw new Error("Essa pessoa ainda não votou.");

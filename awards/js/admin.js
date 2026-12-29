@@ -21,7 +21,7 @@ async function admin(x, y) {
   const meio = { fechada: () => [novaEdicao(e), votos], indicados: () => painelIndicados(e, d), votacao: () => votos, encerrada: () => [painelVencedores(e, d), votos] }[f]();
   const cabeca = f === "fechada" ? el("header", {}, el("h1", {}, "Painel")) : painelEdicao(e, d, f);
   // só aparece o que já tem o que baixar; fica na linha do título, à direita
-  const baixaveis = [d.cats.some((c) => d.venc[c.id]) && baixarBt("Baixar resultados", () => baixarResultado(e, d)),
+  const baixaveis = [d.cats.some((c) => d.venc[c.id]) && baixarBt(EV.baixarVenc, () => baixarResultado(e, d)),
     EV.bingo && d.bingo.some((b) => b.posicao != null) && baixarBt("Baixar cartela", () => baixarBingo(e, d))].filter(Boolean);
   if (baixaveis.length) { const h = cabeca.querySelector("h1"), linha = el("div", { class: "linha-titulo" }); h.replaceWith(linha); linha.append(h, relatorios(...baixaveis)); }
   app.replaceChildren(el("div", { class: "admin" },
@@ -205,7 +205,7 @@ function fichaNova(e, cat, atual) {
 // ---------- vencedores, gente e bot ----------
 function painelVencedores(e, d) {
   return secao("Vencedores", el("ul", { class: "linhas-adm" }, d.cats.map((c) => {
-    const s = el("select", { "aria-label": "Vencedor de " + c.nome }, el("option", { value: "" }, "Escolher"), indicados(d, c.id).map((i) => el("option", { value: i.id, selected: d.venc[c.id] === i.id }, `${i.titulo} (${votosDe(d, c.id, i.id).length})`)));
+    const s = el("select", { "aria-label": "Vencedor de " + c.nome }, el("option", { value: "" }, "Escolher"), indicados(d, c.id).map((i) => el("option", { value: i.id, selected: d.venc[c.id] === i.id }, i.titulo + (secreta(d, c) ? "" : ` (${votosDe(d, c.id, i.id).length})`))));
     s.addEventListener("change", async () => {
       s.disabled = true;
       try {
@@ -218,8 +218,8 @@ function painelVencedores(e, d) {
   })));
 }
 function participantes(e, d) {
-  const votou = {}, bolao = d.cats, total = bolao.length;
-  for (const v of d.votos) (votou[v.pessoa] ??= new Set()).add(v.categoria);
+  const votou = {}, bolao = d.cats.filter((c) => !secreta(d, c)), abertas = new Set(bolao.map((c) => c.id)), total = bolao.length;
+  for (const v of d.votos) if (abertas.has(v.categoria)) (votou[v.pessoa] ??= new Set()).add(v.categoria);
   const faltam = (p) => bolao.filter((c) => !votou[p.id].has(c.id));
   // quem está mais perto de terminar primeiro; quem já terminou fica no fim
   const l = pessoas.filter((p) => votou[p.id]).map((p) => [p, faltam(p)]).sort(([, a], [, b]) => !a.length - !b.length || a.length - b.length);
