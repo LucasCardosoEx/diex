@@ -66,7 +66,7 @@ const plural = (c) => ({ filme: "filmes", ator: "atores" })[c.nome.toLowerCase()
 const PAGINA = "M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6";
 const fonteDe = (c) => {
   const f = EV.fontes?.[c.id];
-  return f && el("div", { class: "fonte" }, el("b", {}, f.texto), el("a", { class: "bt vazio", href: f.link, target: "_blank", rel: "noopener" }, desenho(PAGINA), f.botao));
+  return f && el("div", { class: "fonte" }, el("b", {}, f.texto), el("a", { class: "bt vazio", href: f.link, target: "_blank", rel: "noopener" }, f.icone ? el("img", { src: f.icone, alt: "", width: 26, height: 26 }) : desenho(PAGINA), f.botao));
 };
 function telaSugerir(e, d, c) {
   const aberta = !saiu(e), adm = eu?.admin, usados = meusVotos(d, c.id), todasS = sugestoesDe(d, c.id);

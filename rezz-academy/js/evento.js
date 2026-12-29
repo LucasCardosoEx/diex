@@ -1,6 +1,6 @@
 "use strict";
 // O que muda do motor do Awards (../awards/js) para este evento.
-const CINESHOW = { texto: "Baseado no Cineshow DiEx.", botao: "Ver os filmes no Notion", link: "https://app.notion.com/p/Cineshow-DiEx-Toda-sexta-pra-s-bado-3f34d6e173a380fab345f3d252d4ed45" };
+const CINESHOW = { texto: "Baseado no Cineshow DiEx.", botao: "Ver os filmes no Notion", icone: "img/notion.webp", link: "https://app.notion.com/p/Cineshow-DiEx-Toda-sexta-pra-s-bado-3f34d6e173a380fab345f3d252d4ed45" };
 window.EVENTO = {
   p: "rz_", nome: "Rezz Academy Awards", curto: "Rezz Academy Awards", balde: "rz-imagens", sigla: "RAA", baixarVenc: "Baixar vencedores",
   organiza: "rz_organiza", bingo: false, bot: false, feitos: false, indicacoes: true, renomear: true, junto: true, // junto: sugerir e votar na mesma etapa
