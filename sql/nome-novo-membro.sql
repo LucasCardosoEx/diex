@@ -1,3 +1,4 @@
+-- A foto do login atual vale mais que a cópia dos sites antigos, que só muda quando a pessoa entra neles.
 -- Quem entra pela primeira vez direto no site novo não tem perfil nos antigos:
 -- o nome e a foto vêm da própria conta do Discord (identidade, que a pessoa não edita pelo site).
 create or replace function public.dx_entrar() returns jsonb
@@ -8,7 +9,7 @@ begin
   if i.d is null then raise exception 'Entre com o Discord.'; end if;
   select nick, avatar into p from perfis where id = auth.uid();
   n := coalesce(p.nick, left(coalesce(nullif(btrim(i.x->'custom_claims'->>'global_name'), ''), nullif(btrim(i.x->>'full_name'), ''), nullif(btrim(i.x->>'name'), '')), 32));
-  a := coalesce(p.avatar, case when i.x->>'avatar_url' like 'https://cdn.discordapp.com/%' then i.x->>'avatar_url' end);
+  a := coalesce(case when i.x->>'avatar_url' like 'https://cdn.discordapp.com/%' then i.x->>'avatar_url' end, p.avatar);
   insert into dx_pessoas (discord_id, user_id, slug, nick, avatar)
   values (i.d, auth.uid(), dx_slug(coalesce(n, 'membro')), coalesce(n, 'Sem nome'), a)
   on conflict (discord_id) do update set

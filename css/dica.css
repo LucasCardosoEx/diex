@@ -1,0 +1,4 @@
+/* Tooltip (js/dica.js) */
+.dx-dica { position: fixed; inset: auto; z-index: 200; box-sizing: border-box; width: max-content; max-width: min(280px, calc(100vw - 16px)); margin: 0; padding: 9px 13px; border: 0; border-radius: 10px; overflow: visible; font: 500 14px/1.35 "Inter", system-ui, sans-serif; letter-spacing: 0; text-align: center; overflow-wrap: anywhere; color: #14100d; background: #f6ebe0; box-shadow: 0 8px 26px #000a; pointer-events: none; }
+.dx-dica::after { content: ""; position: absolute; left: var(--ponta); top: 100%; translate: -50% 0; border: 6px solid transparent; border-top-color: #f6ebe0; border-bottom: 0; }
+.dx-dica.embaixo::after { top: auto; bottom: 100%; border: 6px solid transparent; border-bottom-color: #f6ebe0; border-top: 0; }

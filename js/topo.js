@@ -48,7 +48,7 @@
     const perfil = RAIZ + "#/eu";
     lado.replaceChildren(...(logado
       ? [
-          admin && no("a", { class: "dx-ic", href: noAdmin ? "#/" : "#/admin", "aria-label": noAdmin ? "Sair do painel do admin" : "Painel do admin", title: "Admin", "aria-current": noAdmin && "page" }, icone(...ESCUDO)),
+          admin && no("a", { class: "dx-ic", href: noAdmin ? "#/" : "#/admin", "aria-label": noAdmin ? "Sair do painel do admin" : "Painel do admin", "aria-current": noAdmin && "page" }, icone(...ESCUDO)),
           no("a", { class: "dx-eu", href: perfil, "aria-label": "Meu perfil", title: nick }, rosto(avatar, fotoFalhou)),
         ].filter(Boolean)
       : [no("button", { class: "dx-entrar", type: "button", onclick: entrar }, "Entrar com Discord")]));

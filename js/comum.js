@@ -74,7 +74,16 @@ async function sair() {
 let sessaoAtual = null;
 function conta(sessao = sessaoAtual) {
   sessaoAtual = sessao;
-  desenharTopo({ logado: !!sessao, nick: eu?.nick, avatar: eu?.avatar, admin: eu?.admin, noAdmin: /^#\/admin/.test(location.hash), entrar, sair });
+  desenharTopo({ logado: !!sessao, nick: eu?.nick, avatar: eu?.avatar, admin: eu?.admin, noAdmin: /^#\/admin/.test(location.hash), entrar, sair, fotoFalhou });
+}
+// a foto guardada é a do último login: se a pessoa trocou no Discord, o endereço antigo deixa de existir
+let avisouFoto = false;
+function fotoFalhou() {
+  if (avisouFoto || !eu) return;
+  avisouFoto = true;
+  const a = el("div", { class: "aviso-foto", role: "status" }, el("span", {}, "Sua foto do Discord mudou."), el("button", { class: "bt", type: "button", onclick: entrar }, "Atualizar foto"),
+    el("button", { class: "fecha", type: "button", "aria-label": "Fechar", onclick: () => a.remove() }, desenho("M6 6l12 12M18 6L6 18")));
+  document.body.append(a);
 }
 addEventListener("hashchange", () => conta());
 

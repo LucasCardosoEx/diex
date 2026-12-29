@@ -45,3 +45,4 @@
 }
 @media (max-width: 400px) { .dx-topo:has(.dx-entrar) .dx-logo:has(+ .dx-secao) { display: none; } }
 @media (prefers-reduced-motion: reduce) { .dx-menu[open] { animation: none; } .dx-menu nav a { transition: none; } }
+@media (max-width: 340px) { .dx-topo { gap: 6px; padding-inline: 10px; } }
