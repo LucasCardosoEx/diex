@@ -7,7 +7,7 @@
 
 const CFG = window.AO_CONFIG;
 // Versão deste código. Precisa ser igual ao versao.json e aos ?v= do index.html.
-const VERSAO = "20261229j";
+const VERSAO = "20261229k";
 const $ = (s) => document.querySelector(s);
 const BUCKET = "ao-capas";
 const PRINTS = "ao-prints";
@@ -1088,6 +1088,7 @@ async function adicionarPrintsEdicao(arquivos) {
 
 async function apagarSugestao(id) {
   const sug = sugestoes.find((s) => s.id === id);
+  if (!(await pergunta("Apagar a sugestão?", `${sug?.titulo ? `"${sug.titulo}"` : "Ela"} some de vez, com os prints.`, { ok: "Apagar", perigo: true, icone: "🗑️" }))) return;
   if (await chamar("ao_apagar_sugestao", { p_id: id }, null)) {
     sugestoes = sugestoes.filter((s) => s.id !== id);
     render(true);
@@ -2391,6 +2392,7 @@ function painelTrocasPrevias() {
           carregar();
       }),
       botaoCancelar(async () => {
+        if (!(await pergunta("Recusar a troca?", "A pessoa continua com o jogo atual.", { ok: "Recusar", perigo: true, icone: "✋" }))) return;
         if (await chamar("ao_decidir_troca_previa", { p_ano: edicao.ano, p_quem: t.quem, p_aprovar: false }, "Troca recusada."))
           carregar();
       }, "Recusar", "ghost perigo"),
@@ -3536,6 +3538,7 @@ function painelTrocas() {
           carregar();
       }),
       botaoCancelar(async () => {
+        if (!(await pergunta("Recusar a troca?", "A pessoa continua com o jogo atual.", { ok: "Recusar", perigo: true, icone: "✋" }))) return;
         if (await chamar("ao_decidir_troca", { p_ano: edicao.ano, p_tirou: p.tirou, p_aprovar: false }, "Troca recusada."))
           carregar();
       }, "Recusar", "ghost perigo"),
@@ -3564,6 +3567,7 @@ function painelPedidos() {
     bts.append(
       botao("Encaixar", "primario", () => encaixar(p.user_id)),
       botaoCancelar(async () => {
+        if (!(await pergunta("Recusar o pedido?", "A pessoa não entra nesta edição.", { ok: "Recusar", perigo: true, icone: "✋" }))) return;
         if (await chamar("ao_recusar_pedido", { p_ano: edicao.ano, p_user: p.user_id }, "Pedido recusado.")) carregar();
       }, "Recusar", "ghost perigo"),
     );

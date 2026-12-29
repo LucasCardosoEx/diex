@@ -61,7 +61,10 @@ function painelEdicao(e, d, f) {
         toast(EV.feitos ? `Edição fechada, ${n} feitos entregues` : "Edição fechada");
         await recarregar(e.ano);
       }),
-      bt("Reabrir votação", () => salvar({ p_aberta: true, ...(vencido && { p_votacao_ate: null }) }), "vazio"),
+      bt("Reabrir votação", async () => {
+        const n = Object.keys(d.venc).length;
+        if (await perguntar("Reabrir a votação?", "Todo mundo volta a poder votar e trocar o voto." + (n ? ` ${n === 1 ? "1 vencedor já apareceu" : n + " vencedores já apareceram"} para a galera.` : ""), "Reabrir")) await salvar({ p_aberta: true, ...(vencido && { p_votacao_ate: null }) });
+      }, "vazio"),
     ],
   }[f];
   const etapas = [...(EV.junto ? [] : [["indicados", "Indicados"]]), ["votacao", "Votação"], ["encerrada", "Apuração"]];
@@ -86,6 +89,10 @@ async function voltarEdicao(e, d, zerar) {
 function painelDatas(e) {
   const ind = el("input", { type: "datetime-local", value: paraCampo(e.indicados_ate) }), vot = el("input", { type: "datetime-local", value: paraCampo(e.votacao_ate) });
   const s = secao("Datas", formulario(async () => {
+    // data que já passou muda a etapa na hora
+    const f = fase(e), passou = (c) => c.value && new Date(c.value) <= agora();
+    if (passou(vot) && f !== "encerrada" && !(await perguntar("Fechar a votação agora?", "Essa data já passou, então ninguém mais vota assim que você salvar.", "Fechar"))) return;
+    if (!passou(vot) && !EV.junto && f === "indicados" && passou(ind) && !(await perguntar("Abrir a votação agora?", "Essa data já passou, então os indicados fecham assim que você salvar.", "Abrir votação"))) return;
     await salvarDatas(e, { p_indicados_ate: doCampo(ind.value), p_votacao_ate: doCampo(vot.value) });
     toast("Datas salvas");
   }, "Salvar datas", !EV.junto && el("label", {}, "Fechar indicados em", ind), el("label", {}, "Fechar votação em", vot)));
@@ -209,6 +216,11 @@ function painelVencedores(e, d) {
   return secao("Vencedores", el("ul", { class: "linhas-adm" }, d.cats.map((c) => {
     const s = el("select", { "aria-label": "Vencedor de " + c.nome }, el("option", { value: "" }, "Escolher"), indicados(d, c.id).map((i) => el("option", { value: i.id, selected: d.venc[c.id] === i.id }, i.titulo + (secreta(d, c) ? "" : ` (${votosDe(d, c.id, i.id).length})`))));
     s.addEventListener("change", async () => {
+      const novo = s.value && ficha(s.value).titulo, atual = d.venc[c.id] && ficha(d.venc[c.id]).titulo;
+      const certo = await (novo
+        ? perguntar(`${novo} vence ${c.nome}?`, "Aparece para todo mundo na hora." + (atual ? ` Entra no lugar de ${atual}.` : ""), "Definir vencedor")
+        : perguntar(`Tirar o vencedor de ${c.nome}?`, `${atual} deixa de aparecer como vencedor.`, "Tirar"));
+      if (!certo) { s.value = d.venc[c.id] || ""; delete app.dataset.mexido; return; }
       s.disabled = true;
       try {
         await chamar(EV.p + "definir_vencedor", { p_ano: e.ano, p_categoria: c.id, p_indicado: s.value || null });
@@ -238,6 +250,7 @@ function painelBot(b) {
   const chave = el("button", { type: "button", class: "chave", role: "switch", "aria-checked": String(!!b?.ligado), "aria-label": "Avisos no Discord" }, el("i"));
   chave.addEventListener("click", () => tentar(chave, async () => {
     const quer = chave.getAttribute("aria-checked") !== "true";
+    if (quer && !(await perguntar("Ligar o bot?", "Os avisos passam a ir para o canal do Discord.", "Ligar"))) return;
     await chamar(EV.p + "ligar_bot", { p_ligado: quer });
     chave.setAttribute("aria-checked", String(quer));
     toast(quer ? "Bot ligado" : "Bot desligado");

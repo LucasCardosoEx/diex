@@ -144,8 +144,10 @@ const escolher = (e, d, s, sim) => gravarSug(e, () => {
   d.escolhas = d.escolhas.filter((x) => !(x.categoria === s.categoria && x.pessoa === eu.id));
   if (sim) d.escolhas.push({ categoria: s.categoria, pessoa: eu.id, sugestao: s.id });
 }, () => chamar(EV.p + "escolher", { p_id: s.id, p_sim: sim }));
-function moverSug(e, d, s, st) {
+async function moverSug(e, d, s, st) {
   if (situacao(d, s) === st) return;
+  // aprovado para de receber voto: antes de fechar, isso mexe na contagem
+  if (st === "aprovada" && !saiu(e) && !(await perguntar(`Aprovar ${s.titulo} agora?`, "A votação ainda está aberta, e quem é aprovado para de receber voto. O melhor é aprovar depois de fechar.", "Aprovar mesmo assim"))) return;
   const id = "x-" + s.chave;
   return gravarSug(e, () => {
     d.inds = d.inds.filter((i) => !(i.categoria === s.categoria && i.indicado === id));
