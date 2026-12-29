@@ -28,29 +28,61 @@ function blocoSugerir(d, livres) {
 
 const FOTO = "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9.5h.01";
 const mandarCapa = async (id, arq) => chamar(EV.p + "sug_imagem", { p_id: id, p_imagem: await enviarImagem(arq, `up/sug/${sessaoAtual.user.id}/${id}`) });
+const MAIS = "M12 5v14M5 12h14";
+const CADEADO = "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3";
 const LAPIS = "M4 20h4L19 9l-4-4L4 16zM13 7l4 4";
 const campoImagem = (extra = {}) => el("input", { type: "file", accept: "image/png,image/jpeg,image/webp", ...extra });
-function formSugerir(e, c) {
-  const txt = el("input", { maxlength: 90, required: true, "aria-label": "Sua sugestão", placeholder: "Escreva sua sugestão", autocomplete: "off" });
-  const arq = campoImagem({ "aria-label": "Capa (opcional)" }), ok = el("button", { class: "bt" }, "Sugerir");
-  const escolher = el("label", { class: "bt vazio escolher" }, desenho(FOTO), el("span", {}, "Capa"), arq);
-  const marcar = () => { escolher.classList.toggle("tem", !!arq.files[0]); escolher.lastChild.previousSibling.textContent = arq.files[0] ? "Capa escolhida" : "Capa"; };
-  arq.addEventListener("change", marcar);
-  return el("form", { class: "sugerir", "data-cat": c.id, onsubmit: (ev) => {
+// "Melhor Filme" vira "filme" e "filmes", para os textos servirem em qualquer categoria de sugestão
+const singular = (c) => { const n = c.nome.toLowerCase().replace(/^melhor /, "").trim(); return ["filme", "ator"].includes(n) ? n : "nome"; };
+const plural = (c) => ({ filme: "filmes", ator: "atores", nome: "nomes" })[singular(c)];
+const temVencedor = (d, c) => d.sugestoes.some((s) => s.id === minhaEscolha(d, c.id) && situacao(d, s) !== "recusada");
+// quatro tracinhos e uma estrela, com os números ao lado
+function meuPlacar(d, c) {
+  const n = meusVotos(d, c.id), v = temVencedor(d, c);
+  return el("div", { class: "meu-placar" },
+    el("span", {}, "Votos: ", el("b", {}, `${n}/${VOTOS}`), el("i", { class: "tracos", "aria-hidden": "true" }, Array.from({ length: VOTOS }, (_, k) => el("i", { class: k < n && "cheio" })))),
+    el("span", { class: v && "tem" }, "Vencedor: ", el("b", {}, `${v ? 1 : 0}/1`), desenho(ESTRELA)));
+}
+function comoFunciona(d, c) {
+  const j = $("#janela"), item = (d1, t, p) => el("li", {}, el("i", {}, desenho(d1)), el("span", {}, el("b", {}, t), p));
+  j.replaceChildren(el("h2", {}, "Como funciona"), el("ul", { class: "passos" },
+    item(MAIS, `Sugira ${singular(c) === "nome" ? "um nome" : "um " + singular(c)}`, "Sugerir já conta como um dos seus votos."),
+    item(IC.ok, `Vote em até ${VOTOS}`, `Os ${plural(c)} mais votados viram os indicados.`),
+    item(ESTRELA, "Marque o seu vencedor", "Um só, entre os que você votou. Dá para trocar enquanto a votação estiver aberta."),
+    item(CADEADO, "Seu voto é secreto", "Só quem organiza o evento vê.")),
+    decisao(el("button", { type: "button", class: "bt", onclick: () => j.close() }, "Entendi")));
+  j.showModal();
+}
+function abrirSugerir(e, d, c) {
+  const j = $("#janela"), cancelar = el("button", { type: "button", class: "bt vazio", onclick: () => j.close() }, "Cancelar");
+  const topo = [el("h2", {}, `Sugerir ${singular(c)}`), el("p", {}, `Sugira ${plural(c)} que você acha que merecem ser indicados, evite duplicatas. Sugerir já conta como um voto.`), meuPlacar(d, c)];
+  if (meusVotos(d, c.id) >= VOTOS) {
+    cancelar.textContent = "Voltar";
+    j.replaceChildren(...topo, el("p", { class: "erro" }, `Você já usou seus ${VOTOS} votos. Tire um deles para sugerir outro.`), decisao(cancelar));
+    return j.showModal();
+  }
+  const txt = el("input", { maxlength: 90, required: true, autocomplete: "off", placeholder: `Nome do ${singular(c) === "nome" ? "indicado" : singular(c)}` });
+  const arq = campoImagem({ "aria-label": "Capa (opcional)" }), nomeArq = el("span", {}, "Escolher imagem"), erro = el("p", { class: "erro", role: "alert" }), ok = el("button", { class: "bt" }, "Sugerir");
+  const escolher = el("label", { class: "bt vazio escolher" }, desenho(FOTO), nomeArq, arq);
+  erro.hidden = true;
+  arq.addEventListener("change", () => { escolher.classList.toggle("tem", !!arq.files[0]); nomeArq.textContent = arq.files[0] ? "Imagem escolhida" : "Escolher imagem"; });
+  j.replaceChildren(...topo, el("form", { class: "sugerir", onsubmit: (ev) => {
     ev.preventDefault();
-    const titulo = txt.value, imagem = arq.files[0], tinha = new Set(anos[e.ano].sugestoes.map((s) => s.id));
-    txt.value = "";
+    const imagem = arq.files[0], tinha = new Set(anos[e.ano].sugestoes.map((s) => s.id));
+    erro.hidden = true;
     tentar(ok, async () => {
-      try { await chamar(EV.p + "sugerir", { p_ano: e.ano, p_categoria: c.id, p_titulo: titulo }); } catch (x) { txt.value ||= titulo; throw x; }
-      arq.value = "";
-      marcar();
+      // o aviso fica dentro da janela, porque o de baixo ficaria atrás dela
+      try { await chamar(EV.p + "sugerir", { p_ano: e.ano, p_categoria: c.id, p_titulo: txt.value }); } catch (x) { erro.textContent = x.message; erro.hidden = false; return; }
+      j.close();
       toast("Sugestão enviada");
       await recarregar(e.ano);
       // a capa só entra em sugestão nova; se o nome já existia, vale a de quem sugeriu primeiro
       const nova = imagem && anos[e.ano].sugestoes.find((s) => s.categoria === c.id && anos[e.ano].autores[s.id] === eu.id && !tinha.has(s.id));
       if (nova) { await mandarCapa(nova.id, imagem); await recarregar(e.ano); }
     });
-  } }, txt, escolher, ok);
+  } }, el("label", {}, "Nome", txt), el("div", { class: "campo" }, el("span", {}, "Capa (opcional)"), escolher), erro, decisao(ok, null, cancelar)));
+  j.showModal();
+  txt.focus();
 }
 function trocarCapa(e, s) {
   const j = $("#janela"), arq = campoImagem({ required: true });
@@ -61,15 +93,13 @@ function trocarCapa(e, s) {
   }, "Salvar", el("label", {}, "Imagem", arq), el("button", { type: "button", class: "bt vazio", onclick: () => j.close() }, "Cancelar")));
   j.showModal();
 }
-// "Melhor Filme" vira "filmes", para o texto servir em qualquer categoria de sugestão
-const plural = (c) => ({ filme: "filmes", ator: "atores" })[c.nome.toLowerCase().replace(/^melhor /, "").trim()] || "nomes";
 const PAGINA = "M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6";
 const fonteDe = (c) => {
   const f = EV.fontes?.[c.id];
   return f && el("div", { class: "fonte" }, el("b", {}, f.texto), el("a", { class: "bt vazio", href: f.link, target: "_blank", rel: "noopener" }, f.icone ? el("img", { src: f.icone, alt: "", width: 26, height: 26 }) : desenho(PAGINA), f.botao));
 };
 function telaSugerir(e, d, c) {
-  const aberta = !saiu(e), adm = eu?.admin, usados = meusVotos(d, c.id), todasS = sugestoesDe(d, c.id);
+  const aberta = !saiu(e), adm = eu?.admin, todasS = sugestoesDe(d, c.id);
   const grupo = (st) => todasS.filter((s) => situacao(d, s) === st);
   const item = (s) => {
     const quem = apoiosDe(d, s), meu = eu && quem.includes(eu.id), st = situacao(d, s), p = d.veVotos && pessoa(d.autores[s.id]);
@@ -100,26 +130,23 @@ function telaSugerir(e, d, c) {
     return li;
   };
   const aprovados = indicados(d, c.id);
+  // lista de sugestões: "+" para sugerir, o placar da pessoa e o "?" com a explicação
+  const mais = el("button", { type: "button", class: "ic mais-sug", "aria-label": `Sugerir ${singular(c)}`, "data-dica": `Sugerir ${singular(c)}`, onclick: () => (eu ? abrirSugerir(e, d, c) : entrar()) }, desenho(MAIS));
+  const ajuda = el("button", { type: "button", class: "ic ajuda", "aria-label": "Como funciona", "data-dica": "Como funciona", onclick: () => comoFunciona(d, c) }, "?");
+  const cabeca = el("div", { class: "topo-sug" }, el("div", {}, el("h2", {}, "Sugestões"), mais),
+    el("div", {}, eu ? meuPlacar(d, c) : el("button", { type: "button", class: "bt", onclick: entrar }, "Entrar com Discord para votar"), ajuda));
   const bloco = (titulo, st, vazio) => {
     const l = grupo(st);
-    return (l.length > 0 || adm || st === "pendente") && el("section", { "data-st": st }, el("h2", {}, titulo), l.length ? el("ul", { class: "sug" + (adm ? " pode-arrastar" : "") }, l.map(item)) : el("p", {}, vazio));
+    return (l.length > 0 || adm || st === "pendente") && el("section", { "data-st": st }, st === "pendente" && aberta ? cabeca : el("h2", {}, titulo), l.length ? el("ul", { class: "sug" + (adm ? " pode-arrastar" : "") }, l.map(item)) : el("p", {}, vazio));
   };
-  // a tela se redesenha quando chega novidade: o formulário continua o mesmo, com o que já foi preenchido
-  const velho = $(".sugerir"), focado = velho?.contains(document.activeElement) && document.activeElement;
-  const form = velho?.dataset.cat === c.id ? velho : formSugerir(e, c);
   app.replaceChildren(el("div", { class: "edicao" },
     el("header", { class: "abre" }, el("a", { class: "volta com-seta", href: "#/" }, "Todas as categorias"), el("h1", {}, c.nome), c.descricao && el("p", {}, c.descricao), fonteDe(c)),
     el("div", { class: "quadro-sug" },
       el("section", { class: "aprovados", "data-st": "aprovada" }, el("h2", {}, "Indicados"),
         aprovados.length ? el("ul", { class: "indicados" + (adm ? " pode-arrastar" : "") }, aprovados.map(cartao)) : el("p", {}, adm ? "Arraste uma sugestão para cá ou clique no ✓ dela." : "Ainda não tem nenhum aprovado.")),
       el("aside", {},
-        aberta && el("section", { class: "mandar" }, el("h2", {}, "Sua sugestão"), eu
-          ? [form, el("p", {}, `Você usou ${usados} de ${VOTOS} votos, sugerir já conta como um voto. Vote ou dê sugestões de ${plural(c)} que você acha que merecem ser indicados, evite duplicatas.`),
-            el("p", {}, `Marque também o seu vencedor na estrela. ${d.veVotos ? "Você vê os votos de todo mundo." : "Os votos são secretos: só quem organiza o evento vê."}`)]
-          : el("button", { class: "bt", onclick: entrar }, "Entrar com Discord para sugerir e votar")),
-        bloco("Sugestões", "pendente", aberta ? "Nenhuma esperando. Mande a sua." : "Nenhuma esperando."), bloco("Ficaram de fora", "recusada", "Ninguém por enquanto."))),
+        bloco("Sugestões", "pendente", aberta ? "Nenhuma ainda. Clique no + para mandar a primeira." : "Nenhuma esperando."), bloco("Ficaram de fora", "recusada", "Ninguém por enquanto."))),
     adm && el("div", { class: "lixeira", "aria-hidden": "true" }, desenho(LIXO), "Solte aqui para excluir")));
-  if (focado && form === velho) focado.focus({ preventScroll: true });
 }
 // muda na tela na hora e vai para o banco em fila (awards/js/app.js)
 async function gravarSug(e, mudar, gravar) {

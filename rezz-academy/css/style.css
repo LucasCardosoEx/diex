@@ -55,8 +55,6 @@ li.sug-item.voando { padding: 13px 16px; border-radius: 16px; background: var(--
 .capinhas { display: flex; flex-wrap: wrap; gap: 8px; }
 .capinhas img, .capinhas .mais { box-sizing: border-box; width: calc((100% - 24px) / 4); max-width: 150px; aspect-ratio: 1; border-radius: 12px; object-fit: cover; }
 .capinhas .mais { display: grid; place-items: center; font: 800 24px/1 var(--titulo); color: var(--mel); background: #ffffff14; }
-.mandar .sugerir { flex-wrap: wrap; }
-.mandar .sugerir > input { flex: 1 1 240px; }
 .escolher { position: relative; gap: 8px; padding: 0 16px; cursor: pointer; }
 .escolher .desenho { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.9; }
 .escolher input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
@@ -99,3 +97,30 @@ li.sug-item.voando { padding: 13px 16px; border-radius: 16px; background: var(--
 .abre .fonte .bt { display: inline-flex; align-items: center; gap: 10px; margin: 0; text-decoration: none; }
 .fonte .desenho { flex: none; width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; }
 .fonte img { flex: none; width: 26px; height: 26px; border-radius: 7px; }
+
+/* cabeçalho da lista de sugestões */
+.topo-sug { display: grid; gap: 14px; margin-bottom: 16px; }
+.topo-sug > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.mais-sug { width: 44px; height: 44px; color: #2a1903; background: var(--brasa); }
+.mais-sug:hover { background: var(--mel); }
+.mais-sug .desenho { width: 24px; height: 24px; stroke-width: 2.6; }
+.ajuda { width: 32px; height: 32px; font-size: 16px; }
+.meu-placar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; font-size: 16px; color: var(--apagado); }
+.meu-placar > span { display: inline-flex; align-items: center; gap: 7px; }
+.meu-placar b { color: var(--osso); }
+.meu-placar .tracos { display: inline-flex; gap: 4px; margin-left: 2px; }
+.meu-placar .tracos i { width: 14px; height: 7px; border-radius: 4px; background: #ffffff24; }
+.meu-placar .tracos .cheio { background: var(--brasa); }
+.meu-placar .desenho { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; }
+.meu-placar .tem .desenho { color: var(--brasa); fill: currentColor; }
+/* janelas de sugerir e de explicação */
+dialog .meu-placar { margin: 16px 0 4px; }
+dialog .sugerir { display: grid; gap: 18px; margin-top: 18px; }
+dialog .campo { display: grid; gap: 7px; justify-items: start; font-size: 15px; font-weight: 600; }
+dialog .erro { margin: 0; padding: 11px 15px; border-radius: 13px; color: #ffd0c9; background: #ff5a5a24; }
+.passos { list-style: none; display: grid; gap: 18px; margin: 4px 0 24px; padding: 0; }
+.passos li { display: flex; gap: 14px; }
+.passos i { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; color: var(--brasa); background: #ffffff14; }
+.passos .desenho { width: 21px; height: 21px; stroke: currentColor; stroke-width: 2; }
+.passos span { display: grid; gap: 3px; color: var(--apagado); }
+.passos b { font: 800 19px/1.2 var(--titulo); color: var(--osso); }
