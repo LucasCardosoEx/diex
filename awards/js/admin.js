@@ -250,7 +250,7 @@ function painelBot(b) {
   const chave = el("button", { type: "button", class: "chave", role: "switch", "aria-checked": String(!!b?.ligado), "aria-label": "Avisos no Discord" }, el("i"));
   chave.addEventListener("click", () => tentar(chave, async () => {
     const quer = chave.getAttribute("aria-checked") !== "true";
-    if (quer && !(await perguntar("Ligar o bot?", "Os avisos passam a ir para o canal do Discord.", "Ligar"))) return;
+    if (quer && b?.webhook && !(await perguntar("Ligar o bot?", "Os avisos passam a ir para o canal do Discord.", "Ligar"))) return;
     await chamar(EV.p + "ligar_bot", { p_ligado: quer });
     chave.setAttribute("aria-checked", String(quer));
     toast(quer ? "Bot ligado" : "Bot desligado");
