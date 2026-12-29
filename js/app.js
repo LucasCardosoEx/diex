@@ -120,14 +120,32 @@ function ligarPiscina(caixa) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return null;
   let W = caixa.clientWidth, H = caixa.clientHeight, vivo = true, visivel = false, solto = false;
   const base = Math.max(27, Math.min(52, W / 19));
+  // o nome de quem está embaixo do mouse (ou do dedo): em cima da bolinha e aceso na lista
+  const placa = el("b", { class: "nome-bola" });
+  placa.hidden = true;
+  let alvo = null;
+  const mostrar = (b) => {
+    alvo?.no.classList.remove("alvo");
+    alvo = b;
+    placa.hidden = !b;
+    if (b) { placa.textContent = b.p.nick; b.no.classList.add("alvo"); seguir(); }
+    caixa.parentNode?.querySelectorAll(".nomes a").forEach((a) => a.classList.toggle("aceso", a.getAttribute("href") === "#/p/" + b?.p.slug));
+  };
+  const seguir = () => {
+    const L = placa.offsetWidth / 2 + 8, alto = placa.offsetHeight + 10, cima = alvo.y - alvo.R - alto;
+    placa.style.transform = `translate(${Math.max(L, Math.min(W - L, alvo.x)) - L + 8}px,${cima < 6 ? alvo.y + alvo.R + 10 : cima}px)`;
+  };
   const bolas = pessoas.map((p, i) => {
     const n = ganhos.filter((g) => g.pessoa === p.id).length;
     const R = base + Math.min(n, 9) * 1.8; // quem tem mais feitos fica maior
-    const no = el("div", { class: "bola", title: p.nick }, foto(p, 160));
+    const no = el("div", { class: "bola" }, foto(p, 160));
     no.style.width = no.style.height = R * 2 + "px";
     caixa.append(no);
     const b = { p, no, R, x: R + Math.random() * (W - 2 * R), y: -R - i * 46, vx: (Math.random() - 0.5) * 5, vy: 0, a: 0, pego: false };
+    no.addEventListener("pointerenter", () => { if (!alvo?.pego) mostrar(b); });
+    no.addEventListener("pointerleave", () => { if (alvo === b) mostrar(null); });
     no.addEventListener("pointerdown", (e) => {
+      mostrar(b);
       no.setPointerCapture(e.pointerId);
       Object.assign(b, { pego: true, andou: 0, ex: e.clientX, ey: e.clientY, vx: 0, vy: 0 });
     });
@@ -161,12 +179,14 @@ function ligarPiscina(caixa) {
           if (v < 0) { const f = v * 0.75; a.vx += f * nx; a.vy += f * ny; b.vx -= f * nx; b.vy -= f * ny; }
         }
     for (const b of bolas) b.no.style.transform = `translate(${b.x - b.R}px,${b.y - b.R}px) rotate(${b.a}rad)`;
+    if (alvo) seguir();
   }
   function laco() {
     if (!vivo) return;
     if (visivel && !document.hidden) passo();
     requestAnimationFrame(laco);
   }
+  caixa.append(placa);
   passo();
   const olho = new IntersectionObserver(([e]) => (visivel = e.isIntersecting), { threshold: solto ? 0 : 0.25 });
   olho.observe(caixa);

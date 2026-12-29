@@ -20,11 +20,11 @@
   // Uso: paginar(chave, itens, (item) => elemento, listaVazia, { mouse: false para não atrapalhar quem seleciona texto }).
   // As opções de quantidade aparecem conforme a lista cresce; a última é sempre "Todos".
   const paginaDe = {};
+  const porDe = {};
   window.paginar = (chave, itens, montar, lista, { mouse = true } = {}) => {
-    const guardado = "dx-por-pagina", total = itens.length, passos = [5, 10, 50, 100].filter((n) => n < total);
+    const total = itens.length, passos = [5, 10, 50, 100].filter((n) => n < total);
     if (!passos.length) { lista.append(...itens.map(montar)); return lista; }
-    let por = 5;
-    try { por = +localStorage.getItem(guardado) || 5; } catch {}
+    let por = porDe[chave] || 5; // abre sempre em 5; a troca vale só até recarregar a página
     if (!passos.includes(por)) por = por >= total ? Infinity : 5;
     let pag = paginaDe[chave] || 0;
     const conta = el("span", { "aria-live": "polite" }), modos = el("div", { class: "seg", role: "group", "aria-label": "Quantas pessoas mostrar" });
@@ -50,7 +50,7 @@
       modos.replaceChildren(...[...passos, Infinity].map((n) => el("button", { type: "button", "aria-pressed": String(n === por), onclick: () => {
         pag = por === Infinity || n === Infinity ? 0 : Math.floor((pag * por) / n);
         por = n;
-        try { localStorage.setItem(guardado, n === Infinity ? 1e6 : n); } catch {}
+        porDe[chave] = n;
         mostrar();
       } }, n === Infinity ? `Todos (${total})` : String(n))));
     }

@@ -72,10 +72,12 @@ h1, h2, h3 { font-family: var(--titulo); line-height: 1; margin: 0; letter-spaci
 .piscina { position: relative; height: 440px; margin: 20px 0 26px; border-radius: 28px; overflow: hidden; background: linear-gradient(170deg, #ffffff05, #7fc6cf24); box-shadow: inset 0 -1px #7fc6cf55; touch-action: pan-y; }
 .bola { position: absolute; left: 0; top: 0; cursor: grab; touch-action: none; will-change: transform; border-radius: 50%; box-shadow: 0 0 0 3px #f6ebe026, 0 10px 26px #0008; }
 .bola:active { cursor: grabbing; }
+.bola.alvo { z-index: 1; box-shadow: 0 0 0 4px var(--brasa), 0 10px 30px #000a; }
+.nome-bola { position: absolute; left: 0; top: 0; z-index: 2; max-width: calc(100% - 16px); padding: 9px 16px; border-radius: 999px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 20px/1.15 var(--titulo); color: var(--noite); background: var(--osso); box-shadow: 0 8px 22px #0009; pointer-events: none; }
 .bola img { width: 100%; height: 100%; pointer-events: none; }
 .nomes { display: flex; flex-wrap: wrap; gap: 6px 22px; list-style: none; margin: 0; padding: 0; font: 600 clamp(20px, 2.3vw, 30px)/1.3 var(--titulo); }
 .nomes a { display: inline-block; padding: 5px 0; color: var(--apagado); transition: color 0.15s; }
-.nomes a:hover { color: var(--brasa); }
+.nomes a:hover, .nomes a.aceso { color: var(--brasa); }
 
 .cabeca { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 18px; }
 .modos { display: flex; padding: 4px; border-radius: 999px; background: #ffffff12; }
