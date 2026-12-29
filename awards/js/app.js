@@ -152,9 +152,11 @@ function inicio(e, d) {
     indicados: e.indicados_ate ? `Os indicados fecham em ${falta(e.indicados_ate)}. Depois a votação abre.` : "Os indicados ainda estão sendo escolhidos.",
     votacao: e.votacao_ate ? `A votação fecha em ${falta(e.votacao_ate)}.` : "Votação aberta.",
   }[f];
-  app.replaceChildren(el("div", { class: "edicao" },
+  const palco = abertura(e, frase, f === "votacao" && total > 0 ? [feitos === 0 ? "Começar a votar" : feitos < total ? "Continuar votando" : "Rever meus votos", "#/votar/" + prox.id]
+    : livres.length ? ["Sugerir indicados", "#/votar/" + livres[0].id] : null, f === "votacao" && eu && total > 0 && medidor(feitos, total));
+  app.replaceChildren(...palco, el("div", { class: "edicao" },
     trocaAno(e.ano, "votacao", edicoes),
-    el("header", { class: "abre" }, el("h1", {}, f === "indicados" && !EV.indicacoes ? "Indicados " + e.ano : e.nome), el("p", {}, frase),
+    !palco.length && el("header", { class: "abre" }, el("h1", {}, f === "indicados" && !EV.indicacoes ? "Indicados " + e.ano : e.nome), el("p", {}, frase),
       f === "votacao" && total > 0 && (eu
         ? el("div", { class: "andamento" }, medidor(feitos, total), el("a", { class: "bt", href: "#/votar/" + prox.id }, feitos === 0 ? "Começar a votar" : feitos < total ? "Continuar votando" : "Rever meus votos"))
         : el("button", { class: "bt", onclick: entrar }, "Entrar com Discord para votar"))),
@@ -166,6 +168,8 @@ function inicio(e, d) {
       return quadro("#/votar/" + c.id, meu ? capa(ficha(meu)) : mosaico(inds), c.nome, el("span", {}, meu ? "Seu voto: " + ficha(meu).titulo : inds.length + " indicados"), meu && "votada");
     }))));
 }
+// evento com entrada própria (window.ABERTURA): ela entra no lugar do título, só na edição atual
+const abertura = (e, frase, botao, extra) => (window.ABERTURA && e === edicoes[0] ? [ABERTURA(e, frase, !eu ? el("button", { class: "bt", onclick: entrar }, "Entrar com Discord") : botao && el("a", { class: "bt", href: botao[1] }, botao[0]), extra)] : []);
 // troféu do evento: só aparece em quem já venceu
 const trofeu = (grande) => EV.trofeu && el("img", { class: "trofeu", src: RAIZ + (grande ? EV.trofeu : EV.trofeuPequeno || EV.trofeu), alt: "" });
 // relatórios: no fim da página, centralizados
@@ -184,10 +188,12 @@ function encerrada(e, d) {
   const bolao = doBolao(d), votou = eu && d.cats.some((c) => meuVoto(d, c.id));
   const certos = bolao.filter((c) => d.venc[c.id] && meuVoto(d, c.id) === d.venc[c.id]).length;
   const linha = (rotulo, id, vazio, cor) => el("span", { class: "voto " + cor }, el("i", {}, rotulo), el("span", {}, id ? ficha(id).titulo : vazio));
-  app.replaceChildren(el("div", { class: "edicao" },
+  const frase = votou ? `Você acertou ${certos} de ${bolao.length}.` : eu ? "Você não votou nesta edição." : "Entre para ver os seus votos ao lado dos vencedores.";
+  const palco = abertura(e, frase, ["Ver os resultados", "#/resultados"]);
+  app.replaceChildren(...palco, el("div", { class: "edicao" },
     trocaAno(e.ano, "votacao", edicoes),
-    el("header", { class: "abre" }, el("h1", {}, "Votação " + e.ano),
-      el("p", {}, votou ? `Você acertou ${certos} de ${bolao.length}.` : eu ? "Você não votou nesta edição." : "Entre para ver os seus votos ao lado dos vencedores."),
+    !palco.length && el("header", { class: "abre" }, el("h1", {}, "Votação " + e.ano),
+      el("p", {}, frase),
       !eu && el("button", { class: "bt", onclick: entrar }, "Entrar com Discord")),
     el("ul", { class: "cats" }, d.cats.map((c) => {
       const v = d.venc[c.id], m = meuVoto(d, c.id), cor = !m || !v || livre(c) ? "nada" : m === v ? "acertou" : "errou";
