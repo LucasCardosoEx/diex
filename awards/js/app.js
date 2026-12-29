@@ -5,7 +5,7 @@ let pessoas = [];
 let fichas = {};
 const anos = {}; // ano -> { cats, inds, venc, votos, bingo, ocultas }
 // Este código serve a mais de um evento: cada página pode definir window.EVENTO antes (veja rezz-academy/js/evento.js)
-const EV = { p: "aw_", nome: "DiEx Awards", curto: "Awards", balde: "aw-imagens", arquivo: "diex-awards", baixarVenc: "Baixar resultados do TGA", bingo: true, bot: true, feitos: true, ...window.EVENTO };
+const EV = { p: "aw_", nome: "DiEx Awards", curto: "Awards", balde: "aw-imagens", sigla: "DiEx Awards", baixarVenc: "Baixar resultados do TGA", bingo: true, bot: true, feitos: true, ...window.EVENTO };
 const BUCKET = EV.balde;
 // categoria em que a galera sugere os indicados: tem voto, mas não conta nos acertos do bolão
 const livre = (c) => c.modo === "indicacao";

@@ -7,7 +7,7 @@
 
 const CFG = window.QZ_CONFIG;
 // Versão deste código. Precisa ser igual ao versao.json e aos ?v= do index.html.
-const VERSAO = "20261229m";
+const VERSAO = "20261229n";
 const $ = (s) => document.querySelector(s);
 const MAX_TEXTO = 2000;
 
@@ -1675,7 +1675,7 @@ async function baixarCertificado(t) {
     }
     if (!blob) throw new Error("Não deu para gerar o certificado.");
     const nome =
-      "Certificado ProvEx " +
+      "ProvEx - Certificado de " +
       (perfil(t.user_id).nick || "aprovado").replace(/[^0-9A-Za-zÀ-ÿ _-]/g, "").trim().slice(0, 40) +
       ".png";
     const arquivo = new File([blob], nome, { type: "image/png" });

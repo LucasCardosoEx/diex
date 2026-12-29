@@ -53,6 +53,8 @@ function cabecalho(x, w, titulo, sub) {
   x.fillStyle = "#a7bcc1";
   x.fillText(sub, 62, 176, w - 120);
 }
+// "RAA - Quem mais acertou 2026": a sigla do evento, o relatório e o ano, sem o que o sistema não aceita em nome de arquivo
+const nomeDe = (oque, ano) => `${EV.sigla} - ${oque} ${ano}`.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "").replace(/\s+/g, " ");
 async function baixar(c, nome) {
   const b = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.92));
   if (!b) throw new Error("Não deu para gerar a imagem.");
@@ -99,7 +101,7 @@ function baixarResultado(e, d) {
   const it = d.cats.filter((c) => d.venc[c.id]).map((c) => ({ c: c.nome, f: ficha(d.venc[c.id]) }));
   if (!it.length) throw new Error("Ainda não tem vencedor.");
   const [top] = acertos(d);
-  return grade(e.nome, top ? `Quem mais acertou: ${top.p.nick}, ${top.n} de ${doBolao(d).length}` : "", it, `${EV.arquivo}-${e.ano}`);
+  return grade(e.nome, top ? `Quem mais acertou: ${top.p.nick}, ${top.n} de ${doBolao(d).length}` : "", it, nomeDe(EV.baixarVenc.replace("Baixar ", "").replace(/^./, (l) => l.toUpperCase()), e.ano));
 }
 // a classificação inteira: todo mundo que votou, com posição (empate divide a mesma), acertos e porcentagem
 async function baixarAcertos(e, d) {
@@ -144,13 +146,13 @@ async function baixarAcertos(e, d) {
   });
   x.textAlign = "left";
   x.textBaseline = "alphabetic";
-  await baixar(c, `quem-mais-acertou-${EV.arquivo}-${e.ano}`);
+  await baixar(c, nomeDe("Quem mais acertou", e.ano));
 }
 function baixarVotos(e, d, p) {
   const it = d.cats.map((c) => [c, d.votos.find((v) => v.pessoa === p.id && v.categoria === c.id)]).filter(([, v]) => v).map(([c, v]) => ({ c: c.nome, f: ficha(v.indicado), certo: !livre(c) && d.venc[c.id] === v.indicado }));
   if (!it.length) throw new Error("Essa pessoa ainda não votou.");
   const n = it.filter((i) => i.certo).length, saiuAlgo = Object.keys(d.venc).length;
-  return grade("Votos: " + p.nick, `${e.nome}, ${saiuAlgo ? `${n} de ${doBolao(d).length} acertos` : `${it.length} de ${d.cats.length} categorias`}`, it, `votos-${p.slug}-${e.ano}`);
+  return grade("Votos: " + p.nick, `${e.nome}, ${saiuAlgo ? `${n} de ${doBolao(d).length} acertos` : `${it.length} de ${d.cats.length} categorias`}`, it, nomeDe("Votos de " + p.nick, e.ano));
 }
 async function baixarBingo(e, d) {
   await fontes();
@@ -169,5 +171,5 @@ async function baixarBingo(e, d) {
     escrever(x, b ? b.texto + (b.contador ? ` (${b.contador}×)` : "") : ocu ? "?" : "", a + lado / 2, t + 70, lado - 28, 5, 28);
     x.textAlign = "left";
   }
-  await baixar(c, `bingex-${e.ano}`);
+  await baixar(c, nomeDe("BingEx", e.ano));
 }

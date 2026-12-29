@@ -7,7 +7,7 @@
 
 const CFG = window.AO_CONFIG;
 // Versão deste código. Precisa ser igual ao versao.json e aos ?v= do index.html.
-const VERSAO = "20261229m";
+const VERSAO = "20261229n";
 const $ = (s) => document.querySelector(s);
 const BUCKET = "ao-capas";
 const PRINTS = "ao-prints";
@@ -1718,7 +1718,7 @@ async function baixarRelatorio(b, ed = edicao, todos = pares) {
   const url = URL.createObjectURL(blob);
   const a = el("a");
   a.href = url;
-  a.download = `amigo-oculto-diex-${ed.ano}.png`;
+  a.download = `Amigo Oculto - Resultados ${ed.ano}.png`;
   document.body.append(a);
   a.click();
   a.remove();
