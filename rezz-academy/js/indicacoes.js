@@ -61,6 +61,8 @@ function trocarCapa(e, s) {
   }, "Salvar", el("label", {}, "Imagem", arq), el("button", { type: "button", class: "bt vazio", onclick: () => j.close() }, "Cancelar")));
   j.showModal();
 }
+// "Melhor Filme" vira "filmes", para o texto servir em qualquer categoria de sugestão
+const plural = (c) => ({ filme: "filmes", ator: "atores" })[c.nome.toLowerCase().replace(/^melhor /, "").trim()] || "nomes";
 function telaSugerir(e, d, c) {
   const aberta = !saiu(e), adm = eu?.admin, usados = meusVotos(d, c.id), todasS = sugestoesDe(d, c.id);
   const grupo = (st) => todasS.filter((s) => situacao(d, s) === st);
@@ -107,7 +109,8 @@ function telaSugerir(e, d, c) {
         aprovados.length ? el("ul", { class: "indicados" + (adm ? " pode-arrastar" : "") }, aprovados.map(cartao)) : el("p", {}, adm ? "Arraste uma sugestão para cá ou clique no ✓ dela." : "Ainda não tem nenhum aprovado.")),
       el("aside", {},
         aberta && el("section", { class: "mandar" }, el("h2", {}, "Sua sugestão"), eu
-          ? [form, el("p", {}, `Você usou ${usados} de ${VOTOS} votos, e sugerir já conta como um. Marque também o seu vencedor. ${d.veVotos ? "Você vê os votos de todo mundo." : "Os votos são secretos: só quem organiza o evento vê."}`)]
+          ? [form, el("p", {}, `Você usou ${usados} de ${VOTOS} votos, sugerir já conta como um voto. Vote ou dê sugestões de ${plural(c)} que você acha que merecem ser indicados, evite duplicatas.`),
+            el("p", {}, `Marque também o seu vencedor na estrela. ${d.veVotos ? "Você vê os votos de todo mundo." : "Os votos são secretos: só quem organiza o evento vê."}`)]
           : el("button", { class: "bt", onclick: entrar }, "Entrar com Discord para sugerir e votar")),
         bloco("Sugestões", "pendente", aberta ? "Nenhuma esperando. Mande a sua." : "Nenhuma esperando."), bloco("Ficaram de fora", "recusada", "Ninguém por enquanto."))),
     adm && el("div", { class: "lixeira", "aria-hidden": "true" }, desenho(LIXO), "Solte aqui para excluir")));
