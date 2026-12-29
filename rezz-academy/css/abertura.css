@@ -41,6 +41,11 @@ body:has(.palco-rezz)::after { content: none; }
 .palco-rezz { --recolhido: 0.13; }
 .palco-rezz.abrindo .pano { transition: transform 1.9s cubic-bezier(0.7, 0, 0.2, 1); }
 .palco-rezz.abrindo .peca { animation: rz-acende 1.7s 0.5s both ease-out; }
+.palco-rezz.fechando .pano { transition: transform 0.85s cubic-bezier(0.6, 0, 0.3, 1); }
+.palco-rezz .rever { position: absolute; z-index: 2; right: calc(var(--pano) + clamp(8px, 2vw, 30px)); bottom: 9%; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 0; border-radius: 50%; color: var(--mel); background: #12060a99; cursor: pointer; transition: color 0.2s, background 0.2s; }
+.palco-rezz .rever svg { width: 23px; height: 23px; stroke: currentColor; stroke-width: 2; transition: rotate 0.5s; }
+.palco-rezz .rever:hover { color: #2a1903; background: var(--brasa); }
+.palco-rezz .rever:hover svg { rotate: 180deg; }
 @keyframes rz-acende { from { filter: brightness(0.08) drop-shadow(0 0 0 transparent); } }
 
 .palco-rezz + .edicao { padding-top: 64px; }
@@ -56,7 +61,8 @@ body:has(.palco-rezz)::after { content: none; }
   .palco-rezz .chao { left: 50%; bottom: 38%; height: 12%; }
   .palco-rezz .letreiro { left: calc(var(--pano) + 8px); right: calc(var(--pano) + 8px); bottom: 26px; gap: 16px; }
   .palco-rezz h1 { font-size: min(calc(118vw / var(--letras)), 9.4svh); }
-  .palco-rezz .fala { gap: 12px 16px; }
+  .palco-rezz .rever { right: calc(var(--pano) + 8px); bottom: 26px; }
+  .palco-rezz .fala { gap: 12px 16px; padding-right: 54px; }
   .palco-rezz .fala p { font-size: 16px; }
   .palco-rezz + .edicao { padding-top: 44px; }
 }

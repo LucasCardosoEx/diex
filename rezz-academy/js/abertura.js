@@ -15,7 +15,14 @@
     for (const n of [cena, panos]) n.setAttribute("aria-hidden", "true");
     palco = no("section", "palco-rezz", cena, no("div", "letreiro", titulo, texto), panos);
     abrirCortina();
-    if (!RAPIDO) soltarPo(po, trofeu);
+    if (RAPIDO) return;
+    soltarPo(po, trofeu);
+    const rever = no("button", "rever", desenho("M19.5 12a7.5 7.5 0 1 1-2.4-5.5M17.6 2.8v4h-4"));
+    rever.type = "button";
+    rever.title = "Ver a abertura de novo";
+    rever.setAttribute("aria-label", rever.title);
+    rever.addEventListener("click", repetir);
+    palco.append(rever);
   }
 
   // abre depois que a tela de carregamento sai, uma vez por visita
@@ -30,6 +37,21 @@
     const tela = document.getElementById("carregamento");
     if (!tela) return abrir();
     new MutationObserver((_, o) => { if (!tela.isConnected) { o.disconnect(); abrir(); } }).observe(document.body, { childList: true });
+  }
+
+  // fecha a cortina e abre outra vez
+  let repetindo = false;
+  function repetir() {
+    if (repetindo) return;
+    repetindo = true;
+    scrollTo({ top: 0, behavior: "smooth" });
+    palco.classList.remove("abrindo", "aberto");
+    palco.classList.add("fechando");
+    setTimeout(() => {
+      palco.classList.remove("fechando");
+      palco.classList.add("abrindo", "aberto");
+      setTimeout(() => (repetindo = false), 1900);
+    }, 1150);
   }
 
   function soltarPo(tela, trofeu) {
