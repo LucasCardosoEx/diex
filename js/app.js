@@ -27,9 +27,10 @@ async function carregar() {
     sb.from("dx_feitos").select("*"),
     sb.from("dx_ganhos").select("*").order("ano", { ascending: false }),
   ]);
-  pessoas = p.data || [];
-  feitos = Object.fromEntries((f.data || []).map((x) => [x.id, x]));
-  ganhos = g.data || [];
+  // falhou no meio de uma atualização? fica com o que já estava na tela
+  pessoas = p.data || pessoas;
+  if (f.data) feitos = Object.fromEntries(f.data.map((x) => [x.id, x]));
+  ganhos = g.data || ganhos;
 }
 // ---------- início ----------
 const CAPAS = ["2025-dragao", "2025-kamurakun", "2024-arthasex", "2024-lironai", "2025-alazard", "2025-fran", "2024-kamurakun", "2025-arthasex", "2024-alazard", "2025-robs", "2024-unundark", "2024-robs"];
@@ -410,6 +411,7 @@ function render() {
   if (r === "awards") return location.replace("awards/"); // endereço antigo
   // a foto do topo, em qualquer página, aponta para cá
   if (r === "eu") return eu ? location.replace("#/p/" + eu.slug) : location.replace("#/");
+  mexido = false;
   pararPiscina?.();
   pararPiscina = null;
   const nome = r === "p" ? "perfil" : ["admin", "feitos"].includes(r) ? r : "inicio";
@@ -421,6 +423,29 @@ function render() {
   else if (nome === "feitos") catalogo(x);
   else inicio();
 }
+// alguém entrou, mudou o perfil ou ganhou um feito: busca e só redesenha se mudou mesmo
+let espera, mexido = false;
+app.addEventListener("input", () => (mexido = true));
+const agendar = (ms) => { espera ??= setTimeout(() => { espera = null; sincronizar(); }, ms); };
+async function sincronizar() {
+  const retrato = () => JSON.stringify([pessoas, feitos, ganhos]);
+  const ocupado = () => mexido || $("#janela")?.open || document.documentElement.matches(".arrastando");
+  if (document.hidden) return;
+  if (ocupado()) return agendar(3000);
+  const antes = retrato(), aqui = location.hash;
+  try { await carregar(); } catch { return; }
+  if (antes === retrato() || location.hash !== aqui) return;
+  if (ocupado()) return; // os dados já estão certos; a tela muda na próxima
+  const y = scrollY;
+  render();
+  scrollTo(0, y);
+}
+function aoVivo() {
+  let ligou = false;
+  sb.channel("dx_aovivo").on("postgres_changes", { event: "UPDATE", schema: "public", table: "dx_pulso", filter: "tema=eq.dx" }, () => agendar(1500))
+    .subscribe((s) => { if (s === "SUBSCRIBED") { if (ligou) agendar(100); ligou = true; } });
+  document.addEventListener("visibilitychange", () => !document.hidden && agendar(300));
+}
 addEventListener("hashchange", () => { render(); scrollTo(0, 0); app.focus({ preventScroll: true }); });
 (async () => {
   conta(null);
@@ -428,4 +453,5 @@ addEventListener("hashchange", () => { render(); scrollTo(0, 0); app.focus({ pre
   await identificar(data.session);
   await carregar();
   render();
+  aoVivo();
 })().finally(() => window.fimCarregamento());

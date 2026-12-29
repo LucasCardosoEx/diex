@@ -210,6 +210,7 @@ function painelVencedores(e, d) {
       try {
         await chamar(EV.p + "definir_vencedor", { p_ano: e.ano, p_categoria: c.id, p_indicado: s.value || null });
         if (s.value) d.venc[c.id] = s.value; else delete d.venc[c.id];
+        delete app.dataset.mexido; // já está salvo
       } catch (x) { toast(x.message); s.value = d.venc[c.id] || ""; }
       s.disabled = false;
     });

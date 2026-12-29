@@ -37,21 +37,25 @@ async function todas(montar) {
     if (data.length < 1000) return linhas;
   }
 }
-async function baixarAno(ano) {
+// "so" diz o que mudou: busca só essa parte e aproveita o resto que já está na página
+async function baixarAno(ano, so) {
+  const d = anos[ano];
   const de = (t, c, o) => () => sb.from(t).select(c).eq("ano", ano).order(o);
-  const [cats, inds, venc, votos, bingo, oc, sugestoes, apoios, escolhas, visao] = await Promise.all([
-    todas(de(EV.p + "categorias", "*", "ordem")),
-    todas(() => de(EV.p + "indicados", "categoria,indicado", "categoria")().order("indicado")),
-    todas(de(EV.p + "vencedores", "categoria,indicado", "categoria")),
-    todas(() => de(EV.p + "votos", "pessoa,categoria,indicado", "pessoa")().order("categoria")),
-    EV.bingo ? todas(de(EV.p + "bingo", "*", "id")) : [],
-    EV.bingo ? sb.rpc(EV.p + "bingo_ocultas", { p_ano: ano }) : {},
-    EV.indicacoes ? todas(de(EV.p + "sugestoes", "id,ano,categoria,chave,titulo,fora,imagem", "id")).catch(() => []) : [],
-    EV.indicacoes ? todas(() => de(EV.p + "apoios", "sugestao,pessoa", "sugestao")().order("pessoa")).catch(() => []) : [],
-    EV.indicacoes && eu ? todas(() => de(EV.p + "escolhas", "categoria,pessoa,sugestao", "categoria")().order("pessoa")).catch(() => []) : [],
-    EV.indicacoes ? sb.rpc(EV.p + "visao", { p_ano: ano }) : {},
+  const pega = (parte, chave, buscar) => (so && d && !so.has(parte) ? d[chave] : buscar());
+  const ind = EV.indicacoes, visao = (v) => v.data || {};
+  const [cats, inds, venc, votos, bingo, ocultas, sugestoes, apoios, escolhas, v] = await Promise.all([
+    pega("cats", "cats", () => todas(de(EV.p + "categorias", "*", "ordem"))),
+    pega("inds", "inds", () => todas(() => de(EV.p + "indicados", "categoria,indicado", "categoria")().order("indicado"))),
+    pega("venc", "venc", () => todas(de(EV.p + "vencedores", "categoria,indicado", "categoria")).then((l) => Object.fromEntries(l.map((x) => [x.categoria, x.indicado])))),
+    pega("votos", "votos", () => todas(() => de(EV.p + "votos", "pessoa,categoria,indicado", "pessoa")().order("categoria"))),
+    EV.bingo ? pega("bingo", "bingo", () => todas(de(EV.p + "bingo", "*", "id"))) : [],
+    EV.bingo ? pega("bingo", "ocultas", () => sb.rpc(EV.p + "bingo_ocultas", { p_ano: ano }).then((r) => r.data || [])) : [],
+    ind ? pega("sug", "sugestoes", () => todas(de(EV.p + "sugestoes", "id,ano,categoria,chave,titulo,fora,imagem", "id")).catch(() => [])) : [],
+    ind ? pega("sug", "apoios", () => todas(() => de(EV.p + "apoios", "sugestao,pessoa", "sugestao")().order("pessoa")).catch(() => [])) : [],
+    ind && eu ? pega("sug", "escolhas", () => todas(() => de(EV.p + "escolhas", "categoria,pessoa,sugestao", "categoria")().order("pessoa")).catch(() => [])) : [],
+    ind ? pega("sug", "visao", () => sb.rpc(EV.p + "visao", { p_ano: ano }).then(visao)) : {},
   ]);
-  return { cats, inds, venc: Object.fromEntries(venc.map((v) => [v.categoria, v.indicado])), votos, bingo, ocultas: oc.data || [], sugestoes, apoios, escolhas, veVotos: !!visao.data?.ve, autores: visao.data?.autores || {} };
+  return { cats, inds, venc, votos, bingo, ocultas, sugestoes, apoios, escolhas, visao: v, veVotos: !!v.ve, autores: v.autores || {} };
 }
 // guarda o que chegou nos mesmos objetos, porque os botões da tela apontam para eles
 function guardarAno(ano, n) {
@@ -425,6 +429,7 @@ function abas() {
 }
 let virada;
 async function render() {
+  delete app.dataset.mexido;
   if (!edicoes.length) {
     $("#abas").replaceChildren();
     if (eu?.admin) return app.replaceChildren(el("div", { class: "admin" }, el("header", {}, el("h1", {}, EV.curto), el("p", {}, "Nenhuma edição aberta.")), el("div", { class: "colunas" }, el("div", {}, novaEdicao(null)))));
@@ -449,37 +454,54 @@ async function render() {
 addEventListener("hashchange", () => render().then(() => { scrollTo(0, 0); app.focus({ preventScroll: true }); }));
 
 // mudou algo no banco: atualiza sem atrapalhar quem está digitando
-let espera;
-function agendar(ms = 700) {
-  clearTimeout(espera);
-  espera = setTimeout(sincronizar, ms);
+let espera, sujo = new Set(), tudo = false;
+// sem "partes" busca tudo; várias mudanças seguidas viram uma busca só, sem ficar adiando
+function agendar(ms = 700, partes) {
+  if (partes) partes.forEach((p) => sujo.add(p)); else tudo = true;
+  espera ??= setTimeout(() => { espera = null; sincronizar(); }, ms);
 }
+const denovo = (ms) => { espera ??= setTimeout(() => { espera = null; sincronizar(); }, ms); };
+// no painel: alguém começou a preencher algo e ainda não salvou
+app.addEventListener("input", () => (app.dataset.mexido = "1"));
 // ocupado agora: tenta de novo daqui a pouco, em vez de perder a novidade
-const ocupado = () => naFila > 0 || $("#janela").open || document.documentElement.matches(".arrastando") ||
+const ocupado = () => naFila > 0 || (rota()[0] === "admin" && !!app.dataset.mexido) || $("#janela").open || document.documentElement.matches(".arrastando") ||
   (rota()[0] !== "bingex" && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) && !!document.activeElement.value);
 async function sincronizar() {
-  if (document.hidden || rota()[0] === "admin") return;
-  if (ocupado()) return agendar(1500);
+  if (document.hidden) return; // ao voltar para a aba, busca tudo
+  if (ocupado()) return denovo(1500);
   const ano = anoDaTela(), m = mexeu;
   if (!ano) { // sem edição: só interessa saber se abriu uma
     await carregarBase().catch(() => {});
     return edicoes.length ? recarregar().catch(() => {}) : undefined;
   }
+  const so = tudo ? null : sujo, completo = tudo;
+  sujo = new Set();
+  tudo = false;
+  const devolve = (ms) => { tudo ||= completo; so?.forEach((p) => sujo.add(p)); denovo(ms); };
   let base, novo;
-  try { [base, novo] = await Promise.all([baixarBase(), baixarAno(ano)]); } catch { return; }
-  if (m !== mexeu || ocupado() || ano !== anoDaTela()) return agendar();
+  try { [base, novo] = await Promise.all([!so || so.has("base") ? baixarBase() : null, baixarAno(ano, so)]); } catch { return devolve(8000); }
+  if (m !== mexeu || ocupado() || ano !== anoDaTela()) return devolve(700);
   const antes = JSON.stringify([edicoes, anos[ano], pessoas, fichas]);
-  guardarBase(base);
+  if (base) guardarBase(base);
   guardarAno(ano, novo);
   if (antes === JSON.stringify([edicoes, anos[ano], pessoas, fichas])) return; // é o que já está na tela
-  const y = scrollY;
+  const y = scrollY, dono = (n) => n.closest("li")?.querySelector("b")?.textContent, abertos = [...app.querySelectorAll("details[open]")].map(dono);
   await render();
+  app.querySelectorAll("details").forEach((n) => { if (abertos.includes(dono(n))) n.open = true; });
   scrollTo(0, y);
 }
+// o que buscar quando cada tabela muda; "edicoes" e o sinal do evento buscam tudo
+const PARTES = { votos: ["votos"], vencedores: ["venc"], bingo: ["bingo"], indicados: ["inds", "votos", "base"], sugestoes: ["sug", "base"] };
 function aoVivo() {
   const canal = sb.channel(EV.p + "aovivo");
-  for (const t of ["edicoes", "votos", "vencedores", ...(EV.bingo ? ["bingo"] : ["indicados"]), ...(EV.indicacoes ? ["sugestoes"] : [])]) canal.on("postgres_changes", { event: "*", schema: "public", table: EV.p + t }, () => agendar());
-  canal.subscribe();
+  for (const t of ["edicoes", "votos", "vencedores", ...(EV.bingo ? ["bingo"] : ["indicados"]), ...(EV.indicacoes ? ["sugestoes"] : [])]) canal.on("postgres_changes", { event: "*", schema: "public", table: EV.p + t }, () => agendar(700, PARTES[t]));
+  // sinal do banco (sql/ao-vivo.sql). Voto secreto chega só para quem organiza, e sem dizer de quem é
+  canal.on("postgres_changes", { event: "UPDATE", schema: "public", table: "dx_pulso" }, ({ new: x }) => {
+    if (x.tema === EV.p.slice(0, 2) + "-secreto") agendar(500, ["sug", "votos"]);
+    else if (x.tema === EV.p.slice(0, 2)) agendar();
+  });
+  let ligou = false;
+  canal.subscribe((s) => { if (s === "SUBSCRIBED") { if (ligou) agendar(100); ligou = true; } }); // caiu e voltou: busca o que perdeu
   // ao voltar para a aba: a conexão pode ter caído no segundo plano
   document.addEventListener("visibilitychange", () => !document.hidden && agendar(100));
 }
