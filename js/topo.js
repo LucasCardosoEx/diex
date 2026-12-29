@@ -2,8 +2,13 @@
 // Topo único do DiEx: menu, nome da seção, admin e perfil. Igual em todas as páginas.
 (() => {
   const RAIZ = new URL("..", document.currentScript.src).pathname;
-  const SECOES = [["", "Início"], ["awards/", "DiEx Awards", "Awards"], ["rezz-academy/", "Rezz Academy Awards"], ["amigo-oculto/", "Amigo Oculto"], ["provex/", "ProvEx"]];
-  const aqui = SECOES.slice(1).find(([p]) => location.pathname.startsWith(RAIZ + p)) || SECOES[0];
+  // o mapa do site: vale para o menu e para a página inicial. Sem "pasta", aparece como "Em breve".
+  const GRUPOS = window.DX_GRUPOS = [
+    ["Eventos", [{ nome: "Amigo Oculto", pasta: "amigo-oculto/" }, { nome: "1º de Abril" }]],
+    ["Awards", [{ nome: "DiEx Awards", pasta: "awards/", curto: "Awards" }, { nome: "Rezz Academy Awards", pasta: "rezz-academy/" }, { nome: "ArthasEx Awards", de: "arthasex" }, { nome: "robs Awards", de: "robs" }, { nome: "Kamurakun Awards", de: "kamurakun" }]],
+    ["Cargos", [{ nome: "ProvEx", pasta: "provex/" }]],
+  ];
+  const aqui = GRUPOS.flatMap((g) => g[1]).find((s) => s.pasta && location.pathname.startsWith(RAIZ + s.pasta));
 
   function no(tag, props = {}, ...filhos) {
     const n = document.createElement(tag);
@@ -32,7 +37,7 @@
   topo.append(
     no("button", { class: "dx-ic", type: "button", "aria-label": "Abrir o menu", "aria-haspopup": "dialog", onclick: () => menu.showModal() }, icone("M4 7h16M4 12h16M4 17h10")),
     no("a", { class: "dx-logo", href: RAIZ }, "DiEx"),
-    aqui[0] && no("a", { class: "dx-secao", href: RAIZ + aqui[0] }, aqui[2] || aqui[1]),
+    aqui && no("a", { class: "dx-secao", href: RAIZ + aqui.pasta }, aqui.curto || aqui.nome),
     lado);
   document.body.append(menu);
   // clicar fora ou escolher um destino fecha o menu
@@ -49,7 +54,11 @@
       : [no("button", { class: "dx-entrar", type: "button", onclick: entrar }, "Entrar com Discord")]));
     menu.replaceChildren(
       no("button", { class: "dx-ic", type: "button", "aria-label": "Fechar o menu", onclick: () => menu.close() }, icone(X)),
-      no("nav", { "aria-label": "Seções" }, ...SECOES.map((s) => no("a", { href: RAIZ + s[0], "aria-current": s === aqui && "page" }, s[1]))),
+      no("nav", { "aria-label": "Seções" },
+        no("a", { href: RAIZ, "aria-current": !aqui && "page" }, "Início"),
+        ...GRUPOS.map(([titulo, itens]) => no("section", {}, no("h2", {}, titulo), no("ul", {}, ...itens.map((s) => no("li", {}, s.pasta
+          ? no("a", { href: RAIZ + s.pasta, "aria-current": s === aqui && "page" }, s.nome)
+          : no("span", {}, s.nome, no("small", {}, "Em breve")))))))),
       logado
         ? no("div", { class: "dx-conta" }, no("a", { href: perfil }, rosto(avatar), no("span", {}, nick || "Meu perfil")), no("button", { type: "button", onclick: () => { menu.close(); sair(); } }, "Sair"))
         : no("div", { class: "dx-conta" }, no("button", { class: "dx-entrar", type: "button", onclick: entrar }, "Entrar com Discord")));

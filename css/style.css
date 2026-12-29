@@ -47,18 +47,27 @@ h1, h2, h3 { font-family: var(--titulo); line-height: 1; margin: 0; letter-spaci
 
 .capa .emb img { display: block; height: 100%; -webkit-mask: linear-gradient(#000 74%, transparent 97%), linear-gradient(90deg, #000 72%, transparent 96%); -webkit-mask-composite: source-in; mask: linear-gradient(#000 74%, transparent 97%), linear-gradient(90deg, #000 88%, transparent 99%); mask-composite: intersect; }
 
-/* três portas */
-.portas { display: flex; height: clamp(420px, 66vh, 640px); margin: 0 clamp(18px, 4vw, 56px); gap: 6px; }
-.porta { position: relative; flex: 1; overflow: hidden; isolation: isolate; transition: flex 0.55s cubic-bezier(0.2, 0.8, 0.2, 1); background: linear-gradient(200deg, var(--petroleo), var(--noite)); }
-.porta:first-child { border-radius: 28px 0 0 28px; }
-.porta:last-child { border-radius: 0 28px 28px 0; }
-.porta:hover, .porta:focus-visible { flex: 1.9; }
+/* portas, uma fileira por grupo */
+.grupo { padding: 72px clamp(18px, 4vw, 56px) 0; }
+.grupo > h2 { font-weight: 800; font-size: clamp(34px, 4.6vw, 64px); margin-bottom: 20px; }
+.portas { display: flex; height: clamp(360px, 54vh, 520px); gap: 6px; border-radius: 28px; overflow: hidden; }
+.portas + .portas { margin-top: 6px; }
+.portas.baixas { height: 230px; }
+.portas.unica { height: clamp(280px, 40vh, 380px); }
+.porta { position: relative; flex: 1; min-width: 0; overflow: hidden; isolation: isolate; transition: flex 0.55s cubic-bezier(0.2, 0.8, 0.2, 1); background: linear-gradient(200deg, var(--petroleo), var(--noite)); }
+a.porta:hover, a.porta:focus-visible { flex: 1.9; }
+.porta:focus-visible { outline-offset: -6px; }
+.porta.breve { flex: 0.55; }
+.porta.breve h3 { right: 18px; white-space: normal; font-size: clamp(23px, 2.2vw, 36px); color: #f6ebe0c0; }
+.porta.breve .foto { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0; object-fit: cover; filter: grayscale(0.7) brightness(0.62); }
+.porta.breve .nota { rotate: 180deg; opacity: 0.7; }
+.baixas .porta.breve { flex: 1; }
 .porta::after { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(transparent 35%, #06141be6 92%); }
-.porta h2 { position: absolute; z-index: 2; left: 26px; bottom: 26px; font-size: clamp(23px, 2.5vw, 48px); font-weight: 800; white-space: nowrap; }
+.porta h3 { position: absolute; z-index: 2; left: 26px; bottom: 26px; font-size: clamp(23px, 2.5vw, 48px); font-weight: 800; white-space: nowrap; }
 .porta p { position: absolute; z-index: 2; left: 28px; top: 24px; margin: 0; font-weight: 600; text-shadow: 0 1px 10px #000; }
 .porta .arte { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .porta-rezz { background: radial-gradient(70% 55% at 60% 40%, #c9973a66, transparent), linear-gradient(200deg, #5a1220, #14060a); }
-.porta-rezz h2 { right: 20px; white-space: normal; line-height: 0.95; }
+.porta-rezz h3 { right: 20px; white-space: normal; line-height: 0.95; }
 .porta .estatueta { position: absolute; left: 56%; top: 12%; height: min(48%, 260px); translate: -50% 0; filter: drop-shadow(0 0 34px #e9b94999); transition: translate 0.55s; }
 .porta:hover .estatueta { translate: -50% -10px; }
 .capas { position: absolute; inset: -20% -30%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; transform: rotate(-12deg); filter: saturate(0.55) brightness(0.75); transition: filter 0.5s; }
@@ -210,11 +219,12 @@ input[type="file"]:hover::file-selector-button { background: #ffffff33; }
   .capa h1 { bottom: auto; top: 92px; font-size: 43vw; }
   .capa .emb { height: 62%; bottom: 84px; }
   .capa .agora { left: 18px; right: 18px; max-width: none; bottom: 22px; gap: 10px; }
-  .portas { flex-direction: column; height: 920px; }
+  .grupo { padding-top: 56px; }
+  .portas, .portas.baixas, .portas.unica { flex-direction: column; height: auto; border-radius: 24px; }
+  .porta, a.porta:hover, a.porta:focus-visible { flex: none; height: 230px; }
+  .porta.breve, .baixas .porta.breve { flex: none; height: 150px; }
   .porta .estatueta { left: auto; right: 26px; top: 14%; height: 72%; translate: none; }
   .porta:hover .estatueta { translate: none; }
-  .porta:first-child { border-radius: 24px 24px 0 0; }
-  .porta:last-child { border-radius: 0 0 24px 24px; }
   .membros { padding-top: 80px; }
   .linhas a { grid-template-columns: 52px minmax(0, 1fr) auto; }
   .linhas .foto { width: 52px; }

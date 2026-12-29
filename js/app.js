@@ -33,6 +33,17 @@ async function carregar() {
 }
 // ---------- início ----------
 const CAPAS = ["2025-dragao", "2025-kamurakun", "2024-arthasex", "2024-lironai", "2025-alazard", "2025-fran", "2024-kamurakun", "2025-arthasex", "2024-alazard", "2025-robs", "2024-unundark", "2024-robs"];
+const ARTES = {
+  "awards/": () => el("img", { class: "arte", src: "img/trofeu.webp", alt: "", loading: "lazy" }),
+  "rezz-academy/": () => el("img", { class: "estatueta", src: "rezz-academy/img/trofeu.webp", alt: "", loading: "lazy" }),
+  "amigo-oculto/": (capas) => capas,
+  "provex/": () => el("div", { class: "nota", "aria-hidden": "true" }, "10"),
+};
+function porta(s, arte) {
+  if (s.pasta) return el("a", { class: "porta" + (s.pasta === "rezz-academy/" ? " porta-rezz" : ""), href: s.pasta }, arte, el("h3", {}, s.nome));
+  const dono = s.de && pessoas.find((p) => p.slug === s.de);
+  return el("div", { class: "porta breve" }, dono ? foto(dono, 512) : !s.de && el("div", { class: "nota", "aria-hidden": "true" }, "1º"), el("p", {}, "Em breve"), el("h3", {}, s.nome));
+}
 function inicio() {
   const primeiro = ganhos.find((g) => g.feito === "primeiro-a-zerar");
   const dono = primeiro && pessoas.find((p) => p.id === primeiro.pessoa);
@@ -45,11 +56,13 @@ function inicio() {
       el("div", { class: "agora" },
         dono && el("a", { href: "#/p/" + dono.slug }, `${dono.nick} já zerou ${primeiro.detalhe}. E você?`),
         el("a", { class: "bt", href: "amigo-oculto/", style: null }, "Ver o Amigo Oculto"))),
-    el("section", { class: "portas", "aria-label": "Seções" },
-      el("a", { class: "porta", href: "awards/" }, el("img", { class: "arte", src: "img/trofeu.webp", alt: "", loading: "lazy" }), el("h2", {}, "Awards")),
-      el("a", { class: "porta porta-rezz", href: "rezz-academy/" }, el("img", { class: "estatueta", src: "rezz-academy/img/trofeu.webp", alt: "", loading: "lazy" }), el("h2", {}, "Rezz Academy Awards")),
-      el("a", { class: "porta", href: "amigo-oculto/" }, capas, el("h2", {}, "Amigo Oculto")),
-      el("a", { class: "porta", href: "provex/" }, el("div", { class: "nota", "aria-hidden": "true" }, "10"), el("h2", {}, "ProvEx")))
+    ...DX_GRUPOS.map(([titulo, itens]) => {
+      const abertas = itens.filter((s) => s.pasta), breve = itens.filter((s) => !s.pasta);
+      // muita coisa em breve ganha a própria fileira, para não espremer as que já abrem
+      const fileiras = breve.length > 1 ? [abertas, breve] : [itens];
+      return el("section", { class: "grupo" }, el("h2", {}, titulo), fileiras.map((f) =>
+        el("div", { class: "portas" + (f.some((s) => s.pasta) ? "" : " baixas") + (f.length === 1 ? " unica" : "") }, f.map((s) => porta(s, ARTES[s.pasta]?.(capas))))));
+    })
   );
   if (pessoas.length) {
     const palco = el("div", { class: "palco" });
