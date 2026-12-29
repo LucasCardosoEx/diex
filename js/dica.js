@@ -13,7 +13,7 @@
     "Entrar com Discord para votar": "Abre o Discord para você confirmar o login",
     "Entrar com Discord para sugerir": "Abre o Discord para você confirmar o login",
     "Entrar com Discord para sugerir e votar": "Abre o Discord para você confirmar o login",
-    "Sair": "Sai da sua conta neste navegador",
+    "Logout": "Sai da sua conta neste navegador",
     "Atualizar foto": "Entra de novo pelo Discord e puxa a foto atual",
     "Atualizar": "Recarrega a página na versão nova",
     "Cancelar": "Fecha sem mudar nada",
@@ -125,7 +125,9 @@
     [".pular", null],
     [".dx-logo", "Voltar para a página inicial do DiEx"],
     [".dx-secao, .marca", "Voltar para o começo desta seção"],
-    [".dx-eu, .dx-conta > a", "Ver o meu perfil"],
+    [".dx-eu", (n) => (n.getAttribute("aria-expanded") === "true" ? null : "Perfil, configurações e logout")],
+    [".dx-eu-menu a", "Seus feitos, bio e título"],
+    [".dx-eu-menu .breve", "Ainda não abriu"],
     ['.dx-topo [aria-label="Abrir o menu"]', "Menu com todas as seções"],
     ['.dx-topo [aria-label="Painel do admin"]', "Abrir o painel do admin desta seção"],
     [".dx-menu nav a, a.porta", (n) => SITES[pasta(n)]],
@@ -173,7 +175,7 @@
   }
   window.DICA = dica;
 
-  const ALVO = "a, button, summary, select, input, textarea, label.escolher, [title], [data-dica], [data-titulo], .porta.breve, .dx-menu nav li > span";
+  const ALVO = "a, button, summary, select, input, textarea, label.escolher, [title], [data-dica], [data-titulo], .porta.breve, .dx-menu nav li > span, .dx-eu-menu .breve";
   const caixa = document.createElement("div");
   caixa.className = "dx-dica";
   caixa.id = "dx-dica";
