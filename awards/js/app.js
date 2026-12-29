@@ -155,8 +155,9 @@ function inicio(e, d) {
   const palco = abertura(e, frase, f === "votacao" && total > 0 ? [feitos === 0 ? "Começar a votar" : feitos < total ? "Continuar votando" : "Rever meus votos", "#/votar/" + prox.id]
     : livres.length ? ["Sugerir indicados", "#/votar/" + livres[0].id] : null, f === "votacao" && eu && total > 0 && medidor(feitos, total));
   app.replaceChildren(...palco, el("div", { class: "edicao" },
-    alto(e.ano, "votacao", feitos > 0 && baixarBt("Baixar meus votos", "Salva uma imagem com os votos que você já deu", () => baixarVotos(e, d, eu))),
-    !palco.length && el("header", { class: "abre" }, el("h1", {}, f === "indicados" && !EV.indicacoes ? "Indicados " + e.ano : e.nome), el("p", {}, frase),
+    trocaAno(e.ano, "votacao", edicoes),
+    palco.length > 0 && feitos > 0 && frase1("", baixarBt("Baixar meus votos", () => baixarVotos(e, d, eu))),
+    !palco.length && el("header", { class: "abre" }, el("h1", {}, f === "indicados" && !EV.indicacoes ? "Indicados " + e.ano : e.nome), frase1(frase, feitos > 0 && baixarBt("Baixar meus votos", () => baixarVotos(e, d, eu))),
       f === "votacao" && total > 0 && (eu
         ? el("div", { class: "andamento" }, medidor(feitos, total), el("a", { class: "bt", href: "#/votar/" + prox.id }, feitos === 0 ? "Começar a votar" : feitos < total ? "Continuar votando" : "Rever meus votos"))
         : el("button", { class: "bt", onclick: entrar }, "Entrar com Discord para votar"))),
@@ -172,10 +173,10 @@ function inicio(e, d) {
 const abertura = (e, frase, botao, extra) => (window.ABERTURA && e === edicoes[0] ? [ABERTURA(e, frase, !eu ? el("button", { class: "bt", onclick: entrar }, "Entrar com Discord") : botao && el("a", { class: "bt", href: botao[1] }, botao[0]), extra)] : []);
 // troféu do evento: só aparece em quem já venceu
 const trofeu = (grande) => EV.trofeu && el("img", { class: "trofeu", src: RAIZ + (grande ? EV.trofeu : EV.trofeuPequeno || EV.trofeu), alt: "" });
-// alto da página: as edições à esquerda e, à direita, o que vale para a página inteira (baixar)
-const alto = (ano, base, ...botoes) => { const a = trocaAno(ano, base, edicoes), b = botoes.filter(Boolean); return (a || b.length > 0) && el("div", { class: "alto" }, a, relatorios(...b)); };
+// embaixo do título: a frase à esquerda e, à direita, o que vale para a página inteira (baixar)
+const frase1 = (texto, ...botoes) => { const b = botoes.filter(Boolean); return el("div", { class: "linha-frase" }, texto && el("p", {}, texto), b.length > 0 && relatorios(...b)); };
 const relatorios = (...botoes) => el("div", { class: "relatorios" }, botoes);
-const baixarBt = (texto, dica, fn) => { const b = bt(texto, fn, "vazio"); b.dataset.dica = dica; b.prepend(desenho("M12 4v11M7 11l5 5 5-5M5 20h14")); return b; };
+const baixarBt = (texto, fn) => { const b = bt(texto, fn, "vazio"); b.prepend(desenho("M12 4v11M7 11l5 5 5-5M5 20h14")); return b; };
 function quadro(href, arte, nome, linhas, classe = "") {
   return el("li", {}, el("a", { class: ("cat " + classe).trim(), href }, el("span", { class: "arte" }, arte), el("span", { class: "legenda" }, el("b", {}, nome), linhas)));
 }
@@ -192,9 +193,10 @@ function encerrada(e, d) {
   const frase = votou ? `Você acertou ${certos} de ${bolao.length}.` : eu ? "Você não votou nesta edição." : "Entre para ver os seus votos ao lado dos vencedores.";
   const palco = abertura(e, frase, ["Ver os resultados", "#/resultados"]);
   app.replaceChildren(...palco, el("div", { class: "edicao" },
-    alto(e.ano, "votacao", votou && baixarBt("Baixar meus votos", "Salva uma imagem com os seus votos e o que você acertou", () => baixarVotos(e, d, eu))),
+    trocaAno(e.ano, "votacao", edicoes),
+    palco.length > 0 && votou && frase1("", baixarBt("Baixar meus votos", () => baixarVotos(e, d, eu))),
     !palco.length && el("header", { class: "abre" }, el("h1", {}, "Votação " + e.ano),
-      el("p", {}, frase),
+      frase1(frase, votou && baixarBt("Baixar meus votos", () => baixarVotos(e, d, eu))),
       !eu && el("button", { class: "bt", onclick: entrar }, "Entrar com Discord")),
     el("ul", { class: "cats" }, d.cats.map((c) => {
       const v = d.venc[c.id], m = meuVoto(d, c.id), cor = !m || !v || livre(c) ? "nada" : m === v ? "acertou" : "errou";
@@ -245,9 +247,9 @@ function resultados(e, d) {
   const resto = goty ? d.cats.slice(1) : d.cats;
   const rank = acertos(d), max = Math.max(1, doBolao(d).length);
   app.replaceChildren(el("article", { class: "edicao" },
-    alto(e.ano, "resultados", saindo && baixarBt("Baixar resultados", "Salva uma imagem com todos os vencedores e quem mais acertou", () => baixarResultado(e, d))),
-    goty ? el("div", { class: "goty" }, el("div", {}, el("p", {}, `${prim.nome} ${e.ano}`), el("h1", {}, goty.titulo)), goty.imagem || EV.trofeu ? el("div", { class: "goty-arte" }, goty.imagem && capa(goty, { loading: "eager" }), trofeu(true)) : null)
-      : el("header", { class: "abre" }, el("h1", {}, "Resultados " + e.ano), el("p", {}, saindo ? "Os vencedores estão saindo." : "Ainda não saiu. Os vencedores aparecem aqui depois que a votação encerrar.")),
+    trocaAno(e.ano, "resultados", edicoes),
+    goty ? el("div", { class: "goty" }, el("div", {}, el("p", {}, `${prim.nome} ${e.ano}`), el("h1", {}, goty.titulo), frase1("", saindo && baixarBt("Baixar resultados", () => baixarResultado(e, d)))), goty.imagem || EV.trofeu ? el("div", { class: "goty-arte" }, goty.imagem && capa(goty, { loading: "eager" }), trofeu(true)) : null)
+      : el("header", { class: "abre" }, el("h1", {}, "Resultados " + e.ano), frase1(saindo ? "Os vencedores estão saindo." : "Ainda não saiu. Os vencedores aparecem aqui depois que a votação encerrar.", saindo && baixarBt("Baixar resultados", () => baixarResultado(e, d)))),
     saindo && rank.length > 0 && el("section", { class: "bloco" }, el("h2", {}, "Quem mais acertou"), paginar("placar" + EV.p + e.ano, rank, ({ p, n }) => {
       const barra = el("i", {}, String(n));
       barra.style.setProperty("--w", (n / max) * 100 + "%");
@@ -275,7 +277,7 @@ function bingex(e, d) {
   const novo = telaBingo(e, d), velho = app.firstElementChild;
   if (velho?.dataset.tela !== novo.dataset.tela) return app.replaceChildren(novo);
   const igual = (a, b) => a.outerHTML === b.outerHTML;
-  for (const s of [".abre p", ".dica", ".relatorios", "[data-st=pendente]", "[data-st=recusada]"]) {
+  for (const s of [".linha-frase", ".dica", "[data-st=pendente]", "[data-st=recusada]"]) {
     const a = velho.querySelector(s), b = novo.querySelector(s);
     if (a && b && !igual(a, b)) a.replaceWith(b);
   }
@@ -349,9 +351,9 @@ function telaBingo(e, d) {
     modo.textContent = controles ? "Esconder controles" : "Mostrar controles";
   } }, controles ? "Esconder controles" : "Mostrar controles");
   return el("div", { class: "edicao", "data-tela": ["bingex", e.ano, f, !!adm, !!eu, edicoes.length].join() },
-    alto(e.ano, "bingex", total > 0 && baixarBt("Baixar cartela", "Salva uma imagem da cartela como ela está agora", () => baixarBingo(e, d))),
+    trocaAno(e.ano, "bingex", edicoes),
     el("header", { class: "abre" }, el("h1", {}, "BingEx " + e.ano),
-      el("p", {}, feitas.length ? `${feitas.length} ${feitas.length === 1 ? "linha fechada" : "linhas fechadas"}, ${marcadas}` : total ? marcadas : "A cartela ainda está vazia. Mande a primeira sugestão.")),
+      frase1(feitas.length ? `${feitas.length} ${feitas.length === 1 ? "linha fechada" : "linhas fechadas"}, ${marcadas}` : total ? marcadas : "A cartela ainda está vazia. Mande a primeira sugestão.", total > 0 && baixarBt("Baixar cartela", () => baixarBingo(e, d)))),
     el("div", { class: "bingo" }, el("div", {}, cartela, modo, adm && el("p", { class: "dica" }, `Arraste para montar. Dois cliques marcam o que aconteceu. ${cheias} de 25 casas preenchidas.`)),
       el("aside", {}, sugerir, espera, fora)),
     adm && el("div", { class: "lixeira", "aria-hidden": "true" }, desenho(LIXO), "Solte aqui para excluir"));
