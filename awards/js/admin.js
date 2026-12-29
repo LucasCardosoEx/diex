@@ -13,12 +13,12 @@ const formulario = (fn, botao, ...campos) => {
 async function admin(x, y) {
   if (!eu?.admin) return naoAchei();
   const e = edicoes[0], d = anos[e.ano] || (await carregarAno(e.ano), anos[e.ano]), f = fase(e);
-  if (x === "c" && f === "indicados") return editarCategoria(e, d, y);
+  if (x === "c" && (f === "indicados" || (EV.junto && f === "votacao"))) return editarCategoria(e, d, y);
   const aqui = location.hash;
   const { data: bot } = EV.bot ? await sb.rpc(EV.p + "bot_estado") : {};
   if (location.hash !== aqui) return; // já foi para outra tela enquanto esperava
   const datas = f !== "fechada" && painelDatas(e), votos = f !== "indicados" && participantes(e, d);
-  const meio = { fechada: () => [novaEdicao(e), votos], indicados: () => painelIndicados(e, d), votacao: () => votos, encerrada: () => [painelVencedores(e, d), votos] }[f]();
+  const meio = { fechada: () => [novaEdicao(e), votos], indicados: () => painelIndicados(e, d), votacao: () => (EV.junto ? [...painelIndicados(e, d), votos] : votos), encerrada: () => [painelVencedores(e, d), votos] }[f]();
   const cabeca = f === "fechada" ? el("header", {}, el("h1", {}, "Painel")) : painelEdicao(e, d, f);
   // só aparece o que já tem o que baixar; fica na linha do título, à direita
   const baixaveis = [d.cats.some((c) => d.venc[c.id]) && baixarBt(EV.baixarVenc, () => baixarResultado(e, d)),
@@ -35,12 +35,12 @@ function novaEdicao(ult) {
   const ano = el("input", { type: "number", min: ult ? prox : 2020, max: 2100, value: prox, required: true });
   const nome = el("input", { maxlength: 60, placeholder: EV.nome + " " + prox });
   const ind = el("input", { type: "datetime-local" }), vot = el("input", { type: "datetime-local" });
-  return secao("Abrir nova edição", el("p", {}, (!ult ? "Começa com Melhor Filme e Melhor Ator." : EV.indicacoes ? `Começa com as categorias de ${ult.ano}.` : `Começa com as categorias e os indicados de ${ult.ano}.`) + " Você muda o que quiser até fechar os indicados."),
+  return secao("Abrir nova edição", el("p", {}, (!ult ? "Começa com Melhor Filme e Melhor Ator." : EV.indicacoes ? `Começa com as categorias de ${ult.ano}.` : `Começa com as categorias e os indicados de ${ult.ano}.`) + (EV.junto ? " A votação já começa aberta." : " Você muda o que quiser até fechar os indicados.")),
     formulario(async () => {
       await chamar(EV.p + "abrir_edicao", { p_ano: +ano.value, p_nome: nome.value, p_indicados_ate: doCampo(ind.value), p_votacao_ate: doCampo(vot.value) });
       toast("Edição aberta");
       await recarregar(+ano.value);
-    }, "Abrir edição", el("label", {}, "Ano", ano), el("label", {}, "Nome (opcional)", nome), el("label", {}, "Fechar indicados em (opcional)", ind), el("label", {}, "Encerrar votação em (opcional)", vot)));
+    }, "Abrir edição", el("label", {}, "Ano", ano), el("label", {}, "Nome (opcional)", nome), !EV.junto && el("label", {}, "Fechar indicados em (opcional)", ind), el("label", {}, "Fechar votação em (opcional)", vot)));
 }
 
 // alto do painel: em que etapa a edição está e o próximo passo
@@ -51,8 +51,8 @@ function painelEdicao(e, d, f) {
     indicados: [bt("Fechar indicados e abrir a votação", async () => {
       if (await perguntar("Fechar os indicados?", "A votação abre na hora. Para mudar os indicados depois, só apagando os votos.", "Fechar e abrir votação")) await salvar({ p_indicados_ate: new Date(agora() - 2000).toISOString(), p_aberta: true });
     })],
-    votacao: [bt("Encerrar votação agora", async () => {
-      if (await perguntar("Encerrar a votação?", "Ninguém mais vota. Você pode reabrir depois.", "Encerrar")) await salvar({ p_aberta: false });
+    votacao: [bt("Fechar a votação", async () => {
+      if (await perguntar("Fechar a votação?", EV.junto ? "Ninguém mais vota nem sugere. Você pode reabrir depois, sem perder nada." : "Ninguém mais vota. Você pode reabrir depois.", "Fechar")) await salvar({ p_aberta: false });
     })],
     encerrada: [
       bt("Fechar a edição", async () => {
@@ -64,11 +64,11 @@ function painelEdicao(e, d, f) {
       bt("Reabrir votação", () => salvar({ p_aberta: true, ...(vencido && { p_votacao_ate: null }) }), "vazio"),
     ],
   }[f];
-  const etapas = [["indicados", "Indicados"], ["votacao", "Votação"], ["encerrada", "Apuração"]];
+  const etapas = [...(EV.junto ? [] : [["indicados", "Indicados"]]), ["votacao", "Votação"], ["encerrada", "Apuração"]];
   return el("header", {}, el("h1", {}, e.nome),
     el("ol", { class: "etapas", "aria-label": "Etapas da edição" }, etapas.map(([k, n]) => el("li", { "aria-current": k === f && "step" }, n))),
-    el("p", {}, { indicados: "Monte as categorias e os indicados.", votacao: "A votação está aberta.", encerrada: "Escolha os vencedores e feche a edição." }[f]),
-    decisao(acoes[0], null, acoes[1], f !== "indicados" && bt("Voltar para os indicados", () => voltarEdicao(e, d, false), "vazio com-seta")));
+    el("p", {}, { indicados: "Monte as categorias e os indicados.", votacao: "A votação está aberta.", encerrada: EV.junto ? "Aprove os mais votados de filme e ator, escolha os vencedores e feche a edição." : "Escolha os vencedores e feche a edição." }[f]),
+    decisao(acoes[0], null, acoes[1], f !== "indicados" && !EV.junto && bt("Voltar para os indicados", () => voltarEdicao(e, d, false), "vazio com-seta")));
 }
 // volta para a primeira etapa; o banco guarda uma cópia do que sai
 async function voltarEdicao(e, d, zerar) {
@@ -88,7 +88,7 @@ function painelDatas(e) {
   const s = secao("Datas", formulario(async () => {
     await salvarDatas(e, { p_indicados_ate: doCampo(ind.value), p_votacao_ate: doCampo(vot.value) });
     toast("Datas salvas");
-  }, "Salvar datas", el("label", {}, "Fechar indicados em", ind), el("label", {}, "Encerrar votação em", vot)));
+  }, "Salvar datas", !EV.junto && el("label", {}, "Fechar indicados em", ind), el("label", {}, "Fechar votação em", vot)));
   s.className = "datas";
   return s;
 }
@@ -155,7 +155,10 @@ function editarCategoria(e, d, id) {
       el("section", {}, el("div", { class: "cabeca" }, el("h2", {}, "Indicados"), lista.length > 0 && limparBt(e, c, "Limpar", lista.length)),
         lista.length ? el("ul", { class: "linhas-adm" }, lista.map((i) => el("li", {}, capa(i), el("span", {}, el("b", {}, i.titulo), el("span", {}, i.sub)),
           (i.imagem.startsWith("up/") || !i.imagem) && !historico.has(i.id) && bt("Editar", () => fichaNova(e, id, i), "vazio"),
-          bt("Tirar", async () => { await chamar(EV.p + "tirar_indicado", { p_ano: e.ano, p_categoria: id, p_indicado: i.id }); await recarregar(e.ano); }, "vazio")))) : el("p", {}, "Nenhum ainda. Busque ou cadastre acima."))]),
+          bt("Tirar", async () => {
+            const n = votosDe(d, id, i.id).length;
+            if (n && !(await perguntar(`Tirar ${i.titulo}?`, `${n === 1 ? "1 pessoa votou" : n + " pessoas votaram"} nele e ${n === 1 ? "vai" : "vão"} precisar votar de novo nesta categoria.`, "Tirar"))) return;
+            await chamar(EV.p + "tirar_indicado", { p_ano: e.ano, p_categoria: id, p_indicado: i.id }); await recarregar(e.ano); }, "vazio")))) : el("p", {}, "Nenhum ainda. Busque ou cadastre acima."))]),
     el("aside", {}, secao("Nome e descrição", formulario(async () => {
       await chamar(EV.p + "salvar_categoria", { p_ano: e.ano, p_id: id, p_nome: nome.value, p_descricao: desc.value, p_ordem: ordem ? +ordem.value : c.ordem, ...(tipo && { p_modo: tipo.value }) });
       toast("Categoria salva");
@@ -214,12 +217,13 @@ function painelVencedores(e, d) {
       } catch (x) { toast(x.message); s.value = d.venc[c.id] || ""; }
       s.disabled = false;
     });
-    return el("li", {}, el("b", {}, c.nome), s);
+    return el("li", {}, el("b", {}, c.nome), livre(c) && EV.junto ? el("div", { class: "aprovar" }, s, el("a", { href: "#/votar/" + c.id }, "Aprovar os mais votados")) : s);
   })));
 }
 function participantes(e, d) {
-  const votou = {}, bolao = d.cats.filter((c) => !secreta(d, c)), abertas = new Set(bolao.map((c) => c.id)), total = bolao.length;
+  const votou = {}, bolao = d.cats.filter((c) => !secreta(d, c) && (!EV.junto || livre(c) || indicados(d, c.id).length)), abertas = new Set(bolao.map((c) => c.id)), total = bolao.length;
   for (const v of d.votos) if (abertas.has(v.categoria)) (votou[v.pessoa] ??= new Set()).add(v.categoria);
+  if (EV.junto) for (const x of d.escolhas) if (abertas.has(x.categoria)) (votou[x.pessoa] ??= new Set()).add(x.categoria);
   const faltam = (p) => bolao.filter((c) => !votou[p.id].has(c.id));
   // quem está mais perto de terminar primeiro; quem já terminou fica no fim
   const l = pessoas.filter((p) => votou[p.id]).map((p) => [p, faltam(p)]).sort(([, a], [, b]) => !a.length - !b.length || a.length - b.length);

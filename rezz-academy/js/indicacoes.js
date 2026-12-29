@@ -62,15 +62,15 @@ function trocarCapa(e, s) {
   j.showModal();
 }
 function telaSugerir(e, d, c) {
-  const adm = eu?.admin, usados = meusVotos(d, c.id), todasS = sugestoesDe(d, c.id);
+  const aberta = !saiu(e), adm = eu?.admin, usados = meusVotos(d, c.id), todasS = sugestoesDe(d, c.id);
   const grupo = (st) => todasS.filter((s) => situacao(d, s) === st);
   const item = (s) => {
     const quem = apoiosDe(d, s), meu = eu && quem.includes(eu.id), st = situacao(d, s), p = d.veVotos && pessoa(d.autores[s.id]);
     const miolo = el("div", { class: "miolo" }, el("b", {}, s.titulo), p && el("small", {}, "sugerido por " + p.nick), d.veVotos && el("small", {}, placar(d, s)), d.veVotos && quem.length > 0 && rostos(quem));
     const espera = st === "pendente", dono = eu && d.autores[s.id] === eu.id && espera;
     const li = el("li", { class: "sug-item" }, s.imagem ? capa({ titulo: s.titulo, imagem: s.imagem }) : null, miolo,
-      espera && el("button", { type: "button", class: "apoio", "aria-pressed": String(!!meu), "aria-label": `${meu ? "Tirar voto de" : "Votar em"} ${s.titulo}`, onclick: () => (eu ? apoiar(e, d, s, !meu) : entrar()) }, meu ? "Votado" : "Votar"),
-      espera && meu && vencedorBt(e, d, s),
+      aberta && espera && el("button", { type: "button", class: "apoio", "aria-pressed": String(!!meu), "aria-label": `${meu ? "Tirar voto de" : "Votar em"} ${s.titulo}`, onclick: () => (eu ? apoiar(e, d, s, !meu) : entrar()) }, meu ? "Votado" : "Votar"),
+      aberta && espera && meu && vencedorBt(e, d, s),
       (adm || dono) && el("div", { class: "acoes-sug" },
         adm && espera && icone("ok", "Aprovar (vira indicado)", desenho(IC.ok), () => moverSug(e, d, s, "aprovada")),
         adm && espera && icone("nao", "Deixar de fora", desenho(IC.nao), () => moverSug(e, d, s, "recusada")),
@@ -85,7 +85,7 @@ function telaSugerir(e, d, c) {
   const cartao = (n) => {
     const s = todasS.find((x) => "x-" + x.chave === n.id), p = s && d.veVotos && pessoa(d.autores[s.id]);
     const caixa = el("div", { class: "indicado" }, capa(n, { loading: "eager" }), el("span", { class: "pe" }, el("b", {}, n.titulo), n.sub && el("span", {}, n.sub), p && el("span", {}, "sugerido por " + p.nick), s && d.veVotos && el("span", {}, placar(d, s))));
-    const li = el("li", {}, caixa, s && eu && vencedorBt(e, d, s), adm && el("div", { class: "acoes-ind" },
+    const li = el("li", {}, caixa, aberta && s && eu && vencedorBt(e, d, s), adm && el("div", { class: "acoes-ind" },
       icone("tirar", s ? "Voltar para as sugestões" : "Tirar dos indicados", desenho(IC.tirar), () => (s ? moverSug(e, d, s, "pendente") : tirarIndicado(e, d, c.id, n.id))),
       icone("editar", "Nome, detalhe e imagem", desenho(LAPIS), () => fichaNova(e, c.id, n)),
       s && icone("apagar", "Excluir", desenho(LIXO), () => excluirSug(e, d, s))));
@@ -106,10 +106,10 @@ function telaSugerir(e, d, c) {
       el("section", { class: "aprovados", "data-st": "aprovada" }, el("h2", {}, "Indicados"),
         aprovados.length ? el("ul", { class: "indicados" + (adm ? " pode-arrastar" : "") }, aprovados.map(cartao)) : el("p", {}, adm ? "Arraste uma sugestão para cá ou clique no ✓ dela." : "Ainda não tem nenhum aprovado.")),
       el("aside", {},
-        el("section", { class: "mandar" }, el("h2", {}, "Sua sugestão"), eu
+        aberta && el("section", { class: "mandar" }, el("h2", {}, "Sua sugestão"), eu
           ? [form, el("p", {}, `Você usou ${usados} de ${VOTOS} votos, e sugerir já conta como um. Marque também o seu vencedor. ${d.veVotos ? "Você vê os votos de todo mundo." : "Os votos são secretos: só quem organiza o evento vê."}`)]
           : el("button", { class: "bt", onclick: entrar }, "Entrar com Discord para sugerir e votar")),
-        bloco("Sugestões", "pendente", "Nenhuma esperando. Mande a sua."), bloco("Ficaram de fora", "recusada", "Ninguém por enquanto."))),
+        bloco("Sugestões", "pendente", aberta ? "Nenhuma esperando. Mande a sua." : "Nenhuma esperando."), bloco("Ficaram de fora", "recusada", "Ninguém por enquanto."))),
     adm && el("div", { class: "lixeira", "aria-hidden": "true" }, desenho(LIXO), "Solte aqui para excluir")));
   if (focado && form === velho) focado.focus({ preventScroll: true });
 }

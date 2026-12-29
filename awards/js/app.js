@@ -20,7 +20,7 @@ const ms = (d) => (d ? new Date(d).getTime() : null);
 // mesma conta da função aw_fase do banco (é ele quem decide de verdade)
 function fase(e) {
   if (e.fechada) return "fechada";
-  if (!e.indicados_ate || agora() < ms(e.indicados_ate)) return "indicados";
+  if (!EV.junto && (!e.indicados_ate || agora() < ms(e.indicados_ate))) return "indicados";
   return e.votacao_aberta && (!e.votacao_ate || agora() < ms(e.votacao_ate)) ? "votacao" : "encerrada";
 }
 const edicao = (ano) => edicoes.find((e) => e.ano === ano);
@@ -153,9 +153,12 @@ function inicio(e, d) {
   const f = fase(e);
   if (saiu(e)) return encerrada(e, d);
   // enquanto monta os indicados, as categorias de sugestão têm um bloco só delas
-  const livres = f === "indicados" ? d.cats.filter(livre) : [], bolao = livres.length ? doBolao(d) : d.cats, total = bolao.length;
-  const feitos = eu ? bolao.filter((c) => meuVoto(d, c.id)).length : 0;
-  const prox = bolao.find((c) => !meuVoto(d, c.id)) || bolao[0];
+  const livres = f === "indicados" || EV.junto ? d.cats.filter(livre) : [], bolao = livres.length ? doBolao(d) : d.cats;
+  // tudo junto: a estrela de vencedor também conta, e categoria ainda sem indicado não segura ninguém
+  const contam = EV.junto ? [...livres, ...bolao.filter((c) => indicados(d, c.id).length)] : bolao, total = contam.length;
+  const votei = (c) => !!(livre(c) && EV.junto ? minhaEscolha(d, c.id) : meuVoto(d, c.id));
+  const feitos = eu ? contam.filter(votei).length : 0;
+  const prox = contam.find((c) => !votei(c)) || contam[0];
   const frase = {
     indicados: e.indicados_ate ? `Os indicados fecham em ${falta(e.indicados_ate)}. Depois a votação abre.` : "Os indicados ainda estão sendo escolhidos.",
     votacao: e.votacao_ate ? `A votação fecha em ${falta(e.votacao_ate)}.` : "Votação aberta.",
@@ -171,7 +174,7 @@ function inicio(e, d) {
         : el("button", { class: "bt", onclick: entrar }, "Entrar com Discord para votar"))),
     livres.length > 0 && blocoSugerir(d, livres),
     livres.length > 0 && el("h2", { class: "titulo-bloco" }, "Bolão"),
-    livres.length > 0 && !total && el("p", { class: "aviso" }, "As categorias do bolão chegam em breve."),
+    livres.length > 0 && !bolao.length && el("p", { class: "aviso" }, "As categorias do bolão chegam em breve."),
     el("ul", { class: "cats" }, bolao.map((c) => {
       const meu = meuVoto(d, c.id), inds = indicados(d, c.id);
       return quadro("#/votar/" + c.id, meu ? capa(ficha(meu)) : mosaico(inds), c.nome, el("span", {}, meu ? "Seu voto: " + ficha(meu).titulo : inds.length + " indicados"), meu && "votada");
@@ -220,7 +223,7 @@ function medidor(n, t) {
 function categoria(e, d, id) {
   const i = d.cats.findIndex((c) => c.id === id);
   if (i < 0) return naoAchei();
-  if (livre(d.cats[i]) && f0(e)) return telaSugerir(e, d, d.cats[i]);
+  if (livre(d.cats[i]) && (f0(e) || (EV.junto && (fase(e) === "votacao" || (fase(e) === "encerrada" && eu?.admin))))) return telaSugerir(e, d, d.cats[i]);
   const c = d.cats[i], f = fase(e), venc = d.venc[id], meu = meuVoto(d, id);
   const base = e === edicoes[0] ? "#/votar/" : `#/ver/${e.ano}/`;
   const viz = (k) => d.cats[(i + k + d.cats.length) % d.cats.length];
