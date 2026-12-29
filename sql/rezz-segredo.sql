@@ -178,3 +178,4 @@ grant execute on function public.rz_ve_votos(), public.rz_visao(int), public.rz_
 update public.rz_categorias set descricao = 'Escolha até 4 filmes e marque o que deve vencer.' where ano = 2026 and id = 'melhor-filme' and descricao = 'Sugira um filme do ano e vote nos dos outros. Os aprovados viram indicados.';
 update public.rz_categorias set descricao = 'Escolha até 4 atores e marque o que deve vencer.' where ano = 2026 and id = 'melhor-ator' and descricao = 'Sugira um ator do ano e vote nos dos outros. Os aprovados viram indicados.';
 notify pgrst, 'reload schema';
+select (select count(*) from public.rz_organizadores) donos, public.rz_ve_votos() is not null pronto;
