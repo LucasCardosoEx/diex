@@ -93,3 +93,8 @@ li.sug-item.voando { padding: 13px 16px; border-radius: 16px; background: var(--
   .trofeu.trofeu, .cat .arte > .trofeu { height: 62px; }
   .goty-arte .trofeu { height: 200px; }
 }
+
+.fonte { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-top: 18px; }
+.fonte b { font: 800 22px/1.2 var(--titulo); color: var(--mel); }
+.abre .fonte .bt { display: inline-flex; align-items: center; gap: 10px; margin: 0; text-decoration: none; }
+.fonte .desenho { flex: none; width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; }

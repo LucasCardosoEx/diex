@@ -63,6 +63,11 @@ function trocarCapa(e, s) {
 }
 // "Melhor Filme" vira "filmes", para o texto servir em qualquer categoria de sugestão
 const plural = (c) => ({ filme: "filmes", ator: "atores" })[c.nome.toLowerCase().replace(/^melhor /, "").trim()] || "nomes";
+const PAGINA = "M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6";
+const fonteDe = (c) => {
+  const f = EV.fontes?.[c.id];
+  return f && el("div", { class: "fonte" }, el("b", {}, f.texto), el("a", { class: "bt vazio", href: f.link, target: "_blank", rel: "noopener" }, desenho(PAGINA), f.botao));
+};
 function telaSugerir(e, d, c) {
   const aberta = !saiu(e), adm = eu?.admin, usados = meusVotos(d, c.id), todasS = sugestoesDe(d, c.id);
   const grupo = (st) => todasS.filter((s) => situacao(d, s) === st);
@@ -103,7 +108,7 @@ function telaSugerir(e, d, c) {
   const velho = $(".sugerir"), focado = velho?.contains(document.activeElement) && document.activeElement;
   const form = velho?.dataset.cat === c.id ? velho : formSugerir(e, c);
   app.replaceChildren(el("div", { class: "edicao" },
-    el("header", { class: "abre" }, el("a", { class: "volta com-seta", href: "#/" }, "Todas as categorias"), el("h1", {}, c.nome), c.descricao && el("p", {}, c.descricao)),
+    el("header", { class: "abre" }, el("a", { class: "volta com-seta", href: "#/" }, "Todas as categorias"), el("h1", {}, c.nome), c.descricao && el("p", {}, c.descricao), fonteDe(c)),
     el("div", { class: "quadro-sug" },
       el("section", { class: "aprovados", "data-st": "aprovada" }, el("h2", {}, "Indicados"),
         aprovados.length ? el("ul", { class: "indicados" + (adm ? " pode-arrastar" : "") }, aprovados.map(cartao)) : el("p", {}, adm ? "Arraste uma sugestão para cá ou clique no ✓ dela." : "Ainda não tem nenhum aprovado.")),
