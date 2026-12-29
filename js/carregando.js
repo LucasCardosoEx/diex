@@ -9,18 +9,22 @@
   const versao = document.documentElement.dataset.v;
   const paginas = ["", "awards/", "rezz-academy/", "amigo-oculto/", "provex/"].map((p) => new URL(p, raiz).href);
   const aqui = new URL(".", location.href).href;
-  // uma tentativa por página e versão: se recarregou e continuou velha, não insiste nem fica avisando
+  // se recarregou e continuou velha, tenta de novo só depois de 2 min, no máximo 3 vezes, para não ficar avisando
   const marca = "dx-versao " + aqui;
-  const jaTentou = (v) => { try { return sessionStorage.getItem(marca) === v; } catch { return false; } };
+  const tentou = () => { try { return JSON.parse(sessionStorage.getItem(marca)) || {}; } catch { return {}; } };
+  const jaTentou = (v) => { const t = tentou(); return t.v === v && (t.n >= 3 || Date.now() - t.em < 120000); };
   const trocar = (v) => {
-    try { sessionStorage.setItem(marca, v); } catch {}
+    const t = tentou();
+    try { sessionStorage.setItem(marca, JSON.stringify({ v, n: t.v === v ? t.n + 1 : 1, em: Date.now() })); } catch {}
     location.reload();
   };
   // Troca a cópia que o navegador guardou de TODAS as páginas (ele segura cada uma por 10 min).
   // Só vale quando o servidor já entrega a nova: logo depois de publicar ele ainda pode mandar a velha.
   async function renovar(v) {
-    const textos = await Promise.all(paginas.map((p) => fetch(p, { cache: "reload" }).then((r) => (r.ok ? r.text() : ""))));
-    return textos.every((x) => x.includes(`data-v="${v}"`));
+    const baixar = (p) => fetch(p, { cache: "reload" }).then((r) => (r.ok ? r.text() : ""));
+    // o que decide é a página aberta; as outras vão junto, e falha em uma delas não segura esta
+    const [esta] = await Promise.all([baixar(location.pathname), ...paginas.filter((p) => p !== aqui).map((p) => baixar(p).catch(() => ""))]);
+    return esta.includes(`data-v="${v}"`);
   }
   // não recarrega sozinho por cima do que a pessoa está fazendo
   const ocupado = () => !!document.querySelector("dialog[open]") || window.temAlgoAberto?.() ||
@@ -41,7 +45,11 @@
           return;
         }
         nova = v;
-      } catch { return; }
+      } catch { // internet falhou: não espera os 3 minutos
+        clearTimeout(tentarDeNovo);
+        tentarDeNovo = setTimeout(conferir, 30000);
+        return;
+      }
     }
     // abrindo a página ou com a aba escondida: troca sozinho. Usando: só avisa
     if ((primeira || document.hidden) && !entrando && !ocupado()) return trocar(nova);
@@ -62,6 +70,8 @@
   conferir();
   setInterval(conferir, 3 * 60000);
   document.addEventListener("visibilitychange", () => (!document.hidden || nova) && conferir());
+  // voltar pelo navegador traz a página como estava, sem passar pela conferência de abertura
+  addEventListener("pageshow", (e) => { if (e.persisted) { abrindo = true; conferir(); } });
   if (new URL(location.href).searchParams.has("v")) {
     const u = new URL(location.href);
     u.searchParams.delete("v");

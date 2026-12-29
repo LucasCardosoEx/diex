@@ -34,11 +34,11 @@
   const topo = document.getElementById("topo");
   const menu = no("dialog", { class: "dx-menu", "aria-label": "Menu" });
   const lado = no("div", { class: "dx-lado" });
-  topo.append(
+  topo.append(...[
     no("button", { class: "dx-ic", type: "button", "aria-label": "Abrir o menu", "aria-haspopup": "dialog", onclick: () => menu.showModal() }, icone("M4 7h16M4 12h16M4 17h10")),
     no("a", { class: "dx-logo", href: RAIZ }, "DiEx"),
     aqui && no("a", { class: "dx-secao", href: RAIZ + aqui.pasta }, aqui.curto || aqui.nome),
-    lado);
+    lado].filter(Boolean));
   document.body.append(menu);
   // clicar fora ou escolher um destino fecha o menu
   menu.addEventListener("click", (e) => { if (e.target === menu || e.target.closest("a")) menu.close(); });
