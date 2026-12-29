@@ -26,7 +26,7 @@ async function admin(x, y) {
   if (baixaveis.length) { const h = cabeca.querySelector("h1"), linha = el("div", { class: "linha-titulo" }); h.replaceWith(linha); linha.append(h, relatorios(...baixaveis)); }
   app.replaceChildren(el("div", { class: "admin" },
     cabeca,
-    el("div", { class: "colunas" }, el("div", {}, [meio].flat()), el("aside", {}, datas, EV.renomear && f !== "fechada" && painelNome(e), EV.bot && painelBot(bot), EV.indicacoes && f !== "fechada" && painelZerar(e, d), f !== "fechada" && painelApagar(e)))));
+    el("div", { class: "colunas" }, el("div", {}, [meio].flat()), el("aside", {}, datas, EV.renomear && f !== "fechada" && painelNome(e), EV.bot && painelBot(bot), f !== "fechada" && painelApagar(e)))));
 }
 const salvarDatas = (e, m) => chamar(EV.p + "salvar_datas", { p_ano: e.ano, p_indicados_ate: e.indicados_ate, p_votacao_ate: e.votacao_ate, p_aberta: e.votacao_aberta, ...m }).then(() => recarregar(e.ano));
 
@@ -83,7 +83,6 @@ async function voltarEdicao(e, d, zerar) {
   toast("De volta aos indicados");
   await recarregar(e.ano);
 }
-const painelZerar = (e, d) => secao("Recomeçar do zero", el("p", {}, "Para testes: apaga votos, vencedores e sugestões, e volta para os indicados. Categorias e indicados do bolão ficam."), bt("Recomeçar", () => voltarEdicao(e, d, true), "vazio perigo"));
 function painelDatas(e) {
   const ind = el("input", { type: "datetime-local", value: paraCampo(e.indicados_ate) }), vot = el("input", { type: "datetime-local", value: paraCampo(e.votacao_ate) });
   const s = secao("Datas", formulario(async () => {
@@ -93,7 +92,7 @@ function painelDatas(e) {
   s.className = "datas";
   return s;
 }
-const painelApagar = (e) => secao("Apagar edição", el("p", {}, "Só funciona se ninguém além de você participou." + (EV.indicacoes ? " Se for teste, use antes o Recomeçar do zero." : "")), bt("Apagar " + e.ano, async () => {
+const painelApagar = (e) => secao("Apagar edição", el("p", {}, "Só funciona se ninguém além de você participou."), bt("Apagar " + e.ano, async () => {
   if (!(await perguntar(`Apagar a edição ${e.ano}?`, "Some com indicados, categorias e datas dela. Não dá para desfazer.", "Apagar"))) return;
   await chamar(EV.p + "apagar_edicao", { p_ano: e.ano });
   delete anos[e.ano];

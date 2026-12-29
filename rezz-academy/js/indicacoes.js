@@ -107,7 +107,7 @@ function telaSugerir(e, d, c) {
         aprovados.length ? el("ul", { class: "indicados" + (adm ? " pode-arrastar" : "") }, aprovados.map(cartao)) : el("p", {}, adm ? "Arraste uma sugestão para cá ou clique no ✓ dela." : "Ainda não tem nenhum aprovado.")),
       el("aside", {},
         el("section", { class: "mandar" }, el("h2", {}, "Sua sugestão"), eu
-          ? [form, el("p", {}, `Você usou ${usados} de ${VOTOS} votos, e sugerir já conta como um. Marque também o seu vencedor. ${d.veVotos ? "Só você vê os votos de todo mundo." : "Os votos são secretos: só o Rezz vê."}`)]
+          ? [form, el("p", {}, `Você usou ${usados} de ${VOTOS} votos, e sugerir já conta como um. Marque também o seu vencedor. ${d.veVotos ? "Você vê os votos de todo mundo." : "Os votos são secretos: só quem organiza o evento vê."}`)]
           : el("button", { class: "bt", onclick: entrar }, "Entrar com Discord para sugerir e votar")),
         bloco("Sugestões", "pendente", "Nenhuma esperando. Mande a sua."), bloco("Ficaram de fora", "recusada", "Ninguém por enquanto."))),
     adm && el("div", { class: "lixeira", "aria-hidden": "true" }, desenho(LIXO), "Solte aqui para excluir")));

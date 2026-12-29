@@ -142,6 +142,7 @@ end $$;
 create or replace function public.rz_voltar(p_ano int, p_zerar boolean) returns void
 language plpgsql security definer set search_path = public as $$
 begin
+  if p_zerar then raise exception 'Recomeçar do zero foi desligado: o evento está valendo.'; end if;
   perform rz_exige(p_ano, case when p_zerar then array['indicados','votacao','encerrada'] else array['votacao','encerrada'] end);
   insert into ev_lixeira (evento, ano, dados) values ('rz', p_ano, jsonb_build_object(
     'votos', (select jsonb_agg(v) from rz_votos v where ano = p_ano),
