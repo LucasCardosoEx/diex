@@ -40,11 +40,24 @@ function foto(p, tam = 256) {
   return i;
 }
 let tempoToast;
+// põe o aviso na camada mais alta da tela, acima até das janelas abertas
+function porCima(c) {
+  if (!c.showPopover) return;
+  c.popover = "manual";
+  if (c.matches(":popover-open")) c.hidePopover();
+  c.showPopover();
+}
+// falha de conexão vem do navegador em inglês
+const semRede = (m) => /networkerror|failed to fetch|load failed|network request failed/i.test(m || "");
 function toast(t) {
-  $("#toast").textContent = t;
-  $("#toast").classList.add("on");
+  const c = $("#toast");
+  c.textContent = t;
+  c.classList.remove("on");
+  porCima(c);
+  c.offsetWidth; // para a animação começar de baixo
+  c.classList.add("on");
   clearTimeout(tempoToast);
-  tempoToast = setTimeout(() => $("#toast").classList.remove("on"), 3200);
+  tempoToast = setTimeout(() => $("#toast").classList.remove("on"), Math.max(3200, t.length * 65));
 }
 async function chamar(fn, args) {
   const { data, error } = await sb.rpc(fn, args);
@@ -53,7 +66,7 @@ async function chamar(fn, args) {
 }
 async function tentar(bt, fn) {
   bt.disabled = true;
-  try { await fn(); } catch (e) { toast(e.message || "Não deu certo. Tente de novo."); }
+  try { await fn(); } catch (e) { toast(semRede(e.message) ? "Sem conexão com o servidor. Confira a internet e tente de novo." : e.message || "Não deu certo. Tente de novo."); }
   bt.disabled = false;
 }
 

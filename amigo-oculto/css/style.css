@@ -679,8 +679,11 @@ input:focus, textarea:focus { border-color: var(--fita); outline: none; }
 /* ---------- Rodapé e toast ---------- */
 .toast {
   position: fixed;
-  left: 50%;
-  bottom: max(20px, env(safe-area-inset-bottom, 0px));
+  inset: auto auto max(20px, env(safe-area-inset-bottom, 0px)) 50%;
+  margin: 0;
+  width: max-content;
+  color: inherit;
+  pointer-events: none;
   transform: translateX(-50%);
   background: var(--surface-2);
   border: 1px solid var(--line);

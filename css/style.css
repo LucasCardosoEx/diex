@@ -212,7 +212,7 @@ input[type="file"]:hover::file-selector-button { background: #ffffff33; }
 .linha { display: flex; flex-wrap: wrap; gap: 10px; }
 .admin { padding: 120px clamp(18px, 4vw, 56px) 80px; display: grid; gap: 50px; max-width: 760px; }
 .admin h2 { font-size: 32px; font-weight: 800; margin-bottom: 18px; }
-#toast { position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 90px); opacity: 0; background: var(--osso); color: var(--noite); font-weight: 600; padding: 12px 20px; border-radius: 999px; transition: 0.3s; z-index: 20; max-width: calc(100vw - 32px); }
+#toast { position: fixed; inset: auto auto 26px 50%; margin: 0; border: 0; pointer-events: none; width: max-content; transform: translate(-50%, 90px); opacity: 0; background: var(--osso); color: var(--noite); font-weight: 600; padding: 12px 20px; border-radius: 24px; text-align: center; transition: 0.3s; z-index: 20; max-width: calc(100vw - 32px); }
 #toast.on { transform: translate(-50%, 0); opacity: 1; }
 
 @media (max-width: 760px) {

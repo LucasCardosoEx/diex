@@ -78,7 +78,9 @@ function abrirSugerir(e, d, c) {
       await recarregar(e.ano);
       // a capa só entra em sugestão nova; se o nome já existia, vale a de quem sugeriu primeiro
       const nova = imagem && anos[e.ano].sugestoes.find((s) => s.categoria === c.id && anos[e.ano].autores[s.id] === eu.id && !tinha.has(s.id));
-      if (nova) { await mandarCapa(nova.id, imagem); await recarregar(e.ano); }
+      if (!nova) return;
+      try { await mandarCapa(nova.id, imagem); } catch (x) { throw new Error("Sugestão enviada, mas sem a capa. " + x.message); }
+      await recarregar(e.ano);
     });
   } }, el("label", {}, "Nome", txt), el("div", { class: "campo" }, el("span", {}, "Capa (opcional)"), escolher), erro, decisao(ok, null, cancelar)));
   j.showModal();

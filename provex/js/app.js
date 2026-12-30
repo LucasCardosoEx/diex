@@ -7,7 +7,7 @@
 
 const CFG = window.QZ_CONFIG;
 // Versão deste código. Precisa ser igual ao versao.json e aos ?v= do index.html.
-const VERSAO = "20261230a";
+const VERSAO = "20261230b";
 const $ = (s) => document.querySelector(s);
 const MAX_TEXTO = 2000;
 
@@ -113,6 +113,12 @@ function toast(msg, alerta = false) {
   const t = $("#toast");
   t.textContent = msg;
   t.hidden = false;
+  // na camada mais alta da tela, acima até das janelas abertas
+  if (t.showPopover) {
+    t.popover = "manual";
+    if (t.matches(":popover-open")) t.hidePopover();
+    t.showPopover();
+  }
   t.classList.toggle("alerta", alerta);
   clearTimeout(toast.timer);
   toast.timer = setTimeout(() => (t.hidden = true), 4000);

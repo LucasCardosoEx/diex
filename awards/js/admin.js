@@ -189,10 +189,15 @@ async function prepararImagem(arq) {
 // envia e devolve o caminho que vai para o banco
 async function enviarImagem(arq, inicio) {
   const blob = await prepararImagem(arq).catch(() => { throw new Error("Não consegui ler essa imagem."); });
-  const caminho = `${inicio}-${agora()}.${blob.type === "image/webp" ? "webp" : "jpg"}`;
-  const { error } = await sb.storage.from(BUCKET).upload(caminho, blob, { contentType: blob.type, cacheControl: "31536000" });
-  if (error) throw new Error("A imagem não subiu: " + error.message);
-  return caminho;
+  // conexão que cai no meio: tenta mais uma vez antes de avisar
+  for (let vez = 1; ; vez++) {
+    const caminho = `${inicio}-${agora()}.${blob.type === "image/webp" ? "webp" : "jpg"}`;
+    const { error } = await sb.storage.from(BUCKET).upload(caminho, blob, { contentType: blob.type, cacheControl: "31536000" }).catch((e) => ({ error: e }));
+    if (!error) return caminho;
+    if (!semRede(error.message)) throw new Error("A imagem não subiu: " + error.message);
+    if (vez === 2) throw new Error("A imagem não subiu. Sua rede pode estar bloqueando: tente pelos dados do celular.");
+    await new Promise((r) => setTimeout(r, 1200));
+  }
 }
 function fichaNova(e, cat, atual) {
   const j = $("#janela");
