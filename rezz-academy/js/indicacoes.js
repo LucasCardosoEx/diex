@@ -49,7 +49,7 @@ function comoFunciona(d, c) {
     item(MAIS, `Sugira ${singular(c) === "nome" ? "um nome" : "um " + singular(c)}`, "Sugerir já conta como um dos seus votos."),
     item(IC.ok, `Vote em até ${VOTOS}`, `Os ${plural(c)} mais votados viram os indicados.`),
     item(ESTRELA, "Marque o seu vencedor", "Um só, entre os que você votou. Dá para trocar enquanto a votação estiver aberta."),
-    item(CADEADO, "Seu voto é secreto", "Só quem organiza o evento vê.")),
+    item(CADEADO, "Seu voto é secreto", "Só o Rezz vê.")),
     decisao(el("button", { type: "button", class: "bt", onclick: () => j.close() }, "Entendi")));
   j.showModal();
 }
