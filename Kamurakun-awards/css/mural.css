@@ -1,0 +1,52 @@
+/* "Suas cartas" de 2025 (body.mural): a parede do porão com um painel de metal e as cartas presas com ímã */
+.mural { background: radial-gradient(ellipse 80% 75% at 50% 45%, #01020659, #010206d9), url(../img/cena/parede.webp) center / cover fixed #010206; }
+.mural header { position: relative; padding-top: 14px; }
+.mural .mascote { position: absolute; left: 6vw; top: 22px; translate: none; }
+.mural #fala { margin: 0; }
+.mural h1 { margin: 0; }
+.mural .trilha { margin: 0; }
+.mural main { padding: 6px 18px 14px; }
+.mural .fim { width: min(1180px, 100%); }
+
+/* chapa escovada com borda dobrada; os parafusos são os quatro primeiros fundos */
+.painel { --p: radial-gradient(circle at 40% 35%, #9fc3d2 0 1px, #56737f 2px 4px, #0a141b 5px 6px, #0000 7px); position: relative; padding: 18px 30px; border: 3px solid; border-color: #4c6b79 #1c2d37 #101b22 #3b5663;
+  background: var(--p) 6px 6px / 16px 16px no-repeat, var(--p) calc(100% - 6px) 6px / 16px 16px no-repeat, var(--p) 6px calc(100% - 6px) / 16px 16px no-repeat, var(--p) calc(100% - 6px) calc(100% - 6px) / 16px 16px no-repeat,
+    radial-gradient(ellipse 60% 50% at 50% 0, #3fe0ff24, #0000), repeating-linear-gradient(90deg, #ffffff05 0 1px, #0000 1px 3px, #0002 3px 4px, #0000 4px 7px), linear-gradient(#1f323d, #111d25 60%, #0c151b);
+  box-shadow: 0 18px 40px #000c, 0 3px 0 #000a, inset 0 0 0 1px #000a, inset 0 0 50px #0009; }
+.painel + .painel { width: min(620px, 100%); margin: 26px auto 0; }
+.mural .votos { --c: clamp(118px, min(12vw, 17.5vh), 180px); display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 40px; max-width: calc(6 * var(--c) + 210px); margin: auto; } /* seis por linha */
+.mural .votos li { width: var(--c); max-width: none; margin: 0; rotate: var(--torto); }
+.mural .votos li:nth-child(4n + 1) { --torto: -1.6deg; }
+.mural .votos li:nth-child(4n + 2) { --torto: 1.1deg; }
+.mural .votos li:nth-child(4n + 3) { --torto: -.5deg; }
+.mural .votos li:nth-child(4n) { --torto: 1.9deg; }
+/* nome da categoria: fita de rotulador */
+.mural .votos p { min-height: 2.5em; margin: 0 -8px 5px; font-size: 17px; line-height: 1.1; }
+.mural .votos p span { padding: 2px 7px; background: linear-gradient(#17405a, #0d2a3d); color: #e3f7ff; text-transform: uppercase; box-shadow: 0 2px 3px #000a; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.mural .votos .carta { overflow: visible; filter: drop-shadow(0 6px 6px #000b); }
+.mural .votos .carta .pronta { filter: brightness(1.5); }
+/* ímã */
+.mural .votos .carta::after { content: ""; position: absolute; left: calc(50% - 9px); top: -7px; width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #d6f4ff, #6f98a8 35%, #22363f 75%); box-shadow: 0 3px 4px #000c; }
+.mural .votos small { min-height: 0; margin-top: 6px; font-size: 18px; line-height: 1.1; }
+.mural .errou .carta { filter: brightness(.5) drop-shadow(0 6px 6px #000b); }
+.mural .certo .carta::after { background: radial-gradient(circle at 35% 30%, #fff, #3fe0ff 45%, #0f7f9c); box-shadow: 0 0 14px #3fe0ff; }
+/* passou o mouse: a carta endireita, cresce e acende */
+.mural .votos li { transition: rotate .18s, scale .18s cubic-bezier(.2, .8, .3, 1.4); }
+.mural .votos li:hover { rotate: 0deg; scale: 1.1; z-index: 1; }
+.mural .votos li:hover .carta { filter: brightness(1.15) drop-shadow(0 0 14px #3fe0ffcc); }
+/* lugar vazio: contorno riscado a giz */
+.mural .vaga { border: 2px dashed #d5f6ff8c; background: #0003; text-transform: uppercase; }
+.mural .vaga:hover { border-color: var(--luz); color: var(--luz); background: #3fe0ff14; }
+.mural .placar { margin-top: 6px; }
+.mural .painel h2 { margin: 0; }
+.mural footer { padding-bottom: 12px; }
+
+@media (max-width: 860px) {
+  .mural .mascote { display: none; }
+  .mural main { padding: 10px 10px 20px; }
+  .painel { padding: 28px 14px 22px; }
+  .mural .votos { gap: 18px 22px; }
+  .mural footer { padding: 10px; }
+  .mural .bt { padding: 0 12px; }
+  .mural .votos li { width: calc(50% - 16px); max-width: 170px; }
+}

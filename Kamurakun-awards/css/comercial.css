@@ -1,0 +1,12 @@
+/* ---------- comercial: o vídeo passa na tela dele e a votação continua ---------- */
+.jogo { --u: calc(66vh / 460); --topo: 1vh; }
+/* mesmas medidas da tela no desenho (--u é uma unidade do svg); gira junto com a TV, em volta do mesmo ponto */
+.tv { display: none; }
+.jogo .tv { display: block; position: absolute; left: calc(50% - 105 * var(--u)); top: calc(var(--topo) + 92 * var(--u)); width: calc(162 * var(--u)); height: calc(111 * var(--u)); border-radius: calc(20 * var(--u)); overflow: hidden; pointer-events: none; background: #020406; transform-origin: calc(105 * var(--u)) calc(298 * var(--u)); transform: rotate(var(--lado, 0deg)); transition: transform .5s cubic-bezier(.3, 1.6, .5, 1); }
+.tv video, .tv canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tv video { object-fit: contain; filter: saturate(.8) contrast(1.15) brightness(1.15); }
+.tv canvas { image-rendering: pixelated; }
+.tv.no-ar canvas { display: none; }
+/* linhas, brilho do vidro e cantos escuros do tubo por cima da imagem */
+.tv::after { content: ""; position: absolute; inset: 0; background: linear-gradient(128deg, #cfefff40, #cfefff0d 38%, #0000 38.5%), radial-gradient(#3fe0ff14 55%, #000a), repeating-linear-gradient(#0000 0 2px, #0007 2px 4px); animation: chia .13s steps(2) infinite; }
+@media (max-width: 860px) { .jogo { --u: calc(36vh / 460); --topo: 24vh; } }

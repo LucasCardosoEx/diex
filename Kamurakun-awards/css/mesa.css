@@ -1,0 +1,65 @@
+/* votação de 2025 (body.jogo): porão, balcão, Analógico, mão de cartas e a versão de celular */
+/* votação de 2025: a mão fica embaixo, a carta jogada vai para a mesa e o Analógico assiste */
+.analogico { display: none; }
+.jogo { --w: clamp(120px, min(15vw, 25vh), 210px); --mesa: 29.5vh; height: 100dvh; overflow: hidden; }
+/* sem energia: o fundo some e só a tela dele ilumina */
+.jogo { background: radial-gradient(ellipse 46vh 40vh at 49% 24vh, #3fe0ff1c, transparent), radial-gradient(ellipse 62vw 78vh at 50% 34%, #01020673, #010206b8 45%, #010206ee 88%), url(../img/cena/porao.webp) center bottom / auto 144.5vh no-repeat #010206; }
+.jogo .mascote { display: none; }
+.jogo header { position: absolute; inset: 0; z-index: 2; pointer-events: none; padding: 84px 4vw 0; display: grid; grid-template: "t . f" auto "s . f" 1fr / 1fr 38vw 1fr; text-align: left; }
+.jogo header button { pointer-events: auto; }
+.jogo h1 { grid-area: t; margin: 0; font-size: clamp(38px, 4.8vw, 76px); line-height: .9; }
+.jogo .trilha { grid-area: s; justify-content: start; align-self: start; margin-left: -10px; }
+.jogo #fala { grid-area: f; align-self: start; min-height: 4.2em; margin: 0; padding: 14px 18px; font-size: 25px; }
+.jogo .analogico { display: block; position: absolute; left: 50%; top: 1vh; height: 66vh; translate: -50% 0; pointer-events: none; overflow: visible; }
+.alavanca { transform-origin: 200px 390px; transform: rotate(var(--lado, 0deg)); transition: transform .5s cubic-bezier(.3, 1.6, .5, 1); }
+.pintado text { fill: #c3d0ec; opacity: .42; text-anchor: middle; }
+.etiqueta { transform-origin: 308px 206px; animation: balanca 3.4s ease-in-out infinite alternate; }
+@keyframes balanca { from { transform: rotate(-7deg); } to { transform: rotate(6deg); } }
+.etiqueta .papel { fill: #8391ad; filter: drop-shadow(2px 4px 3px #000a); }
+.etiqueta text { fill: #1b1a22; font-size: 15px; text-anchor: middle; }
+.etiqueta .preco { fill: #16296f; font-size: 18px; }
+.led { fill: #f1fbff; opacity: 0; }
+.faixa { animation: varre 5s linear infinite; }
+@keyframes varre { to { transform: translateY(150px); } }
+.tubo { animation: chia .13s steps(2) infinite; }
+@keyframes chia { 50% { opacity: .82; } }
+.relogio { fill: #7fdcff; font-size: 24px; text-anchor: middle; animation: cursor 1.6s steps(1) infinite; }
+.led.on { opacity: 1; filter: drop-shadow(0 0 5px #3fe0ff); }
+.jogo main { position: absolute; inset: 0; z-index: 1; padding: 0; display: block; }
+.jogo .mao { display: block; position: absolute; inset: 0; overflow: hidden; touch-action: none; }
+.jogo .mao li { --passo: min(var(--w) * .8, (100vw - var(--w) - 70px) / max(1, var(--n) - 1)); --k: calc(2 * var(--d) / var(--n)); position: absolute; margin: 0; width: var(--w); aspect-ratio: 698 / 1050; cursor: pointer;
+  left: calc(50% - var(--w) / 2 + var(--d) * var(--passo)); bottom: calc(var(--w) * -.42 - var(--k) * var(--k) * 44px); translate: none; rotate: calc(var(--k) * 13deg);
+  transition: left .35s, bottom .35s cubic-bezier(.2, .8, .3, 1.15), rotate .35s, transform .26s; animation: compra .4s calc(var(--i) * 55ms) cubic-bezier(.2, .8, .3, 1) backwards; }
+@keyframes compra { from { transform: translateY(110%); } }
+.jogo .recolhe li { transform: translateY(110%); opacity: 1; }
+.jogo .mao li.jogada { left: calc(50% - var(--w) / 2); bottom: var(--mesa); rotate: -2deg; z-index: 1; }
+.jogo .mao li:is(:hover, :focus-within, .olhando) { z-index: 3; }
+.jogo button.carta:hover, .jogo button.carta:focus-visible { transform: none; }
+/* endireita antes de subir e desconta a curva da mão: todas param na mesma altura */
+.jogo li:not(.jogada):is(:hover, .olhando) .carta, .jogo li:not(.jogada) .carta:focus-visible { transform: rotate(calc(var(--k) * -13deg)) translateY(calc(-36% - var(--k) * var(--k) * 44px)) scale(1.12); filter: none; }
+.jogo .tem-voto [aria-pressed=false] { filter: brightness(.72); }
+.espaco { position: absolute; left: calc(50% - var(--w) / 2); bottom: var(--mesa); width: var(--w); aspect-ratio: 698 / 1050; display: grid; place-items: center; padding: 12px; text-align: center; border: 2px dashed #3fe0ff99; background: #020814eb; color: var(--luz); }
+.spoiler { display: none; }
+.jogo .spoiler { display: flex; align-items: center; gap: 10px; position: absolute; z-index: 3; right: 4vw; top: calc(46vh - 60px); min-height: 46px; padding: 0 16px; border: 2px solid #d5f6ff80; background: #020814cc; }
+.spoiler::before { content: ""; width: 12px; height: 12px; border: 2px solid; }
+.spoiler[aria-pressed=true] { color: var(--lacre); }
+.jogo .spoiler[aria-pressed=true] { border-color: var(--lacre); }
+.spoiler[aria-pressed=true]::before { background: currentColor; box-shadow: 0 0 10px; }
+.jogo footer { position: absolute; z-index: 3; right: 4vw; top: 46vh; padding: 0; background: none; }
+.neon .fim { width: min(1240px, 100%); }
+
+@media (max-width: 860px) {
+  .edicoes { position: static; justify-content: center; margin-bottom: 8px; }
+  .jogo { --w: min(34vw, 17vh); --mesa: 33vh; }
+  .jogo { background: linear-gradient(#010206 3vh, #010206a6 18vh 62vh, #010206 81vh), url(../img/cena/porao.webp) center 3vh / auto 79vh no-repeat #010206; }
+  .jogo .spoiler { inset: auto 12px calc(25vh + 54px) auto; min-height: 40px; padding: 0 8px; gap: 6px; font-size: 17px; }
+  .jogo header { display: block; padding: 6px 16px 0; text-align: center; }
+  .jogo .trilha { justify-content: center; margin: 2px 0; }
+  .jogo #fala { min-height: 0; height: 3.9em; padding: 6px 12px; font-size: 21px; }
+  .jogo .analogico { top: 24vh; height: 36vh; }
+  .jogo footer { inset: auto 0 25vh; }
+  .mao { display: grid; grid-template-columns: repeat(2, minmax(0, 190px)); gap: 16px; }
+  .mao li { width: auto; margin: 0; rotate: none; translate: none; }
+  main { padding-block: 24px; }
+  footer { position: sticky; bottom: 0; z-index: 3; padding-block: 12px; background: var(--noite); }
+}

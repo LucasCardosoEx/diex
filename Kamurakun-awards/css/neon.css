@@ -1,0 +1,20 @@
+/* visual de 2025 (body.neon): cores, letra, cartas prontas e mascote */
+.mascote { display: none; }
+.neon { --papel: #d5f6ff; --lacre: #3fe0ff; --luz: #3fe0ff; --noite: #020814; font: 400 22px/1.2 VT323, monospace; background: linear-gradient(#0208148c, #020814d9), url(../img/cena/fundo.webp) center / cover fixed var(--noite); }
+.neon::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: repeating-linear-gradient(#0000 0 2px, #0003 2px 4px); }
+.neon .lampada { display: none; }
+.neon .mascote { display: block; translate: -31px 0; height: 96px; margin: 0 auto; filter: drop-shadow(0 0 10px #3fe0ff99); animation: falha 6s steps(1) infinite; }
+@keyframes falha { 92% { transform: translateX(-5px) skewX(9deg); opacity: .6; } 94% { transform: translateX(4px); } 96% { transform: none; opacity: 1; } }
+.neon #fala { text-shadow: 0 0 6px #010206, 0 0 14px #010206; color: var(--lacre); }
+.neon #fala::after { content: "_"; animation: cursor 1s steps(1) infinite; }
+@keyframes cursor { 50% { opacity: 0; } }
+.neon h1, .neon h2, .neon .num { font-family: VT323, monospace; font-weight: 400; }
+.neon h1, .neon h2 { text-transform: uppercase; text-shadow: 0 0 18px #3fe0ffb3; }
+.neon .trilha i { rotate: none; }
+.neon .carta { aspect-ratio: 698 / 1050; padding: 0; background: none; clip-path: none; transition: transform .12s, filter .12s; }
+.pronta { display: block; width: 100%; height: 100%; }
+.neon .carta .pronta { filter: brightness(1.35); }
+.neon button.carta:hover .pronta, .neon [aria-pressed=true] .pronta { filter: brightness(1.75) drop-shadow(0 0 12px #3fe0ffb3); }
+.neon .lacre { inset: auto -8px 25% auto; width: auto; height: auto; padding: 5px 12px; border-radius: 0; rotate: none; color: #060a1c; box-shadow: 0 0 16px #3fe0ff99; font-weight: 700; }
+.neon .vaga { aspect-ratio: 698 / 1050; }
+.neon .votos small { font-size: 20px; }

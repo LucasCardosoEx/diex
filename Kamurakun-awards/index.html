@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Mesa da Mariposa</title>
+<!-- Protótipo: dados de exemplo e votos só neste navegador. -->
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/neon.css">
+<link rel="stylesheet" href="css/mesa.css">
+<link rel="stylesheet" href="css/comercial.css">
+<link rel="stylesheet" href="css/mural.css">
+</head>
+<body>
+<header>
+  <nav class="edicoes" id="edicoes" aria-label="Edições"></nav>
+  <img class="mascote" src="img/cena/mascote.webp" alt="">
+  <svg class="lampada" viewBox="0 0 96 84" aria-hidden="true">
+    <defs><radialGradient id="g"><stop stop-color="#ffc46b" stop-opacity=".75"/><stop offset="1" stop-color="#ffc46b" stop-opacity="0"/></radialGradient></defs>
+    <circle class="halo" cx="48" cy="46" r="60" fill="url(#g)"/>
+    <g class="asas" fill="#e9dfc8" stroke="#1d2340" stroke-width="2"><path d="M46 38C30 14 8 12 6 26s16 24 40 20zM46 46c-18 2-26 14-20 22s18-4 20-18z"/><path d="M50 38c16-24 38-26 40-12S74 50 50 46zM50 46c18 2 26 14 20 22s-18-4-20-18z"/><circle cx="24" cy="30" r="4" fill="#c8321f"/><circle cx="72" cy="30" r="4" fill="#c8321f"/></g>
+    <path d="M48 32v32M48 33c-2-9-7-13-12-14M48 33c2-9 7-13 12-14" fill="none" stroke="#1d2340" stroke-width="5" stroke-linecap="round"/>
+  </svg>
+  <p id="fala" aria-live="polite"></p>
+  <h1 id="titulo" tabindex="-1"></h1>
+  <ol class="trilha" id="trilha"></ol>
+</header>
+<!-- Analógico: o anfitrião de 2025, uma TV de tubo em cima de um videocassete. -->
+<svg class="analogico" id="analogico" viewBox="0 0 400 460" aria-hidden="true">
+  <defs><linearGradient id="vidro" x2=".6" y2="1"><stop stop-color="#cfefff" stop-opacity=".34"/><stop offset=".42" stop-color="#cfefff" stop-opacity=".05"/><stop offset=".43" stop-color="#cfefff" stop-opacity="0"/></linearGradient>
+    <radialGradient id="tubo"><stop stop-color="#3fe0ff" stop-opacity=".2"/><stop offset=".7" stop-color="#3fe0ff" stop-opacity=".07"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></radialGradient>
+    <pattern id="linhas" width="8" height="4.4" patternUnits="userSpaceOnUse"><rect width="8" height="1.9" fill="#050200" fill-opacity=".72"/></pattern>
+    <clipPath id="tela"><rect x="95" y="92" width="162" height="111" rx="20"/></clipPath></defs>
+  <image href="img/cena/mesa.webp" x="-400" y="300" width="1200" height="400"/>
+  <text class="relogio" x="338" y="448">12:00</text>
+  <g class="pintado"><text transform="translate(72 390) skewX(-20) scale(1 .6)" font-size="18">MADE IN</text><text transform="translate(65 406) skewX(-20) scale(1 .7)" font-size="20.5">CAZAQSTAN</text></g>
+  <g class="alavanca">
+    <image href="img/cena/analogico.webp" x="50" y="0" width="300" height="420"/>
+    <g clip-path="url(#tela)">
+      <rect class="tubo" x="95" y="92" width="162" height="111" fill="url(#tubo)"/>
+      <g id="leds"></g>
+      <rect class="faixa" x="95" y="70" width="162" height="22" fill="#dff8ff" fill-opacity=".16"/>
+      <rect x="95" y="92" width="162" height="111" fill="url(#linhas)"/>
+      <rect x="95" y="92" width="162" height="111" fill="url(#vidro)"/>
+    </g>
+    <g class="etiqueta">
+      <path d="M308 206q12 8 17 26" fill="none" stroke="#aab6cc" stroke-width="1.6"/>
+      <path class="papel" d="M318 224h14l24 16v44h-62v-44z"/>
+      <circle cx="325" cy="233" r="3.4" fill="#1b1a22"/>
+      <text x="325" y="255">SÓ HOJE</text><text class="preco" x="325" y="275">R$12,50</text>
+    </g>
+  </g>
+</svg>
+<main id="mesa"></main>
+<button type="button" class="spoiler" id="spoiler">SEM SPOILER</button>
+<footer id="acoes"></footer>
+
+<!-- a ordem importa: dados e falas primeiro, votacao.js por último (é quem abre a página) -->
+<script src="js/dados-2025.js"></script>
+<script src="js/dados-2026.js"></script>
+<script src="js/falas.js"></script>
+<script src="js/base.js"></script>
+<script src="js/som.js"></script>
+<script src="js/analogico.js"></script>
+<script src="js/comercial.js"></script>
+<script src="js/votacao.js"></script>
+</body>
+</html>
