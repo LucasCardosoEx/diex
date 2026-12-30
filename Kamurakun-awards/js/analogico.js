@@ -43,8 +43,9 @@ const leds = Array.from({ length: 9 * 17 }, (_, i) => {
     rx: 2,
     x: 99.5 + (i % 17) * 9,
     y: 98.5 + Math.floor(i / 17) * 11,
-  }))
+  })) {
     c.setAttribute(k, v);
+  }
   return c;
 });
 $("leds").append(...leds);
@@ -70,33 +71,55 @@ if (!PARADO) {
   );
   // pisca, troca de cara e puxa assunto sozinho
   setInterval(() => {
-    if (!falando) {
-      rosto(cara, null, "fechado");
-      setTimeout(() => falando || rosto(cara), 130);
+    if (falando) {
+      return;
     }
+    rosto(cara, null, "fechado");
+    setTimeout(() => {
+      if (!falando) {
+        rosto(cara);
+      }
+    }, 130);
   }, 3700);
-  setInterval(() => falando || rosto(sorteia(Object.keys(CARAS))), 2600);
+  setInterval(() => {
+    if (!falando) {
+      rosto(sorteia(Object.keys(CARAS)));
+    }
+  }, 2600);
 }
 let conversa,
   nFala = 0;
 // embaralha e só repete depois de usar todas
 const baralho = (l) => {
   let r = [];
-  return () =>
-    (r.length ? r : (r = [...l].sort(() => Math.random() - 0.5))).pop();
+  return () => {
+    if (!r.length) {
+      r = [...l].sort(() => Math.random() - 0.5);
+    }
+    return r.pop();
+  };
 };
 const provoca = baralho(PAPO),
   reclama = baralho(ORGANIZACAO),
   hesita = baralho(HESITOU);
 function puxarPapo() {
   clearTimeout(conversa);
-  if (PARADO || !ED.neon) return;
+  if (PARADO || !ED.neon) {
+    return;
+  }
   conversa = setTimeout(() => {
     if (document.body.classList.contains("jogo") && !document.hidden && !noAr) {
-      const [c, texto] = ++nFala % 3 ? provoca() : reclama();
+      nFala++;
+      let assunto = provoca;
+      if (nFala % 3 === 0) {
+        assunto = reclama;
+      }
+      const [c, texto] = assunto();
       rosto(c);
       falar(texto, true);
-    } else puxarPapo();
+    } else {
+      puxarPapo();
+    }
   }, 7000);
 }
 
@@ -106,20 +129,26 @@ function falar(texto, papo) {
   clearInterval(digitando);
   $("fala").setAttribute("aria-live", papo ? "off" : "polite"); // conversa fiada não interrompe leitor de tela
   puxarPapo();
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches)
-    return void ($("fala").textContent = texto);
+  if (PARADO) {
+    $("fala").textContent = texto;
+    return;
+  }
   let n = 0;
   falando = true;
   digitando = setInterval(() => {
     $("fala").textContent = texto.slice(0, ++n);
-    if (ED.neon && !noAr?.video.currentTime && n % 2 && texto[n - 1] !== " ")
+    if (ED.neon && !noAr?.video.currentTime && n % 2 && texto[n - 1] !== " ") {
       tocar("tecla");
+    }
     const fim = n >= texto.length;
     if (fim) {
       clearInterval(digitando);
       falando = false;
     }
-    if (ED.neon && (fim || n % 4 === 0))
-      rosto(cara, !fim && n % 8 ? "aberta" : null);
+    // abre e fecha a boca a cada quatro letras e termina de boca fechada
+    if (ED.neon && (fim || n % 4 === 0)) {
+      const aberta = !fim && n % 8 !== 0;
+      rosto(cara, aberta && "aberta");
+    }
   }, 28);
 }

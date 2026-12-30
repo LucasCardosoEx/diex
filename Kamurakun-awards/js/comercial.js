@@ -8,7 +8,9 @@ let noAr = null,
   relogio; // noAr: função que desliga o comercial que está passando
 function agendar(s) {
   clearTimeout(relogio);
-  if (!PARADO && COMERCIAIS.length) relogio = setTimeout(comercial, s * 1000);
+  if (!PARADO && COMERCIAIS.length) {
+    relogio = setTimeout(comercial, s * 1000);
+  }
 }
 function comercial() {
   // fora da votação, em outra aba ou no meio de uma fala: tenta daqui a pouco
@@ -18,8 +20,10 @@ function comercial() {
     falando ||
     apresentando ||
     !document.body.classList.contains("jogo")
-  )
-    return agendar(4);
+  ) {
+    agendar(4);
+    return;
+  }
   rosto("ri");
   falar(chama());
   const tela = Object.assign(document.createElement("canvas"), {
@@ -50,7 +54,9 @@ function comercial() {
     }, 60);
   };
   const desligar = (texto) => {
-    if (noAr !== desligar) return;
+    if (noAr !== desligar) {
+      return;
+    }
     noAr = null;
     clearInterval(chuvisco);
     clearTimeout(espera);
@@ -80,7 +86,9 @@ function comercial() {
   };
   v.onerror = () => desligar("Sem sinal. Nem o comercial quis aparecer.");
   espera = setTimeout(() => {
-    if (noAr !== desligar) return;
+    if (noAr !== desligar) {
+      return;
+    }
     $("analogico").after(tv);
     chiar();
     // sem clique ainda, o navegador só deixa passar mudo
@@ -96,7 +104,8 @@ function comercial() {
     );
   }, 2000);
 }
-document.addEventListener(
-  "visibilitychange",
-  () => document.hidden && noAr?.(),
-);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    noAr?.();
+  }
+});

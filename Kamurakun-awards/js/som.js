@@ -9,16 +9,21 @@ try {
   comSom = localStorage.getItem("mesa-som") !== "nao";
 } catch {}
 // o navegador só libera som depois do primeiro clique ou tecla (no celular, só quando o dedo solta)
-for (const ev of ["pointerdown", "pointerup", "keydown"])
+for (const ev of ["pointerdown", "pointerup", "keydown"]) {
   addEventListener(ev, () => {
     audio ||= new AudioContext();
-    if (audio.state === "suspended") audio.resume();
+    if (audio.state === "suspended") {
+      audio.resume();
+    }
   });
+}
 function ruido(ctx, t, dura, tipo, de, ate, forca, ataque = 0.001) {
   if (chiado?.sampleRate !== ctx.sampleRate) {
     chiado = ctx.createBuffer(1, ctx.sampleRate / 2, ctx.sampleRate);
     const d = chiado.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    for (let i = 0; i < d.length; i++) {
+      d[i] = Math.random() * 2 - 1;
+    }
   }
   const s = ctx.createBufferSource(),
     f = ctx.createBiquadFilter(),
@@ -50,15 +55,24 @@ const SONS = {
 SONS.chiado = (ctx, t) =>
   ruido(ctx, t, 0.32, "bandpass", 2400, 3600, 0.4, 0.02);
 function tocar(nome) {
-  if (!comSom || !audio || document.hidden) return;
+  if (!comSom || !audio || document.hidden) {
+    return;
+  }
   // acabou de ser liberado: a primeira carta espera o som ligar; as teclas não, para não saírem todas juntas
-  if (audio.state !== "running")
-    return void (
-      nome === "carta" &&
-      audio.resume().then(() => audio.state === "running" && tocar(nome))
-    );
+  if (audio.state !== "running") {
+    if (nome === "carta") {
+      audio.resume().then(() => {
+        if (audio.state === "running") {
+          tocar(nome);
+        }
+      });
+    }
+    return;
+  }
   if (nome === "carta") {
-    if (audio.currentTime - ultimoToque < 0.06) return;
+    if (audio.currentTime - ultimoToque < 0.06) {
+      return;
+    }
     ultimoToque = audio.currentTime;
   }
   SONS[nome](audio, audio.currentTime);
@@ -72,7 +86,9 @@ function botaoSom() {
         localStorage.setItem("mesa-som", comSom ? "sim" : "nao");
       } catch {}
       b.setAttribute("aria-pressed", String(comSom));
-      if (noAr) noAr.video.muted = !comSom;
+      if (noAr) {
+        noAr.video.muted = !comSom;
+      }
       tocar("carta"); // ao ligar, já dá para ouvir
     },
   });

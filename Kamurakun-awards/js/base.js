@@ -7,7 +7,9 @@ let ED,
   atual = 0,
   ocupada = false;
 function abrir(ano) {
-  if (ocupada) return;
+  if (ocupada) {
+    return;
+  }
   noAr?.();
   ED = EDICOES[ano];
   CATS = ED.cats;
@@ -19,18 +21,21 @@ function abrir(ano) {
   // voto em carta que saiu da lista não vale mais
   for (const id in votos) {
     const c = CATS.find((x) => x.id === id);
-    if (!c || !achar(c, votos[id])) delete votos[id];
+    if (!c || !achar(c, votos[id])) {
+      delete votos[id];
+    }
   }
   document.title = ED.titulo;
   document.body.classList.toggle("neon", !!ED.neon);
-  $("edicoes").replaceChildren(
-    ...Object.keys(EDICOES).map((a) => {
-      const b = el("button", { type: "button", onclick: () => abrir(a) }, a);
-      b.setAttribute("aria-pressed", String(a === String(ano)));
-      return b;
-    }),
-    ...(ED.neon ? [botaoSom()] : []),
-  );
+  const botoes = Object.keys(EDICOES).map((a) => {
+    const b = el("button", { type: "button", onclick: () => abrir(a) }, a);
+    b.setAttribute("aria-pressed", String(a === String(ano)));
+    return b;
+  });
+  if (ED.neon) {
+    botoes.push(botaoSom());
+  }
+  $("edicoes").replaceChildren(...botoes);
   votacao();
 }
 const guardar = () => {
