@@ -20,7 +20,10 @@ const ORGANIZACAO = [
   ["susto", "Que notificação extrajudicial? Não chegou nenhuma. Foram duas."],
   ["tedio", "Os organizadores investiram pesado em mim. Doze e cinquenta."],
   ["bravo", "Essa fita na minha cabeça? É o plano de saúde."],
-  ["deboche", "Sou um personagem 100% original. O advogado pediu para eu repetir."],
+  [
+    "deboche",
+    "Sou um personagem 100% original. O advogado pediu para eu repetir.",
+  ],
   ["triste", "Falta um botão no meu painel. Venderam para pagar o site."],
   ["ri", "O troféu deste ano é imaginário. Ano passado também."],
   ["erro", "O jurídico mandou eu sorrir. O jurídico é o primo de alguém."],
@@ -34,7 +37,8 @@ const HESITOU = [
 
 // comerciais: vídeos curtos em video/, que passam na tela dele
 const COMERCIAIS = ["video/comercial-shampoo.mp4"];
-const PRIMEIRO = 30, INTERVALO = 75; // segundos
+const PRIMEIRO = 30,
+  INTERVALO = 75; // segundos
 const CHAMADA = [
   "Um recado dos nossos patrocinadores. Que não existem.",
   "Pausa comercial. Pode ir votando.",
