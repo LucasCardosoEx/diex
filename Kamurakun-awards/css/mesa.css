@@ -1,13 +1,14 @@
 /* votação de 2025 (body.jogo): porão, balcão, Analógico, mão de cartas e a versão de celular */
 /* votação de 2025: a mão fica embaixo, a carta jogada vai para a mesa e o Analógico assiste */
 .analogico { display: none; }
-.jogo { --w: clamp(120px, min(15vw, 25vh), 210px); --mesa: 29.5vh; height: 100dvh; overflow: hidden; }
+.jogo { --w: clamp(120px, min(15vw, 25vh), 210px); --mesa: 29.5vh; --fenda: 36vh; height: 100dvh; overflow: hidden; }
 /* sem energia: o fundo some e só a tela dele ilumina */
 .jogo { background: radial-gradient(ellipse 46vh 40vh at 49% 24vh, #3fe0ff1c, transparent), radial-gradient(ellipse 62vw 78vh at 50% 34%, #01020673, #010206b8 45%, #010206ee 88%), url(../img/cena/porao.webp) center bottom / auto 144.5vh no-repeat #010206; }
 .jogo .mascote { display: none; }
 .jogo header { position: absolute; inset: 0; z-index: 2; pointer-events: none; padding: 84px 4vw 0; display: grid; grid-template: "t . f" auto "s . f" 1fr / 1fr 38vw 1fr; text-align: left; }
 .jogo header button { pointer-events: auto; }
 .jogo h1 { grid-area: t; margin: 0; font-size: clamp(38px, 4.8vw, 76px); line-height: .9; }
+.jogo h1 small { display: block; margin-top: 8px; font-size: 25px; line-height: 1.1; color: var(--luz); }
 .jogo .trilha { grid-area: s; justify-content: start; align-self: start; margin-left: -10px; }
 .jogo #fala { grid-area: f; align-self: start; min-height: 4.2em; margin: 0; padding: 14px 18px; font-size: 25px; }
 .jogo .analogico { display: block; position: absolute; left: 50%; top: 1vh; height: 66vh; translate: -50% 0; pointer-events: none; overflow: visible; }
@@ -32,6 +33,18 @@
   transition: left .35s, bottom .35s cubic-bezier(.2, .8, .3, 1.15), rotate .35s, transform .26s; animation: compra .4s calc(var(--i) * 55ms) cubic-bezier(.2, .8, .3, 1) backwards; }
 @keyframes compra { from { transform: translateY(110%); } }
 .jogo .recolhe li { transform: translateY(110%); opacity: 1; }
+/* apresentação da categoria: ele chega mais perto, sem cartas na mesa; depois elas saem da fenda do videocassete */
+.jogo .analogico { transform-origin: 50% 0; transition: transform .6s cubic-bezier(.3, 1.2, .5, 1); }
+.apresenta:not(:has(.tv)) .analogico { transform: scale(1.12); }
+.apresenta :is(.espaco, .spoiler), .espera li { visibility: hidden; }
+.jogo .espera li { animation: none; }
+.jogo .entrega li { animation: entrega .6s calc(var(--i) * 190ms) cubic-bezier(.3, .8, .4, 1) backwards; }
+.entrega + .espaco { animation: aparece .3s 1.4s backwards; } /* só aparece depois das cartas, para não tapar a fenda */
+@keyframes aparece { from { opacity: 0; } }
+@keyframes entrega {
+  from { translate: calc(var(--d) * var(--passo) * -1) calc(var(--w) * .33 - var(--fenda)); scale: .7 .02; filter: brightness(4); z-index: 4; }
+  35% { translate: calc(var(--d) * var(--passo) * -1) calc(var(--w) * .45 - var(--fenda)); scale: .7; filter: brightness(1.6); z-index: 4; }
+}
 .jogo .mao li.jogada { left: calc(50% - var(--w) / 2); bottom: var(--mesa); rotate: -2deg; z-index: 1; }
 .jogo .mao li:is(:hover, :focus-within, .olhando) { z-index: 3; }
 .jogo button.carta:hover, .jogo button.carta:focus-visible { transform: none; }
@@ -46,18 +59,22 @@
 .jogo .spoiler[aria-pressed=true] { border-color: var(--lacre); }
 .spoiler[aria-pressed=true]::before { background: currentColor; box-shadow: 0 0 10px; }
 .jogo footer { position: absolute; z-index: 3; right: 4vw; top: 46vh; padding: 0; background: none; }
+.jogo .quadro { position: absolute; right: 0; top: calc(100% + 12px); margin: 0; background: #020814cc; }
 .neon .fim { width: min(1240px, 100%); }
 
 @media (max-width: 860px) {
   .edicoes { position: static; justify-content: center; margin-bottom: 8px; }
-  .jogo { --w: min(34vw, 17vh); --mesa: 33vh; }
+  .jogo { --w: min(34vw, 17vh); --mesa: 33vh; --fenda: 42vh; }
   .jogo { background: linear-gradient(#010206 3vh, #010206a6 18vh 62vh, #010206 81vh), url(../img/cena/porao.webp) center 3vh / auto 79vh no-repeat #010206; }
   .jogo .spoiler { inset: auto 12px calc(25vh + 54px) auto; min-height: 40px; padding: 0 8px; gap: 6px; font-size: 17px; }
   .jogo header { display: block; padding: 6px 16px 0; text-align: center; }
+  .jogo h1 { font-size: min(7.2vw, 38px); }
+  .jogo h1 small { margin-top: 2px; font-size: 20px; }
   .jogo .trilha { justify-content: center; margin: 2px 0; }
   .jogo #fala { min-height: 0; height: 3.9em; padding: 6px 12px; font-size: 21px; }
   .jogo .analogico { top: 24vh; height: 36vh; }
   .jogo footer { inset: auto 0 25vh; }
+  .jogo .quadro { inset: auto auto calc(100% + 8px) 12px; width: auto; min-height: 40px; padding: 0 8px; font-size: 17px; } /* em cima, do lado oposto ao do spoiler */
   .mao { display: grid; grid-template-columns: repeat(2, minmax(0, 190px)); gap: 16px; }
   .mao li { width: auto; margin: 0; rotate: none; translate: none; }
   main { padding-block: 24px; }

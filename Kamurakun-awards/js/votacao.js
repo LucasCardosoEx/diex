@@ -90,11 +90,18 @@ function acoes() {
   $("acoes").replaceChildren(
     ...[
       atual > 0 && bt("Voltar", () => ir(atual - 1), "vazio"),
-      bt(
+      apresentando
+        ? bt("Entrega logo", () => {
+            entregar();
+            $("titulo").focus({ preventScroll: true });
+          })
+        : bt(
         ultima ? "Ver minhas cartas" : votou ? "Próxima categoria" : "Pular",
         () => ir(atual + 1),
         votou ? "" : "vazio",
       ),
+      // na última o botão principal já leva para lá
+      !ultima && bt("Suas cartas", () => ir(CATS.length), "vazio quadro"),
     ].filter(Boolean),
   );
 }
@@ -118,6 +125,54 @@ function marcar() {
   trilha();
   acoes();
 }
+// ---------- apresentação: na primeira vez em cada categoria, o Analógico zomba dela e entrega as cartas ----------
+let apresentando = 0; // relógio da entrega; 0 quando não há apresentação
+const VISTAS = "mesa-apresentou",
+  vistas = new Set();
+try {
+  for (const id of JSON.parse(localStorage.getItem(VISTAS)) || [])
+    vistas.add(id);
+} catch {}
+// o nome que ele inventou fica de título, com o nome de verdade embaixo
+const batizar = (c) =>
+  $("titulo").replaceChildren(
+    ...(c.apelido ? [c.apelido + " ", el("small", {}, c.nome)] : [c.nome]),
+  );
+function calar() {
+  clearTimeout(apresentando);
+  apresentando = 0;
+  document.body.classList.remove("apresenta");
+}
+function apresentar(c) {
+  document.body.classList.add("apresenta");
+  document.querySelector(".mao").classList.add("espera");
+  $("titulo").textContent = c.apelido;
+  rosto(sorteia(["ri", "deboche", "feliz"]));
+  falar(c.piada);
+  // o tempo de digitar e mais um pouco para ler
+  apresentando = setTimeout(entregar, c.piada.length * 32 + 1800);
+}
+function entregar() {
+  const c = CATS[atual],
+    mao = document.querySelector(".mao");
+  calar();
+  vistas.add(c.id);
+  try {
+    localStorage.setItem(VISTAS, JSON.stringify([...vistas]));
+  } catch {}
+  batizar(c);
+  rosto("feliz");
+  falar(c.fala);
+  mao.classList.replace("espera", "entrega");
+  if (!PARADO) {
+    $("titulo").lastChild.animate([{ opacity: 0, transform: "skewX(-30deg)" }, {}], {
+      duration: 300,
+      easing: "steps(5)",
+    });
+    c.inds.forEach((_, i) => setTimeout(() => tocar("carta"), i * 190));
+  }
+  acoes();
+}
 function ir(i) {
   if (ocupada) return;
   const mao = document.querySelector(".mao");
@@ -134,11 +189,11 @@ function ir(i) {
   setTimeout(trocar, 260);
 }
 function votacao() {
+  calar();
   const c = CATS[atual];
   document.body.classList.toggle("jogo", !!ED.neon);
   document.body.classList.remove("mural");
-  $("titulo").textContent = c.nome;
-  falar(c.fala);
+  batizar(c);
   const mao = el(
     "ul",
     { className: "mao" },
@@ -210,10 +265,15 @@ function votacao() {
       if (li) olhar(li);
     };
   } else $("mesa").replaceChildren(mao);
+  if (c.apelido && !votos[c.id] && !vistas.has(c.id)) {
+    apresentar(c);
+    mao.onclick = () => apresentando && entregar();
+  } else falar(c.fala);
   marcar();
 }
 function minhas(saiu) {
   noAr?.();
+  calar();
   document.body.classList.remove("jogo");
   document.body.classList.toggle("mural", !!ED.neon);
   const n = CATS.filter((c) => votos[c.id]).length,
@@ -235,13 +295,22 @@ function minhas(saiu) {
       const v = votos[c.id],
         certo = v === ED.venc[c.id];
       const arte = v
-        ? carta(achar(c, v))
+        ? el(
+            "button",
+            {
+              type: "button",
+              className: "trocar",
+              ariaLabel: `${c.nome}: ${visivel(achar(c, v))[1]}. Trocar voto`,
+              onclick: () => ir(i),
+            },
+            carta(achar(c, v)),
+          )
         : el(
             "button",
             { type: "button", className: "vaga", onclick: () => ir(i) },
             "Votar",
           );
-      if (v) arte.classList.add("fixa");
+      if (v) arte.firstChild.classList.add("fixa");
       return el(
         "li",
         { className: !saiu ? "" : certo ? "certo" : "errou" },
@@ -295,7 +364,7 @@ function minhas(saiu) {
     );
   }
   $("mesa").replaceChildren(tela);
-  trilha();
+  $("trilha").replaceChildren();
   $("acoes").replaceChildren(
     bt("Mudar votos", () => ir(0), "vazio"),
     saiu

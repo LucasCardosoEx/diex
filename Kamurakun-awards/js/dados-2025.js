@@ -73,6 +73,9 @@ E2025.cats = [
   {
     id: "goty",
     nome: "Jogo do ano 2025",
+    apelido: "O jogo que você fingiu zerar",
+    piada:
+      "Bem-vindos a 2025: atrasado, sem verba e sem tapete. Começamos pelo prêmio que dá mais briga.",
     fala: "Sinal recuperado. 2025 ainda não acabou.",
     inds: cartas(
       "a-hat-in-time",
@@ -86,6 +89,9 @@ E2025.cats = [
   {
     id: "indie",
     nome: "Melhor jogo indie",
+    apelido: "Três amigos e um boleto",
+    piada:
+      "Feitos num quarto, com amor e miojo. Igual a este evento, só que eles entregaram.",
     fala: "Feitos sem dinheiro nenhum. Eu me identifico.",
     inds: cartas(
       "a-hat-in-time",
@@ -99,6 +105,9 @@ E2025.cats = [
   {
     id: "plataforma",
     nome: "Melhor plataformer",
+    apelido: "Melhor queda no buraco",
+    piada:
+      "Você caiu quarenta vezes no mesmo lugar e disse que o controle estava com defeito.",
     fala: "Pular é só cair com confiança.",
     inds: cartas(
       "a-hat-in-time",
@@ -112,6 +121,9 @@ E2025.cats = [
   {
     id: "coop",
     nome: "Melhor coop",
+    apelido: "Melhor fim de amizade",
+    piada:
+      "Estes jogos uniram pessoas. Aí uma não reviveu a outra e o grupo ficou mudo até hoje.",
     fala: "Um carrega, o outro diz que ajudou.",
     inds: cartas(
       "a-hat-in-time",
@@ -125,6 +137,9 @@ E2025.cats = [
   {
     id: "narrativa",
     nome: "Melhor narrativa",
+    apelido: "Melhor botão de pular",
+    piada:
+      "Os roteiristas passaram cinco anos escrevendo. Você passou cinco segundos apertando X.",
     fala: "Para quem não pulou os diálogos. Eu sei que você pulou.",
     inds: cartas(
       "final-fantasy-vi",
@@ -138,6 +153,9 @@ E2025.cats = [
   {
     id: "arte",
     nome: "Melhor direção artística",
+    apelido: "Melhor papel de parede",
+    piada:
+      "Quatrocentas capturas de tela, nenhuma missão concluída. Eu vi a sua pasta.",
     fala: "Bonito é relativo. Eu, por exemplo, sou lindo.",
     inds: cartas(
       "a-hat-in-time",
@@ -151,6 +169,9 @@ E2025.cats = [
   {
     id: "trilha",
     nome: "Melhor trilha sonora",
+    apelido: "Melhor música para lavar louça",
+    piada:
+      "Você esqueceu o nome do jogo, mas canta o tema no banho. Os vizinhos pediram para parar.",
     fala: "Eu tocaria um trecho, mas o jurídico está olhando.",
     inds: cartas(
       "a-hat-in-time",
@@ -164,6 +185,9 @@ E2025.cats = [
   {
     id: "som",
     nome: "Melhor design de som",
+    apelido: "Melhor barulhinho de menu",
+    piada:
+      "Ninguém sabe o que é esta categoria. Todo mundo vota com muita confiança.",
     fala: "Meu alto-falante é mono. Vou confiar em você.",
     inds: cartas(
       "a-hat-in-time",
@@ -177,6 +201,9 @@ E2025.cats = [
   {
     id: "protagonista",
     nome: "Melhor protagonista",
+    apelido: "Melhor ladrão de vaso",
+    piada:
+      "Entra na casa dos outros, quebra os potes e leva as moedas. E ainda chamam de herói.",
     fala: "Todos se acham o personagem principal.",
     inds: cartas(
       "arthur-morgan",
@@ -190,6 +217,9 @@ E2025.cats = [
   {
     id: "vilao",
     nome: "Melhor vilão",
+    apelido: "Melhor pessoa com um plano",
+    piada:
+      "Eles tinham meta, equipe e prazo. A organização deste evento não tem nenhum dos três.",
     fala: "Finalmente, gente competente.",
     inds: cartas(
       "artorius-collbrande",
@@ -203,6 +233,9 @@ E2025.cats = [
   {
     id: "coadjuvante",
     nome: "Melhor personagem secundário",
+    apelido: "Melhor carregador de mochila",
+    piada:
+      "Segurou a porta, as poções e a história inteira. Você esqueceu o nome dele no capítulo dois.",
     fala: "Fizeram o trabalho e não levaram o nome na capa.",
     inds: cartas(
       "cyan-garamonde",

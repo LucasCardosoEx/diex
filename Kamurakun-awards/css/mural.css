@@ -32,8 +32,8 @@
 .mural .certo .carta::after { background: radial-gradient(circle at 35% 30%, #fff, #3fe0ff 45%, #0f7f9c); box-shadow: 0 0 14px #3fe0ff; }
 /* passou o mouse: a carta endireita, cresce e acende */
 .mural .votos li { transition: rotate .18s, scale .18s cubic-bezier(.2, .8, .3, 1.4); }
-.mural .votos li:hover { rotate: 0deg; scale: 1.1; z-index: 1; }
-.mural .votos li:hover .carta { filter: brightness(1.15) drop-shadow(0 0 14px #3fe0ffcc); }
+.mural .votos li:is(:hover, :focus-within) { rotate: 0deg; scale: 1.1; z-index: 1; }
+.mural .votos li:is(:hover, :focus-within) .carta { filter: brightness(1.15) drop-shadow(0 0 14px #3fe0ffcc); }
 /* lugar vazio: contorno riscado a giz */
 .mural .vaga { border: 2px dashed #d5f6ff8c; background: #0003; text-transform: uppercase; }
 .mural .vaga:hover { border-color: var(--luz); color: var(--luz); background: #3fe0ff14; }

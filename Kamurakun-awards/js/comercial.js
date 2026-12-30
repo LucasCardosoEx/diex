@@ -16,6 +16,7 @@ function comercial() {
     noAr ||
     document.hidden ||
     falando ||
+    apresentando ||
     !document.body.classList.contains("jogo")
   )
     return agendar(4);
@@ -58,7 +59,7 @@ function comercial() {
     v.load();
     tv.remove();
     agendar(INTERVALO);
-    if (texto && !falando) {
+    if (texto && !falando && !apresentando) {
       rosto("deboche");
       falar(texto);
     }
