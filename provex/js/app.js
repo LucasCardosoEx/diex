@@ -7,7 +7,7 @@
 
 const CFG = window.QZ_CONFIG;
 // Versão deste código. Precisa ser igual ao versao.json e aos ?v= do index.html.
-const VERSAO = "20261230c";
+const VERSAO = "20261230d";
 const $ = (s) => document.querySelector(s);
 const MAX_TEXTO = 2000;
 
@@ -22,7 +22,6 @@ let minha = null; // a minha prova entregue (ou null)
 // só do admin
 let gabarito = new Map(); // pergunta_id -> índice certo
 let tentativas = []; // todas as provas entregues
-let fazendo = []; // quem está fazendo a prova agora (qz_fazendo)
 let abaAdmin = lerLocal("qz-aba-admin") || "perguntas";
 let filtro = "todas";
 let editando = null; // id da pergunta aberta no editor, "nova" ou null
@@ -563,20 +562,17 @@ async function carregarTudo() {
 
 
   if (souAdmin) {
-    const [g, t, p, f] = await Promise.all([
+    const [g, t, p] = await Promise.all([
       sb.from("qz_gabarito").select("pergunta_id,certa"),
       sb.from("qz_tentativas").select("*").order("enviado_em", { ascending: false }),
       sb.from("perfis").select("id,nick,avatar"),
-      sb.from("qz_fazendo").select("*"),
     ]);
     gabarito = new Map((g.data || []).map((x) => [x.pergunta_id, x.certa]));
     tentativas = t.data || [];
-    fazendo = f.data || [];
     (p.data || []).forEach((x) => (perfis[x.id] = x));
   } else {
     gabarito = new Map();
     tentativas = [];
-    fazendo = [];
   }
   terminouCarga();
   render();
@@ -1120,59 +1116,7 @@ function viewProva() {
   return box;
 }
 
-// ---------------------------------------------------------------------
-//  Avisa o admin do progresso de quem está fazendo a prova (só números:
-//  quantas respondeu e em qual pergunta está; as respostas só vão na entrega)
-// ---------------------------------------------------------------------
-let perguntaAtual = null;
-let progTimer = null;
-let ultimoProg = "";
-let ultimoProgEm = 0;
-
-function fazendoAgora() {
-  // o admin testando a prova não aparece no "fazendo agora"
-  return !!(session && !souAdmin && config && config.aberto && !minha && rotaAtual() === "" && perguntas.length);
-}
-
-function contarRespondidas() {
-  const r = lerRascunho();
-  return perguntas.filter((q) => {
-    const v = r[q.id];
-    return q.tipo === "multipla" ? typeof v === "number" : typeof v === "string" && v.trim();
-  }).length;
-}
-
-function avisarProgresso(espera = 2000) {
-  if (!fazendoAgora()) return;
-  clearTimeout(progTimer);
-  progTimer = setTimeout(enviarProgresso, espera);
-}
-
-async function enviarProgresso(forcar = false) {
-  if (!fazendoAgora() || document.hidden) return;
-  const feitas = contarRespondidas();
-  const chave = `${feitas}/${perguntas.length}/${perguntaAtual}`;
-  // só manda se mudou algo, ou a cada ~25 s para dizer que continua ali
-  if (!forcar && chave === ultimoProg && Date.now() - ultimoProgEm < 24_000) return;
-  ultimoProg = chave;
-  ultimoProgEm = Date.now();
-  const { error } = await sb.rpc("qz_estou_fazendo", { p_respondidas: feitas, p_total: perguntas.length, p_atual: perguntaAtual });
-  if (error) console.warn("progresso", error.message);
-}
-
-// em qual pergunta a pessoa está (a última que ela tocou)
-function marcarPerguntaAtual(e) {
-  const c = e.target && e.target.closest && e.target.closest(".f-perg[data-id]");
-  if (!c) return;
-  const i = perguntas.findIndex((q) => q.id === c.dataset.id);
-  if (i >= 0 && perguntaAtual !== i + 1) {
-    perguntaAtual = i + 1;
-    avisarProgresso(800);
-  }
-}
-
 function atualizarProgresso() {
-  avisarProgresso();
   const r = lerRascunho();
   const feitas = perguntas.filter((q) => {
     const v = r[q.id];
@@ -1791,83 +1735,11 @@ function viewAdmin() {
   txt.append(el("span", "hint", config.aberto ? " · a galera consegue responder" : " · só você vê as perguntas"));
   st.append(txt, botao(config.aberto ? "Fechar prova" : "Abrir prova", config.aberto ? "ghost" : "primario", alternarAberto));
   box.append(st);
-  box.append(painelAoVivo());
 
   if (abaAdmin === "respostas") box.append(adminRespostas());
   else if (abaAdmin === "ajustes") box.append(adminAjustes());
   else box.append(adminPerguntas());
   return box;
-}
-
-// ---------------------------------------------------------------------
-//  Fazendo a prova agora (atualiza sozinho, sem redesenhar o resto)
-// ---------------------------------------------------------------------
-const ONLINE_MS = 75_000; // sem sinal por mais que isso = saiu
-
-function tempoAtras(iso) {
-  const s = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
-  if (s < 60) return "agora";
-  const m = Math.round(s / 60);
-  if (m < 60) return `há ${m} min`;
-  return `há ${Math.floor(m / 60)} h ${m % 60} min`;
-}
-
-function painelAoVivo() {
-  const box = el("section", "ao-vivo");
-  box.id = "ao-vivo";
-  const ativos = fazendo
-    .filter((f) => f.user_id !== meuId() && Date.now() - new Date(f.visto_em).getTime() < ONLINE_MS)
-    .sort((a, b) => new Date(a.comecou_em) - new Date(b.comecou_em));
-  if (!ativos.length) {
-    box.hidden = true;
-    return box;
-  }
-  const t = el("h2", "av-titulo");
-  t.append(el("span", "pulso"), document.createTextNode(`Fazendo a prova agora (${ativos.length})`));
-  box.append(t);
-  const ul = el("ul", "av-lista");
-  ativos.forEach((f) => {
-    const li = el("li");
-    const total = f.total || perguntas.length || 1;
-    const pct = Math.round((100 * f.respondidas) / total);
-    const barra = el("div", "barra");
-    const sp = el("span");
-    sp.style.width = pct + "%";
-    barra.append(sp);
-    const info = el("span", "av-info");
-    info.append(
-      el("b", null, `${f.respondidas} de ${total}`),
-      document.createTextNode(` respondidas${f.atual ? ` · na pergunta ${f.atual}` : ""} · começou ${tempoAtras(f.comecou_em)}`),
-    );
-    li.append(pessoa(f.user_id), barra, info);
-    ul.append(li);
-  });
-  box.append(ul);
-  return box;
-}
-
-function atualizarAoVivo() {
-  const atual = $("#ao-vivo");
-  if (atual) atual.replaceWith(painelAoVivo());
-}
-
-async function recarregarFazendo() {
-  if (!souAdmin) return;
-  const { data, error } = await sb.from("qz_fazendo").select("*");
-  if (error) return;
-  // alguém novo (ainda sem perfil carregado): busca o perfil
-  const faltam = (data || []).map((f) => f.user_id).filter((id) => !perfis[id]);
-  if (faltam.length) {
-    const p = await sb.from("perfis").select("id,nick,avatar").in("id", faltam);
-    (p.data || []).forEach((x) => (perfis[x.id] = x));
-  }
-  fazendo = data || [];
-  atualizarAoVivo();
-}
-let recargaFazendo;
-function agendarFazendo() {
-  clearTimeout(recargaFazendo);
-  recargaFazendo = setTimeout(recarregarFazendo, 500);
 }
 
 // soma dos pontos da prova que está sendo montada (igual ao "Total de pontos" do Forms)
@@ -2683,8 +2555,6 @@ window.addEventListener("hashchange", () => {
 
 // ---------------------------------------------------------------------
 //  Tempo real: mudou a configuração, uma pergunta ou alguma prova.
-//  Só o admin escuta o "fazendo agora" (os sinais de progresso são
-//  frequentes; ninguém mais precisa deles).
 // ---------------------------------------------------------------------
 let canal = null;
 let canalAdmin = null;
@@ -2697,7 +2567,6 @@ function ligarTempoReal() {
     .on("postgres_changes", { event: "*", schema: "public", table: "qz_config" }, agendarRecarga)
     .on("postgres_changes", { event: "*", schema: "public", table: "qz_perguntas" }, agendarRecarga)
     .on("postgres_changes", { event: "*", schema: "public", table: "qz_tentativas" }, agendarRecarga);
-  if (souAdmin) canal.on("postgres_changes", { event: "*", schema: "public", table: "qz_fazendo" }, agendarFazendo);
   canal.subscribe();
 }
 
@@ -2719,15 +2588,6 @@ window.temAlgoAberto = () => edSujo;
       toast("👀 Voltou do Google? Tá anotado.");
     }
   });
-
-  $("#copiar-discord").onclick = async () => {
-    try {
-      await navigator.clipboard.writeText($("#nome-discord").textContent.trim());
-      toast("Nick copiado! Agora é só procurar no Discord.");
-    } catch {
-      toast("Não deu para copiar. O nick é ArthasEx.", true);
-    }
-  };
 
   renderConta();
   if (!window.supabase) {
@@ -2760,17 +2620,10 @@ window.temAlgoAberto = () => edSujo;
 
   ligarTempoReal();
 
-  // quem está fazendo: a pessoa avisa em qual pergunta está e manda sinal a cada ~25 s
-  document.addEventListener("focusin", marcarPerguntaAtual);
-  document.addEventListener("pointerdown", marcarPerguntaAtual);
-  setInterval(() => enviarProgresso(), 25_000);
-  // no painel do admin: atualiza o "há X min" e tira quem saiu
-  setInterval(() => souAdmin && rotaAtual() === "admin" && atualizarAoVivo(), 15_000);
   // se o tempo real cair, o painel ainda se atualiza sozinho a cada minuto
   setInterval(() => {
     if (souAdmin && !document.hidden && !edSujo) {
       carregar();
-      recarregarFazendo();
     }
   }, 60_000);
   // ao voltar para a aba, confere de novo (caso o tempo real tenha caído)
