@@ -18,7 +18,7 @@ async function admin(x, y) {
   const { data: bot } = EV.bot ? await sb.rpc(EV.p + "bot_estado") : {};
   if (location.hash !== aqui) return; // já foi para outra tela enquanto esperava
   const datas = f !== "fechada" && painelDatas(e), votos = f !== "indicados" && participantes(e, d);
-  const meio = { fechada: () => [novaEdicao(e), votos], indicados: () => painelIndicados(e, d), votacao: () => (EV.junto ? [...painelIndicados(e, d), votos] : votos), encerrada: () => [painelVencedores(e, d), votos] }[f]();
+  const meio = { fechada: () => (EV.passoNoAlto ? [novaEdicao(e), votos] : votos), indicados: () => painelIndicados(e, d), votacao: () => (EV.junto ? [...painelIndicados(e, d), votos] : votos), encerrada: () => [painelVencedores(e, d), votos] }[f]();
   const cabeca = f === "fechada" ? el("header", {}, el("h1", {}, "Painel")) : painelEdicao(e, d, f);
   // só aparece o que já tem o que baixar; fica na linha do título, à direita
   const baixaveis = [d.cats.some((c) => d.venc[c.id]) && baixarBt(EV.baixarVenc, () => baixarResultado(e, d)),
@@ -26,10 +26,22 @@ async function admin(x, y) {
   if (baixaveis.length) { const h = cabeca.querySelector("h1"), linha = el("div", { class: "linha-titulo" }); h.replaceWith(linha); linha.append(h, relatorios(...baixaveis)); }
   app.replaceChildren(el("div", { class: "admin" },
     cabeca,
-    el("div", { class: "colunas" }, el("div", {}, [meio].flat()), el("aside", {}, f !== "fechada" && !EV.passoNoAlto && painelPasso(e, d, f), datas, EV.renomear && f !== "fechada" && painelNome(e), EV.bot && painelBot(bot), f !== "fechada" && painelApagar(e)))));
+    el("div", { class: "colunas" }, el("div", {}, [meio, !EV.passoNoAlto && anteriores(e)].flat()), el("aside", {}, f === "fechada" && !EV.passoNoAlto && novaEdicao(e), f !== "fechada" && !EV.passoNoAlto && painelPasso(e, d, f), datas, EV.renomear && f !== "fechada" && painelNome(e), EV.bot && painelBot(bot), f !== "fechada" && painelApagar(e)))));
 }
 const salvarDatas = (e, m) => chamar(EV.p + "salvar_datas", { p_ano: e.ano, p_indicados_ate: e.indicados_ate, p_votacao_ate: e.votacao_ate, p_aberta: e.votacao_aberta, ...m }).then(() => recarregar(e.ano));
 
+// as outras edições continuam no painel, para baixar o que é delas
+function anteriores(atual) {
+  const l = edicoes.filter((x) => x.fechada && x.ano !== atual.ano);
+  if (!l.length) return false;
+  const s = secao("Edições anteriores", el("ul", { class: "linhas-adm anteriores" }, l.map((x) => {
+    const d = anos[x.ano];
+    if (!d) carregarAno(x.ano).then(() => rota()[0] === "admin" && !ocupado() && render());
+    return el("li", {}, el("div", {}, el("b", {}, String(x.ano)), el("span", {}, d ? `${new Set(d.votos.map((v) => v.pessoa)).size} votaram` : "Carregando")),
+      d && relatorios(EV.bingo && d.bingo.some((b) => b.posicao != null) && baixarBt("Baixar cartela", () => baixarBingo(x, d)), baixarBt(EV.baixarVenc, () => baixarResultado(x, d))));
+  })));
+  return s;
+}
 function novaEdicao(ult) {
   const prox = ult ? ult.ano + 1 : new Date().getFullYear();
   // o ano não é digitado: é sempre o seguinte ao da última edição (o banco também confere)

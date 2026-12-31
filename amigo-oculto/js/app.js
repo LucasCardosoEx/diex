@@ -7,7 +7,7 @@
 
 const CFG = window.AO_CONFIG;
 // Versão deste código. Precisa ser igual ao versao.json e aos ?v= do index.html.
-const VERSAO = "20261230j";
+const VERSAO = "20261230k";
 const $ = (s) => document.querySelector(s);
 const BUCKET = "ao-capas";
 const PRINTS = "ao-prints";
@@ -3635,7 +3635,7 @@ function cartaoBot() {
   }
   if (!botEstado) return el("span");
   const { ligado, anunciada, webhook, agenda } = botEstado;
-  const chave = botao("", "chave", async () => {
+  const chave = botao("", "interruptor", async () => {
     if (!ligado && webhook !== false && !(await pergunta("Ligar o bot?", "Os avisos passam a ir para o canal do Discord.", { ok: "Ligar", icone: "🤖" }))) return;
     chave.disabled = true;
     if (await chamar("ao_ligar_bot", { p_ligado: !ligado }, ligado ? "Bot desligado." : "Bot ligado.")) carregarBotEstado();

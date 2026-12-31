@@ -180,6 +180,9 @@ button.casa:hover { filter: brightness(1.15); }
 .colunas .passo-edicao h2, .passo-edicao p { margin: 0; }
 .passo-edicao p { margin-bottom: 4px; }
 .passo-edicao .bt { width: 100%; margin: 0; padding-inline: 14px; }
+.anteriores li { flex-wrap: wrap; padding: 14px 0; }
+.anteriores li > div:first-child { display: grid; gap: 2px; color: var(--apagado); font-size: 15px; }
+.anteriores b { font: 800 22px/1.2 var(--titulo); color: var(--osso); }
 .etapas { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 0; padding: 0; }
 .etapas li { padding: 9px 18px; border-radius: 999px; font-weight: 600; color: var(--apagado); background: #ffffff0f; }
 .etapas [aria-current] { color: #2a1003; background: var(--brasa); }

@@ -7,7 +7,7 @@
 
 const CFG = window.QZ_CONFIG;
 // Versão deste código. Precisa ser igual ao versao.json e aos ?v= do index.html.
-const VERSAO = "20261230j";
+const VERSAO = "20261230k";
 const $ = (s) => document.querySelector(s);
 const MAX_TEXTO = 2000;
 
@@ -1702,6 +1702,27 @@ function revisao() {
 // ---------------------------------------------------------------------
 //  Painel do admin
 // ---------------------------------------------------------------------
+function janelaProva() {
+  const c = el("section", "f-cartao");
+  const chave = botao("", "interruptor", alternarAberto);
+  chave.setAttribute("role", "switch");
+  chave.setAttribute("aria-checked", String(!!config.aberto));
+  chave.setAttribute("aria-label", "Prova aberta");
+  chave.append(el("i"));
+  const linha = el("div", "linha-bot");
+  linha.append(chave, el("p", "hint", config.aberto ? "Aberta: a galera consegue responder." : "Fechada: só você vê as perguntas."));
+  c.append(el("h2", null, "Prova"), linha);
+  return c;
+}
+
+function janelaAviso() {
+  const c = el("section", "f-cartao");
+  const a = el("div", "acoes");
+  a.append(botao("Testar webhook", "ghost", testarWebhook));
+  c.append(el("h2", null, "Aviso no Discord"), el("p", "hint", "Avisa quando alguém entrega e marca a pessoa no resultado."), a);
+  return c;
+}
+
 function viewAdmin() {
   const rid = revisandoId();
   if (rid) return viewRevisao(rid);
@@ -1727,18 +1748,14 @@ function viewAdmin() {
   topo.append(tit, seg);
   box.append(topo);
 
-  box.append(resumoPontos());
-
-  const st = el("div", "status-prova" + (config.aberto ? " aberta" : ""));
-  const txt = el("span");
-  txt.append(el("span", "bolinha"), el("b", null, config.aberto ? "Prova aberta" : "Prova fechada"));
-  txt.append(el("span", "hint", config.aberto ? " · a galera consegue responder" : " · só você vê as perguntas"));
-  st.append(txt, botao(config.aberto ? "Fechar prova" : "Abrir prova", config.aberto ? "ghost" : "primario", alternarAberto));
-  box.append(st);
-
-  if (abaAdmin === "respostas") box.append(adminRespostas());
-  else if (abaAdmin === "ajustes") box.append(adminAjustes());
-  else box.append(adminPerguntas());
+  // o principal no meio; ao lado, janelas menores (padrão dos painéis do site)
+  const colunas = el("div", "colunas"),
+    meio = el("div"),
+    lado = el("aside");
+  meio.append(abaAdmin === "respostas" ? adminRespostas() : abaAdmin === "ajustes" ? adminAjustes() : adminPerguntas());
+  lado.append(janelaProva(), resumoPontos(), janelaAviso());
+  colunas.append(meio, lado);
+  box.append(colunas);
   return box;
 }
 
@@ -1751,9 +1768,9 @@ function resumoPontos() {
   const soma = (l) => l.reduce((t, q) => t + Number(q.pontos), 0);
   const total = soma(obj) + soma(disc);
 
-  const box = el("div", "resumo-pontos");
+  const box = el("section", "resumo-pontos");
   const tot = el("div", "rp-total");
-  tot.append(el("span", null, "Total de pontos"), el("b", null, num(total)));
+  tot.append(el("h2", null, "Total de pontos"), el("b", null, num(total)));
   box.append(tot);
   const det = el("div", "rp-det");
   det.append(
@@ -2461,43 +2478,21 @@ function adminAjustes() {
   const cargo = el("input");
   cargo.maxLength = 60;
   cargo.value = config.cargo;
-  const ch = el("label", "chave");
-  const ab = el("input");
-  ab.type = "checkbox";
-  ab.checked = config.aberto;
-  ch.append(ab, el("span", null, "Prova aberta (a galera consegue responder)"));
   form.append(
     campo("Título", tit),
     campo("Descrição", desc, "Aparece no topo, embaixo do título. Pode quebrar linha."),
     campo("Nome do cargo", cargo, "Só o nome que aparece no site e no aviso. O cargo em si você coloca no Discord."),
-    ch,
   );
   const salvar = botao("Salvar ajustes", "primario", async () => {
     if (!tit.value.trim()) return toast("O título não pode ficar vazio.", true);
     if (!cargo.value.trim()) return toast("Diga o nome do cargo.", true);
-    if (ab.checked && !config.aberto && !perguntas.length) return toast("Crie pelo menos uma pergunta antes de abrir.", true);
-    await salvarConfig({ titulo: tit.value, descricao: desc.value, cargo: cargo.value, aberto: ab.checked }, "Ajustes salvos.");
+    await salvarConfig({ titulo: tit.value, descricao: desc.value, cargo: cargo.value }, "Ajustes salvos.");
   });
   form.append(decisao(salvar));
   form.onsubmit = (e) => e.preventDefault();
   c.append(form);
 
-  const w = el("section", "f-cartao");
-  w.append(el("h2", "f-enunciado", "Aviso no Discord"));
-  const p = el("p", "webhook-dica");
-  p.append(
-    "Quando você aprova ou reprova, o webhook marca a pessoa no canal. Também avisa quando alguém entrega. O link fica guardado no banco (",
-    el("code", null, "qz_discord_webhook"),
-    "), nunca no site.",
-  );
-  w.append(p);
-  const a = el("div", "acoes");
-  a.style.marginTop = "12px";
-  a.append(botao("🧪 Testar webhook", "", testarWebhook));
-  w.append(a);
-  const wrap = el("div");
-  wrap.append(c, w);
-  return wrap;
+  return c;
 }
 
 // ---------------------------------------------------------------------
