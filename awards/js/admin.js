@@ -19,28 +19,29 @@ async function admin(x, y) {
   if (location.hash !== aqui) return; // já foi para outra tela enquanto esperava
   const datas = f !== "fechada" && painelDatas(e), votos = f !== "indicados" && participantes(e, d);
   const meio = { fechada: () => [novaEdicao(e), votos], indicados: () => painelIndicados(e, d), votacao: () => (EV.junto ? [...painelIndicados(e, d), votos] : votos), encerrada: () => [painelVencedores(e, d), votos] }[f]();
-  const cabeca = f === "fechada" ? el("header", {}, el("h1", {}, "Painel")) : painelEdicao(e, f);
+  const cabeca = f === "fechada" ? el("header", {}, el("h1", {}, "Painel")) : painelEdicao(e, d, f);
   // só aparece o que já tem o que baixar; fica na linha do título, à direita
   const baixaveis = [d.cats.some((c) => d.venc[c.id]) && baixarBt(EV.baixarVenc, () => baixarResultado(e, d)),
     EV.bingo && d.bingo.some((b) => b.posicao != null) && baixarBt("Baixar cartela", () => baixarBingo(e, d))].filter(Boolean);
   if (baixaveis.length) { const h = cabeca.querySelector("h1"), linha = el("div", { class: "linha-titulo" }); h.replaceWith(linha); linha.append(h, relatorios(...baixaveis)); }
   app.replaceChildren(el("div", { class: "admin" },
     cabeca,
-    el("div", { class: "colunas" }, el("div", {}, [meio].flat()), el("aside", {}, f !== "fechada" && painelPasso(e, d, f), datas, EV.renomear && f !== "fechada" && painelNome(e), EV.bot && painelBot(bot), f !== "fechada" && painelApagar(e)))));
+    el("div", { class: "colunas" }, el("div", {}, [meio].flat()), el("aside", {}, f !== "fechada" && !EV.passoNoAlto && painelPasso(e, d, f), datas, EV.renomear && f !== "fechada" && painelNome(e), EV.bot && painelBot(bot), f !== "fechada" && painelApagar(e)))));
 }
 const salvarDatas = (e, m) => chamar(EV.p + "salvar_datas", { p_ano: e.ano, p_indicados_ate: e.indicados_ate, p_votacao_ate: e.votacao_ate, p_aberta: e.votacao_aberta, ...m }).then(() => recarregar(e.ano));
 
 function novaEdicao(ult) {
   const prox = ult ? ult.ano + 1 : new Date().getFullYear();
-  const ano = el("input", { type: "number", min: ult ? prox : 2020, max: 2100, value: prox, required: true });
+  // o ano não é digitado: é sempre o seguinte ao da última edição (o banco também confere)
   const nome = el("input", { maxlength: 60, placeholder: EV.nome + " " + prox });
   const ind = el("input", { type: "datetime-local" }), vot = el("input", { type: "datetime-local" });
   return secao("Abrir nova edição", el("p", {}, (!ult ? "Começa com Melhor Filme e Melhor Ator." : EV.indicacoes ? `Começa com as categorias de ${ult.ano}.` : `Começa com as categorias e os indicados de ${ult.ano}.`) + (EV.junto ? " A votação já começa aberta." : " Você muda o que quiser até fechar os indicados.")),
     formulario(async () => {
-      await chamar(EV.p + "abrir_edicao", { p_ano: +ano.value, p_nome: nome.value, p_indicados_ate: doCampo(ind.value), p_votacao_ate: doCampo(vot.value) });
+      if (!(await perguntar(`Abrir a edição ${prox}?`, "Ela aparece para todo mundo na hora.", "Abrir"))) return;
+      await chamar(EV.p + "abrir_edicao", { p_ano: prox, p_nome: nome.value, p_indicados_ate: doCampo(ind.value), p_votacao_ate: doCampo(vot.value) });
       toast("Edição aberta");
-      await recarregar(+ano.value);
-    }, "Abrir edição", el("label", {}, "Ano", ano), el("label", {}, "Nome (opcional)", nome), !EV.junto && el("label", {}, "Fechar indicados em (opcional)", ind), el("label", {}, "Fechar votação em (opcional)", vot)));
+      await recarregar(prox);
+    }, `Abrir a próxima edição ${prox}`, el("label", {}, "Nome (opcional)", nome), !EV.junto && el("label", {}, "Fechar indicados em (opcional)", ind), el("label", {}, "Fechar votação em (opcional)", vot)));
 }
 
 // ao lado, junto dos outros ajustes: o que fazer agora e o botão que muda de etapa
@@ -67,17 +68,18 @@ function painelPasso(e, d, f) {
       }, "vazio"),
     ],
   }[f];
-  const s = secao("Próximo passo",
-    el("p", {}, { indicados: "Monte as categorias e os indicados.", votacao: "A votação está aberta.", encerrada: EV.junto ? "Aprove os mais votados de filme e ator, escolha os vencedores e feche a edição." : "Escolha os vencedores e feche a edição." }[f]),
-    ...acoes, f !== "indicados" && !EV.junto && bt("Voltar para os indicados", () => voltarEdicao(e, d, false), "vazio com-seta"));
+  const frase = { indicados: "Monte as categorias e os indicados.", votacao: "A votação está aberta.", encerrada: EV.junto ? "Aprove os mais votados de filme e ator, escolha os vencedores e feche a edição." : "Escolha os vencedores e feche a edição." }[f];
+  if (EV.passoNoAlto) return [el("p", {}, frase), decisao(acoes[0], null, acoes[1])]; // o evento prefere embaixo do nome
+  const s = secao("Próximo passo", el("p", {}, frase), ...acoes, f !== "indicados" && !EV.junto && bt("Voltar para os indicados", () => voltarEdicao(e, d, false), "vazio com-seta"));
   s.className = "passo-edicao";
   return s;
 }
 // alto do painel: o nome e em que etapa a edição está
-function painelEdicao(e, f) {
+function painelEdicao(e, d, f) {
   const etapas = [...(EV.junto ? [] : [["indicados", "Indicados"]]), ["votacao", "Votação"], ["encerrada", "Apuração"]];
   return el("header", {}, el("h1", {}, e.nome),
-    el("ol", { class: "etapas", "aria-label": "Etapas da edição" }, etapas.map(([k, n]) => el("li", { "aria-current": k === f && "step" }, n))));
+    el("ol", { class: "etapas", "aria-label": "Etapas da edição" }, etapas.map(([k, n]) => el("li", { "aria-current": k === f && "step" }, n))),
+    EV.passoNoAlto && painelPasso(e, d, f));
 }
 // volta para a primeira etapa; o banco guarda uma cópia do que sai
 async function voltarEdicao(e, d, zerar) {

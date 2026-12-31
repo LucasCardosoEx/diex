@@ -7,7 +7,7 @@
 
 const CFG = window.AO_CONFIG;
 // Versão deste código. Precisa ser igual ao versao.json e aos ?v= do index.html.
-const VERSAO = "20261230h";
+const VERSAO = "20261230i";
 const $ = (s) => document.querySelector(s);
 const BUCKET = "ao-capas";
 const PRINTS = "ao-prints";
@@ -1371,17 +1371,10 @@ async function confirmarJogo() {
 }
 
 // ----- Admin -----
-async function criarEdicao(form) {
-  const ano = parseInt(form.ano.value, 10);
-  if (!ano || !form.prazo.value) return;
-  if (
-    await chamar(
-      "ao_criar_edicao",
-      { p_ano: ano, p_prazo: form.prazo.value },
-      "Edição criada. Inscrições abertas!",
-    )
-  )
-    carregar();
+async function criarEdicao(ano, prazo) {
+  if (!prazo) return;
+  if (!(await pergunta(`Abrir a edição ${ano}?`, "As inscrições abrem na hora, para todo mundo.", { ok: "Abrir" }))) return;
+  if (await chamar("ao_criar_edicao", { p_ano: ano, p_prazo: prazo }, "Edição criada. Inscrições abertas!")) carregar();
 }
 
 async function removerParticipante(id) {
@@ -3787,16 +3780,13 @@ function viewAdmin() {
     const f = el("form", "form-linha");
     const ano = new Date().getFullYear();
     const iAno = edicao ? Math.max(ano, edicao.ano + 1) : ano;
-    const lAno = campo("Ano", "ano", "number", String(iAno));
-    const lPrazo = campo("Zerar até", "prazo", "date", `${iAno + 1}-12-31`);
-    lAno.querySelector("input").oninput = (e) =>
-      (lPrazo.querySelector("input").value = `${Number(e.target.value) + 1}-12-31`);
-    const b = botao("Abrir inscrições", "primario");
+    // o ano não é digitado: é sempre o seguinte ao da última edição (o banco também confere)
+    const b = botao(`Abrir a próxima edição ${iAno}`, "primario");
     b.type = "submit";
-    f.append(lAno, lPrazo, b);
+    f.append(campo("Zerar até", "prazo", "date", `${iAno + 1}-12-31`), b);
     f.onsubmit = (e) => {
       e.preventDefault();
-      criarEdicao(f);
+      criarEdicao(iAno, f.prazo.value);
     };
     c.append(f, el("p", "hint", "As outras datas você define depois, no cartão Datas."));
     if (edicao) lado.prepend(c);

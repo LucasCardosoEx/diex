@@ -6,9 +6,10 @@
 .decisao > .cancela { order: 2; }
 .decisao > .salva { order: 3; }
 .decisao > .salva { min-width: 110px; }
+.admin header .decisao.decisao.decisao { justify-content: flex-start; width: fit-content; max-width: 100%; }
 .com-seta::before { content: ""; flex: none; display: inline-block; width: 9px; height: 9px; margin: 0 9px 1px 3px; border: solid currentColor; border-width: 0 0 2.4px 2.4px; border-radius: 1px; transform: rotate(45deg); transition: translate 0.18s; }
 .com-seta:hover::before { translate: -3px 0; }
 @media (max-width: 420px) {
-  .decisao.decisao.decisao { flex-flow: column nowrap; align-items: stretch; width: 100%; }
+  .decisao.decisao.decisao, .admin header .decisao.decisao.decisao { flex-flow: column nowrap; align-items: stretch; width: 100%; }
   .decisao.decisao.decisao > * { order: 0; margin: 0; width: 100%; }
 }
