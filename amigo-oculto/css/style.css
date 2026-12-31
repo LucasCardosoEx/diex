@@ -659,6 +659,9 @@ input:focus, textarea:focus { border-color: var(--fita); outline: none; }
 .capa-info input[type="file"] { padding: 8px; font-size: 13px; }
 .capa-info .hint { margin: 0; }
 .confirma { display: flex; gap: 10px; align-items: flex-start; margin: 6px 0 16px; font-size: 14px; }
+.confirma.liberar { cursor: pointer; padding: 14px 16px; border-radius: 16px; background: #ffffff0d; }
+.confirma.liberar span { display: grid; gap: 2px; }
+.confirma.liberar b { font-size: 16px; }
 .confirma input { width: 18px; height: 18px; margin-top: 2px; flex: none; accent-color: var(--fita); }
 .janela-botoes { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
 
@@ -1471,3 +1474,14 @@ details.perfil-recolhido[open] > summary { margin-bottom: 12px; }
 .anteriores li:first-child { border-top: 0; }
 .anteriores li > div:first-child { display: grid; gap: 2px; }
 .anteriores b { font: 800 20px/1.2 var(--display); }
+
+/* "?" da inscrição */
+.titulo-ajuda { display: flex; align-items: center; gap: 12px; }
+.titulo-ajuda h2 { margin: 0; }
+button.ajuda-bt { width: 32px; height: 32px; min-height: 32px; padding: 0; border: 0; border-radius: 50%; font-size: 16px; background: #ffffff1f; color: var(--fg); }
+button.ajuda-bt:hover { background: #ffffff33; }
+.passos { list-style: none; counter-reset: p; display: grid; gap: 14px; margin: 16px 0; padding: 0; }
+.passos li { counter-increment: p; display: grid; grid-template-columns: 30px 1fr; column-gap: 12px; }
+.passos li::before { content: counter(p); grid-row: span 2; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; font-weight: 700; font-size: 14px; background: #ffffff1a; }
+.passos span { color: var(--muted); font-size: 14.5px; line-height: 1.45; }
+.troca-pendente .caixa-presente.pequena { font-size: 44px; line-height: 1.2; margin-bottom: 8px; animation: none; transform: none; }

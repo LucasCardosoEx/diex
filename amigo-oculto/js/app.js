@@ -7,7 +7,7 @@
 
 const CFG = window.AO_CONFIG;
 // Versão deste código. Precisa ser igual ao versao.json e aos ?v= do index.html.
-const VERSAO = "20261231f";
+const VERSAO = "20261231h";
 const $ = (s) => document.querySelector(s);
 const BUCKET = "ao-capas";
 const PRINTS = "ao-prints";
@@ -247,7 +247,7 @@ function inscricaoAberta() {
   return edicao && edicao.fase === "inscricao" && !passou(edicao.inscricao_ate);
 }
 function escolhaAberta() {
-  return edicao && edicao.fase === "sorteado" && !passou(edicao.escolha_ate);
+  return edicao && edicao.fase === "sorteado" && !edicao.bloqueada && !passou(edicao.escolha_ate);
 }
 
 // Cronograma: só aparecem as datas definidas (igual ao prazo do Awards).
@@ -283,6 +283,7 @@ function cronograma() {
 // Texto do topo do Início, conforme a fase e os prazos
 function subtituloInicio() {
   const prazo = dataBR(edicao.prazo);
+  if (edicao.bloqueada) return `A revelação está acontecendo na call. Prazo para zerar: ${prazo}.`;
   if (edicao.fase === "inscricao") {
     if (!inscricaoAberta())
       return `As inscrições encerraram em ${textoData(edicao.inscricao_ate)}. ` +
@@ -585,10 +586,21 @@ async function verificarAdmin() {
       .maybeSingle();
     souAdmin = !error && !!data;
   }
+  conferirBloqueio(edicao);
 }
 
+// Revelada, mas o admin ainda não liberou (a call está rolando): para os outros, a edição segue em segredo.
+// O banco também não entrega os pares; aqui é só para as telas mostrarem o aviso certo.
+function conferirBloqueio(ed) {
+  if (!ed) return;
+  ed.faseReal = ed.faseReal || ed.fase;
+  ed.bloqueada = ed.faseReal === "encerrado" && ed.liberada === false && !souAdmin;
+  ed.fase = ed.bloqueada ? "sorteado" : ed.faseReal;
+}
+const AVISO_BLOQUEIO = "O resultado já saiu, mas está bloqueado até terminar a revelação em call.";
+
 const COLS_EDICAO = "ano,fase,prazo,sorteado_em,encerrado_em";
-const COLS_NOVAS = ",escolheram,versao,inscricao_ate,sorteio_em,escolha_ate";
+const COLS_NOVAS = ",escolheram,versao,inscricao_ate,sorteio_em,escolha_ate,liberada";
 async function buscarEdicao() {
   const cols = colunasNovas ? COLS_EDICAO + COLS_NOVAS : COLS_EDICAO;
   const r = await sb
@@ -607,7 +619,7 @@ async function buscarEdicao() {
 
 // Pares com os campos novos; se o setup ainda for antigo, tenta com menos colunas
 const NIVEIS_PARES = [
-  ",nota,prints,capa_pasta,trocado_em,troca_status,troca_motivo,troca_texto,troca_ate,jogo_antigo,escolheu_sozinho,jogo_previo",
+  ",nota,prints,capa_pasta,trocado_em,troca_status,troca_motivo,troca_texto,troca_ate,jogo_antigo,jogos_antigos,escolheu_sozinho,jogo_previo",
   ",nota,prints,capa_pasta,trocado_em,troca_status,troca_motivo,troca_texto,troca_ate,jogo_antigo,escolheu_sozinho",
   ",nota,prints,capa_pasta,trocado_em",
   ",nota,prints,capa_pasta",
@@ -676,7 +688,7 @@ function carregar() {
 async function carregarTudo() {
   const [e, rev, hist] = await Promise.all([
     buscarEdicao(),
-    sb.from("ao_edicoes").select("ano,prazo,fase,encerrado_em").eq("fase", "encerrado").order("ano", { ascending: false }),
+    sb.from("ao_edicoes").select("ano,prazo,fase,encerrado_em,liberada").eq("fase", "encerrado").order("ano", { ascending: false }),
     historico.length
       ? { data: historico }
       : sb.from("ao_historico").select("ano,ordem,nome,usuario,avatar,escolheu,jogo,capa,status").order("ano").order("ordem"),
@@ -695,6 +707,7 @@ async function carregarTudo() {
   }
   aviso("");
   const novaEdicao = e.data;
+  conferirBloqueio(novaEdicao);
   let np = [],
     npr = [],
     nsg = [],
@@ -777,7 +790,7 @@ async function carregarTudo() {
   pendentes = npend;
   contagem = nct;
   carregou = true;
-  ultimaVersao = edicao ? `${edicao.fase}:${edicao.versao ?? ""}` : "";
+  ultimaVersao = edicao ? `${edicao.faseReal}:${edicao.versao ?? ""}` : "";
   ultimaCarga = Date.now();
   render();
   if (window.fimCarregamento) window.fimCarregamento();
@@ -1412,27 +1425,50 @@ async function desfazerSorteio() {
     carregar();
 }
 
+// Na call, só o admin vê a revelação. Marcar aqui libera para todo mundo.
+function caixaLiberar() {
+  const l = el("label", "confirma liberar"),
+    x = el("input"),
+    t = el("span");
+  x.type = "checkbox";
+  x.checked = edicao.liberada !== false;
+  x.onchange = async () => {
+    const liberar = x.checked;
+    const certo = await pergunta(
+      liberar ? "Liberar a revelação?" : "Bloquear a revelação?",
+      liberar ? "Todo mundo passa a ver quem tirou quem e os jogos." : "Só você volta a ver os pares e os jogos desta edição.",
+      { ok: liberar ? "Liberar" : "Bloquear", icone: liberar ? "🎉" : "🔒" },
+    );
+    if (certo && (await chamar("ao_liberar_revelacao", { p_ano: edicao.ano, p_liberar: liberar }, liberar ? "Liberado para todo mundo! 🎉" : "Só você está vendo agora.")))
+      return carregar();
+    x.checked = !liberar;
+  };
+  t.append(
+    el("b", null, "Permitir usuários ver a revelação"),
+    el("small", "hint", x.checked ? "Todo mundo já consegue ver." : "Por enquanto só você vê. Marque quando a revelação na call terminar."),
+  );
+  l.append(x, t);
+  return l;
+}
 async function encerrar() {
   const faltam = contagem ? contagem.participantes - contagem.escolheram : 0;
   const ok = faltam
     ? await pergunta(
         `Ainda faltam ${faltam} pessoa(s)`,
-        "Encerrar mesmo assim? Quem não escolheu fica sem jogo.",
+        "Encerrar mesmo assim? Quem não escolheu fica sem jogo. Só você vê o resultado até liberar no admin.",
         { ok: "Encerrar assim mesmo", perigo: true, icone: "⚠️" },
       )
-    : await pergunta("Encerrar e revelar?", "O resultado aparece para todo mundo.", { ok: "Revelar", icone: "🎉" });
+    : await pergunta("Encerrar e revelar?", "Só você vê o resultado, para mostrar na call. Depois, libere para todo mundo no admin.", { ok: "Revelar", icone: "🎉" });
   if (!ok) return;
   if (
     await chamar(
       "ao_encerrar",
       { p_ano: edicao.ano, p_forcar: faltam > 0 },
-      "Encerrado! O resultado saiu. 🎉",
+      "Revelação pronta! Só você está vendo. 🎉",
     )
   ) {
     location.hash = "#/revelacao";
-    const ano = edicao.ano;
     await carregar();
-    publicarCapas(ano, pares);
   }
 }
 
@@ -1750,8 +1786,9 @@ async function publicarCapas(ano, lista) {
     const { data: ja } = await sb.storage.from(PUBLICO).list(`${ano}/capas`, { limit: 200 });
     const existe = new Set((ja || []).map((f) => f.name.replace(/\.[a-z]+$/, "")));
     for (const p of lista) {
-      // depois de uma troca, a capa do jogo novo vai como "<id>-2"
-      const nome = p.jogo_antigo ? p.tirou + "-2" : p.tirou;
+      // depois de uma troca, a capa do jogo novo vai como "<id>-2", "-3" e "-4"
+      const trocas = (p.jogos_antigos || (p.jogo_antigo ? [1] : [])).length;
+      const nome = trocas ? `${p.tirou}-${trocas + 1}` : p.tirou;
       if (!p.capa || existe.has(nome)) continue;
       const ext = p.capa.endsWith(".jpg") ? "jpg" : "webp";
       const { data: arq, error } = await sb.storage.from(p.capa_pasta || BUCKET).download(p.capa);
@@ -1839,7 +1876,7 @@ function renderAbas(rota) {
   nav.replaceChildren();
   const abas = [["", "Início"]];
   if (edicao && session && participo()) abas.push(["sugestoes", "Sugestões"]);
-  if (edicao && edicao.fase === "encerrado") {
+  if (edicao && edicao.faseReal === "encerrado") {
     abas.push(["revelacao", "Revelação"], ["progresso", "Progresso"]);
     if (session && !participo()) abas.push(["sugestoes", "Sugestões"]);
   }
@@ -1954,6 +1991,8 @@ function viewInicio() {
   if (edicao.fase === "inscricao") {
     if (session && (participo() || inscricaoAberta())) app.append(formInscricao());
     else if (session) app.append(avisoFechado("🔒", "Inscrições encerradas", "Essa edição já fechou. Fica para a próxima! Você ainda pode acompanhar tudo por aqui."));
+  } else if (edicao.bloqueada) {
+    app.append(avisoFechado("🔒", "Revelação em andamento", AVISO_BLOQUEIO));
   } else if (edicao.fase === "sorteado") {
     if (session && participo()) app.append(cartaoSorteio(), formInscricao(true));
     else if (session) app.append(cartaoEntrarAtrasado());
@@ -2006,7 +2045,7 @@ function cartaoEntrarAtrasado() {
   f.noValidate = true;
   [
     ["plataformas", "Onde você joga", "Ex.: PC, PS5, Switch", 200, false],
-    ["gosta", "Do que você curte", "Ex.: RPG, metroidvania, jogos curtos", 400, true],
+    ["gosta", "O que você curte", "Ex.: RPG, metroidvania, jogos curtos", 400, true],
     ["evita", "O que você não quer", "Ex.: terror, jogo online, já zerei Elden Ring", 400, true],
   ].forEach(([nome, rotulo, dica, max, grande]) => {
     const l = el("label", "campo");
@@ -2044,7 +2083,7 @@ function avisoFechado(icone, titulo, texto) {
 
 const CAMPOS_PERFIL = [
   ["plataformas", "Onde você joga", "Ex.: PC, PS5, Switch", 200, false],
-  ["gosta", "Do que você curte", "Ex.: RPG, metroidvania, jogos curtos", 400, true],
+  ["gosta", "O que você curte", "Ex.: RPG, metroidvania, jogos curtos", 400, true],
   ["evita", "O que você não quer", "Ex.: terror, jogo online, jogos muito longos", 400, true],
 ];
 const CAMPOS_EXTRAS = [
@@ -2066,6 +2105,38 @@ function camposPerfil(f, meu, lista) {
 }
 
 // depoisDoSorteio: versão recolhida no Início, sem cancelar inscrição
+// ---------- "?" da inscrição: como o evento funciona (para mudar o texto, é só mexer aqui) ----------
+function passosDoEvento() {
+  const ate = (d, antes) => (d ? ` ${antes} ${textoData(d)}.` : "");
+  return [
+    ["Inscrição", "Conte onde você joga, o que curte e o que não quer." + ate(edicao.inscricao_ate, "Vai até")],
+    ["Sugestões", "Guarde ideias de jogos para cada participante. Só você vê, e já ajuda se você tirar aquela pessoa."],
+    ["Sorteio", "Cada um tira uma pessoa, em segredo." + ate(edicao.sorteio_em, "É em")],
+    ["Escolha do jogo", "Escolha um jogo para quem você tirou. Ele precisa rodar para a pessoa, e ela não pode ter zerado." + ate(edicao.escolha_ate, "Vai até")],
+    ["Revelação", "Todo mundo junto na call, para descobrir quem tirou quem e qual jogo ganhou."],
+    ["Desafio", `Zere o jogo que você recebeu até ${dataBR(edicao.prazo)} e vá marcando o seu progresso aqui no site.`],
+  ];
+}
+function botaoAjuda() {
+  const b = botao("?", "ajuda-bt", () => {
+    const d = $("#janela-ajuda"),
+      lista = el("ol", "passos");
+    passosDoEvento().forEach(([t, x]) => {
+      const li = el("li");
+      li.append(el("b", null, t), el("span", null, x));
+      lista.append(li);
+    });
+    $("#ajuda-corpo").replaceChildren(
+      lista,
+      el("p", "hint", `Já zerou o jogo que ganhou ou ele não roda? Depois da revelação dá para pedir troca, até ${MAX_TROCAS} vezes, e o admin aprova.`),
+    );
+    $("#ajuda-fechar").onclick = () => d.close();
+    d.showModal();
+  });
+  b.setAttribute("aria-label", "Como funciona o Amigo Oculto");
+  b.dataset.dica = "Como funciona";
+  return b;
+}
 function formInscricao(depoisDoSorteio = false) {
   const meu = participantes.find((p) => p.user_id === meuId());
   const c = el(depoisDoSorteio ? "details" : "section", "cartao destaque presente" + (depoisDoSorteio ? " perfil-recolhido" : ""));
@@ -2074,8 +2145,10 @@ function formInscricao(depoisDoSorteio = false) {
   } else {
     if (meu && !inscricaoAberta())
       c.append(el("p", "selo-fechado", "🔒 Inscrições encerradas: você está dentro! Ainda dá para editar o seu perfil."));
+    const topo = el("div", "titulo-ajuda");
+    topo.append(el("h2", null, meu ? "Seu perfil" : "Quero participar"), botaoAjuda());
     c.append(
-      el("h2", null, meu ? "Seu perfil" : "Quero participar"),
+      topo,
       el("p", "hint", "Tudo opcional e livre. Ajuda quem te tirar a acertar no jogo."),
     );
   }
@@ -2401,6 +2474,7 @@ function painelTrocasPrevias() {
 }
 
 // Quem recebeu: pedir troca ("já zerei" / "não roda") ou ver como está o pedido
+const MAX_TROCAS = 3; // por pessoa em cada edição (o banco também confere)
 function blocoTroca(p) {
   const box = el("div", "troca");
   if (p.troca_status === "pedida") {
@@ -2416,7 +2490,14 @@ function blocoTroca(p) {
     box.append(el("p", "hint", "O admin recusou a troca: esse continua sendo o seu jogo."));
     return box;
   }
-  if (p.troca_status || !nivelTroca() || edicaoAcabou(edicao)) return box;
+  const usadas = (p.jogos_antigos || []).length,
+    restam = MAX_TROCAS - usadas;
+  if (!p.jogo || !nivelTroca() || edicaoAcabou(edicao)) return box;
+  if (restam <= 0) {
+    box.append(el("p", "hint", `Você já usou as ${MAX_TROCAS} trocas desta edição.`));
+    return box;
+  }
+  const quantas = restam === 1 ? "Essa é a sua última troca." : `Você ainda tem ${restam} trocas nesta edição.`;
   const abrir = botao("Já zerei / não roda? Pedir troca", "ghost pequeno", () => {
     abrir.remove();
     const f = el("form", "form-troca");
@@ -2442,7 +2523,7 @@ function blocoTroca(p) {
     txt.oninput = validar;
     validar();
     f.append(
-      el("p", "hint", `Só se você já zerou ou não roda mesmo. Dá para pedir só uma vez. Se o admin aprovar, ${perfil(p.quem).nick} escolhe outro jogo em até ${DIAS_TROCA} dias.`),
+      el("p", "hint", `Só se você já zerou ou não roda mesmo. ${quantas} Se o admin aprovar, ${perfil(p.quem).nick} escolhe outro jogo em até ${DIAS_TROCA} dias.`),
       motivos,
       txt,
     );
@@ -2451,7 +2532,7 @@ function blocoTroca(p) {
       e.preventDefault();
       const certeza = await pergunta(
         "Pedir troca mesmo?",
-        "A troca é só para quando você já zerou o jogo ou ele realmente não roda. Não vale pedir porque não curtiu a escolha: faz parte da brincadeira jogar o que te deram 😉 Dá para pedir uma vez só.",
+        `A troca é só para quando você já zerou o jogo ou ele realmente não roda. Não vale pedir porque não curtiu a escolha: faz parte da brincadeira jogar o que te deram 😉 ${quantas}`,
         { ok: motivo === "zerado" ? "Já zerei, pedir troca" : "Não roda, pedir troca", icone: "🔁" },
       );
       if (!certeza) return;
@@ -2591,6 +2672,10 @@ function viewSugestoes() {
     return;
   }
 
+  if (edicao.bloqueada) {
+    app.append(cabecalho("Sugestões"), avisoFechado("🔒", "Ainda é segredo", AVISO_BLOQUEIO));
+    return;
+  }
   if (edicao.fase === "encerrado") {
     app.append(cabecalho("Sugestões", "As listas que cada um montou, agora liberadas para todo mundo."));
     const montar = (p) => {
@@ -2959,6 +3044,10 @@ function revelarJogo() {
 
 function viewRevelacao() {
   const app = $("#app");
+  if (edicao && edicao.bloqueada) {
+    app.append(cabecalho("Revelação"), avisoFechado("🔒", "Ainda é segredo", AVISO_BLOQUEIO));
+    return;
+  }
   if (!edicao || edicao.fase !== "encerrado") {
     app.append(cabecalho("Revelação", "A revelação aparece aqui quando o admin encerrar."));
     return;
@@ -2970,7 +3059,9 @@ function viewRevelacao() {
   app.append(
     cabecalho(
       "Revelação",
-      "Um par de cada vez, seguindo a corrente: primeiro quem a pessoa tirou, depois o jogo. Ótimo para fazer em call.",
+      edicao.liberada === false
+        ? "Só você está vendo. Quando terminar a call, libere para todo mundo no admin."
+        : "Um par de cada vez, seguindo a corrente: primeiro quem a pessoa tirou, depois o jogo. Ótimo para fazer em call.",
     ),
   );
 
@@ -3043,7 +3134,7 @@ function cartaoProgresso(p, meu) {
     el("p", "hint", p.escolheu_sozinho ? "escolhido por quem recebeu (troca)" : "escolhido por " + perfil(p.quem).nick),
   );
   if (p.jogo_previo) t.append(el("p", "hint troca-era", `🔁 Trocou antes da revelação (era ${p.jogo_previo})`));
-  if (p.jogo_antigo) t.append(el("p", "hint troca-era", `🔁 Trocado: era ${p.jogo_antigo}`));
+  if (p.jogo_antigo) t.append(el("p", "hint troca-era", `🔁 Trocado: era ${(p.jogos_antigos || [p.jogo_antigo]).join(", depois ")}`));
   if (meu) t.append(extrasDoJogo(p));
   if (meu && !edicaoAcabou(edicao)) t.append(seletorStatus(p.status));
   else t.append(el("span", "pill " + p.status, rotuloStatus(p.status)));
@@ -3069,6 +3160,10 @@ function primeiroAZerar() {
 
 function viewProgresso() {
   const app = $("#app");
+  if (edicao && edicao.bloqueada) {
+    app.append(cabecalho("Progresso"), avisoFechado("🔒", "Ainda é segredo", AVISO_BLOQUEIO));
+    return;
+  }
   if (!edicao || edicao.fase !== "encerrado" || !session) {
     app.append(cabecalho("Progresso", "O progresso aparece depois da revelação."));
     return;
@@ -3217,7 +3312,7 @@ function cartaoResultadoPar(p, ed) {
 
 // Edições da aba: a atual (se ainda não revelou) aparece como "em andamento"
 function edicoesDaAba() {
-  const lista = [...edicoesReveladas];
+  const lista = edicoesReveladas.filter((e) => e.liberada !== false || souAdmin);
   // edições antigas (antes do site); prazo: fim do ano seguinte
   [...new Set(historico.map((h) => h.ano))].forEach((ano) => {
     if (!lista.some((e) => e.ano === ano)) lista.push({ ano, prazo: `${ano + 1}-12-31`, historico: true });
@@ -3349,8 +3444,8 @@ function painelAndamento(ed) {
     inscricao: inscricaoAberta() ? "Inscrições abertas" : "Inscrições encerradas · aguardando o sorteio",
     sorteado: "Sorteio feito · escolhendo os jogos",
   }[ed.fase];
-  painel.append(el("p", "res-fase", "⏳ " + fase));
-  if (ed.fase === "sorteado") painel.append(barraContagem());
+  painel.append(el("p", "res-fase", ed.bloqueada ? "🔒 " + AVISO_BLOQUEIO : "⏳ " + fase));
+  if (ed.fase === "sorteado" && !ed.bloqueada) painel.append(barraContagem());
   const montar = (p) => {
     const c = el("article", "res-item espera");
     const pes = el("div", "res-pessoa espera");
@@ -3366,7 +3461,8 @@ function painelAndamento(ed) {
   };
   const g = paginar("ao-espera", participantes, montar, el("div", "res-grade"), { base: 6 });
   if (!participantes.length) g.append(el("p", "hint", "Ninguém se inscreveu ainda."));
-  painel.append(g, el("p", "res-fase sub", "Em andamento · o resultado aparece aqui na revelação"));
+  painel.append(g);
+  if (!ed.bloqueada) painel.append(el("p", "res-fase sub", "Em andamento · o resultado aparece aqui na revelação"));
   return painel;
 }
 
@@ -3385,7 +3481,7 @@ function viewResultados() {
   const h = el("section", "hero com-acao"),
     linha = el("div", "linha-frase"),
     lado = el("div", "relatorios");
-  if (dela) lado.append(...[souAdmin && botaoPostar(ed, dela), botaoBaixar(ed, dela)].filter(Boolean));
+  if (dela) lado.append(...[souAdmin && ed.liberada !== false && botaoPostar(ed, dela), botaoBaixar(ed, dela)].filter(Boolean));
   // qual edição está na tela e o que cada cor quer dizer
   const frase = el("div", "res-frase");
   frase.append(el("p", "sub", `Amigo Oculto DiEx ${ed.ano}`));
@@ -3791,12 +3887,10 @@ function viewAdmin() {
         if (ok) await chamar("ao_postar_resultado", { p_ano: edicao.ano }, "Resultado postado no Discord! 🎉");
       });
       texto.dataset.dica = "Manda em forma de mensagem os resultados";
-      acoes.append(
-        texto,
-        botaoBaixar(edicao, pares),
-        botaoPostar(edicao, pares),
-      );
-      publicarCapas(edicao.ano, pares);
+      const solta = edicao.liberada !== false;
+      acoes.append(...[solta && texto, botaoBaixar(edicao, pares), solta && botaoPostar(edicao, pares)].filter(Boolean));
+      if (solta) publicarCapas(edicao.ano, pares);
+      if (colunasNovas) c.append(caixaLiberar());
       c.append(acoes, el("p", "hint", "Edição encerrada. Para começar outra, use \"Abrir nova edição\"."));
       c.append(blocoPrazo());
       if (nivelTroca()) c.append(painelTrocas());
