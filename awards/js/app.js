@@ -187,7 +187,14 @@ const trofeu = (grande) => EV.trofeu && el("img", { class: "trofeu", src: RAIZ +
 // embaixo do título: a frase à esquerda e, à direita, o que vale para a página inteira (baixar)
 const frase1 = (texto, ...botoes) => { const b = botoes.filter(Boolean); return el("div", { class: "linha-frase" }, texto && el("p", {}, texto), b.length > 0 && relatorios(...b)); };
 const relatorios = (...botoes) => el("div", { class: "relatorios" }, botoes);
-const baixarBt = (texto, fn) => { const b = bt(texto, fn, "vazio"); b.prepend(desenho("M12 4v11M7 11l5 5 5-5M5 20h14")); return b; };
+// o que vem em cada download, no tooltip
+const DICA_BAIXAR = {
+  "Baixar meus votos": "Baixa os seus votos em uma imagem JPG",
+  "Baixar quem mais acertou": "Baixa o ranking de acertos em uma imagem JPG",
+  "Baixar cartela": "Baixa a cartela do BingEx em uma imagem JPG",
+  [EV.baixarVenc]: "Baixa os vencedores de todas as categorias em uma imagem JPG",
+};
+const baixarBt = (texto, fn, dica = DICA_BAIXAR[texto]) => { const b = bt(texto, fn, "vazio"); if (dica) b.dataset.dica = dica; b.prepend(desenho("M12 4v11M7 11l5 5 5-5M5 20h14")); return b; };
 function quadro(href, arte, nome, linhas, classe = "") {
   return el("li", {}, el("a", { class: ("cat " + classe).trim(), href }, el("span", { class: "arte" }, arte), el("span", { class: "legenda" }, el("b", {}, nome), linhas)));
 }

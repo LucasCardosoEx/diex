@@ -7,7 +7,7 @@
 
 const CFG = window.QZ_CONFIG;
 // Versão deste código. Precisa ser igual ao versao.json e aos ?v= do index.html.
-const VERSAO = "20261230l";
+const VERSAO = "20261231a";
 const $ = (s) => document.querySelector(s);
 const MAX_TEXTO = 2000;
 
@@ -1319,7 +1319,9 @@ function cartaoResultado() {
   }
   if (aprovado) {
     const a = el("div", "acoes");
-    a.append(botao("🎓 Baixar certificado", "primario", () => baixarCertificado(t)));
+    const cert = botao("🎓 Baixar certificado", "primario", () => baixarCertificado(t));
+    cert.dataset.dica = "Baixa o certificado em uma imagem PNG";
+    a.append(cert);
     c.append(a);
   }
   return c;

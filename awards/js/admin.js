@@ -266,7 +266,7 @@ function participantes(e, d) {
   return secao(`Quem votou em ${e.ano}`,
     l.length ? paginar("votou" + EV.p + e.ano, l, ([p, f]) => el("li", {}, foto(p, 64), el("div", {}, el("b", {}, p.nick),
       f.length ? el("details", {}, el("summary", {}, `${f.length === 1 ? "Falta 1 categoria" : `Faltam ${f.length} de ${total}`}`), el("ul", {}, f.map((c) => el("li", {}, c.nome)))) : el("span", {}, "Votou em todas")),
-      baixarBt("Baixar votos", () => baixarVotos(e, d, p))), el("ul", { class: "linhas-adm quem-votou" })) : el("p", {}, "Ninguém ainda."),
+      baixarBt("Baixar votos", () => baixarVotos(e, d, p), `Baixa os votos de ${p.nick} em uma imagem JPG`)), el("ul", { class: "linhas-adm quem-votou" })) : el("p", {}, "Ninguém ainda."),
     fora.length > 0 && !e.fechada && el("div", { class: "nao-votou" }, el("h3", {}, `Ainda não votaram (${fora.length})`), paginar("faltam" + EV.p + e.ano, fora, (p) => el("li", {}, foto(p, 64), el("b", {}, p.nick)), el("ul", { class: "linhas-adm" }))));
 }
 function painelBot(b) {

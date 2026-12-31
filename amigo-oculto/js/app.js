@@ -7,7 +7,7 @@
 
 const CFG = window.AO_CONFIG;
 // Versão deste código. Precisa ser igual ao versao.json e aos ?v= do index.html.
-const VERSAO = "20261230l";
+const VERSAO = "20261231a";
 const $ = (s) => document.querySelector(s);
 const BUCKET = "ao-capas";
 const PRINTS = "ao-prints";
@@ -1699,6 +1699,7 @@ async function gerarRelatorio(comAvatares = true, ed = edicao, todos = pares) {
 // o nome diz o que vem na imagem: como cada um terminou naquela edição
 function botaoBaixar(ed, lista) {
   const b = botao(`Baixar resultados de ${ed.ano}`, "ghost baixar", () => baixarRelatorio(b, ed, lista));
+  b.dataset.dica = `Baixa o relatório de ${ed.ano} em uma imagem PNG`;
   b.insertAdjacentHTML("afterbegin", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>');
   return b;
 }
@@ -1803,11 +1804,12 @@ async function postarRelatorio(b, ed = edicao, todos = pares) {
     );
   }
   b.disabled = false;
-  b.textContent = "Postar no Discord";
+  b.textContent = "Postar relatório no Discord";
 }
 
 function botaoPostar(ed, todos) {
-  const b = botao("Postar no Discord", "discord", () => postarRelatorio(b, ed, todos));
+  const b = botao("Postar relatório no Discord", "discord", () => postarRelatorio(b, ed, todos));
+  b.dataset.dica = "Posta em forma de relatório PNG";
   return b;
 }
 
@@ -3778,15 +3780,17 @@ function viewAdmin() {
 
     if (edicao.fase === "encerrado") {
       const acoes = el("div", "acoes");
+      const texto = botao("📣 Postar resultado no Discord", "primario", async () => {
+        const ok = await pergunta(
+          "Postar o resultado no Discord?",
+          "Manda a lista de quem recebeu qual jogo. Faça isso depois de terminar a revelação na call. Os avisos de status (começou, zerou) só começam depois disso.",
+          { ok: "Postar", icone: "📣" },
+        );
+        if (ok) await chamar("ao_postar_resultado", { p_ano: edicao.ano }, "Resultado postado no Discord! 🎉");
+      });
+      texto.dataset.dica = "Manda em forma de mensagem os resultados";
       acoes.append(
-        botao("📣 Postar resultado no Discord", "primario", async () => {
-          const ok = await pergunta(
-            "Postar o resultado no Discord?",
-            "Manda a lista de quem recebeu qual jogo. Faça isso depois de terminar a revelação na call. Os avisos de status (começou, zerou) só começam depois disso.",
-            { ok: "Postar", icone: "📣" },
-          );
-          if (ok) await chamar("ao_postar_resultado", { p_ano: edicao.ano }, "Resultado postado no Discord! 🎉");
-        }),
+        texto,
         botaoBaixar(edicao, pares),
         botaoPostar(edicao, pares),
       );
