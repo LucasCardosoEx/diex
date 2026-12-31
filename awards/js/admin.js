@@ -278,5 +278,8 @@ function painelBot(b) {
     chave.setAttribute("aria-checked", String(quer));
     toast(quer ? "Bot ligado" : "Bot desligado");
   }));
-  return secao("Bot do Discord", el("div", { class: "linha-bot" }, chave, el("p", {}, b?.webhook ? "Avisa vencedores, BingEx e edição nova." : "Sem webhook por enquanto, então não tem como enviar nada.")));
+  // usado nos avisos "Faltam 3 dias" e "Começou o The Game Awards!"
+  const quando = el("input", { type: "datetime-local", value: paraCampo(b?.evento) });
+  return secao("Bot do Discord", el("div", { class: "linha-bot" }, chave, el("p", {}, b?.webhook ? "Avisa vencedores, BingEx, prazos e lembretes." : "Sem webhook por enquanto, então não tem como enviar nada.")),
+    b?.webhook && formulario(async () => { await chamar(EV.p + "bot_evento", { p_em: doCampo(quando.value) }); toast("Data salva"); }, "Salvar data", el("label", {}, "Começo do TGA (opcional)", quando)));
 }

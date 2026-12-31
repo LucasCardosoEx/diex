@@ -7,7 +7,7 @@
 
 const CFG = window.QZ_CONFIG;
 // Versão deste código. Precisa ser igual ao versao.json e aos ?v= do index.html.
-const VERSAO = "20261231c";
+const VERSAO = "20261231e";
 const $ = (s) => document.querySelector(s);
 const MAX_TEXTO = 2000;
 
@@ -955,11 +955,6 @@ async function mandarBoletim() {
   }
 }
 
-async function testarWebhook() {
-  const r = await chamar("qz_testar_webhook", {});
-  if (r) toast(typeof r === "string" ? r : "Teste enviado.");
-}
-
 // ---------------------------------------------------------------------
 //  Topo
 // ---------------------------------------------------------------------
@@ -1717,11 +1712,36 @@ function janelaProva() {
   return c;
 }
 
+// Bot do Discord: undefined (ainda não buscou), "carregando", null (falhou) ou { ligado, webhook }
+let botEstado;
+async function carregarBotEstado() {
+  const { data, error } = await sb.rpc("qz_bot_estado");
+  botEstado = error ? null : data;
+  if (rotaAtual() === "admin") render(true);
+}
 function janelaAviso() {
   const c = el("section", "f-cartao");
-  const a = el("div", "acoes");
-  a.append(botao("Testar webhook", "ghost", testarWebhook));
-  c.append(el("h2", null, "Aviso no Discord"), el("p", "hint", "Avisa quando alguém entrega e marca a pessoa no resultado."), a);
+  c.append(el("h2", null, "Bot do Discord"));
+  if (botEstado === undefined) {
+    botEstado = "carregando";
+    carregarBotEstado();
+  }
+  if (!botEstado || botEstado === "carregando") {
+    c.append(el("p", "hint", botEstado ? "Carregando o bot…" : "Não deu para carregar o bot. Atualize a página."));
+    return c;
+  }
+  const { ligado, webhook } = botEstado;
+  const chave = botao("", "interruptor", async () => {
+    if (!ligado && webhook && !(await pergunta("Ligar o bot?", "Os avisos passam a ir para o canal do Discord.", { ok: "Ligar", icone: "🤖" }))) return;
+    if (await chamar("qz_ligar_bot", { p_ligado: !ligado }, ligado ? "Bot desligado." : "Bot ligado.")) carregarBotEstado();
+  });
+  chave.setAttribute("role", "switch");
+  chave.setAttribute("aria-checked", String(ligado));
+  chave.setAttribute("aria-label", "Avisos no Discord");
+  chave.append(el("i"));
+  const linha = el("div", "linha-bot");
+  linha.append(chave, el("p", "hint", webhook ? "Avisa quando alguém entrega e marca a pessoa no resultado." : "Sem webhook por enquanto, então não tem como enviar nada."));
+  c.append(linha);
   return c;
 }
 
