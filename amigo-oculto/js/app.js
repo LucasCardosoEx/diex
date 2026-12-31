@@ -7,7 +7,7 @@
 
 const CFG = window.AO_CONFIG;
 // Versão deste código. Precisa ser igual ao versao.json e aos ?v= do index.html.
-const VERSAO = "20261231j";
+const VERSAO = "20261231k";
 const $ = (s) => document.querySelector(s);
 const BUCKET = "ao-capas";
 const PRINTS = "ao-prints";
@@ -685,6 +685,23 @@ function carregar() {
   return carregando;
 }
 
+// A última edição revelada continua valendo (status e troca) mesmo com a próxima já aberta
+let edAnterior = null;
+let participantesAnt = [];
+async function carregarAnterior(atual) {
+  const ed = session && atual && edicoesReveladas.find((e) => e.ano < atual.ano && e.liberada !== false && !edicaoAcabou(e));
+  if (!ed) return void (edAnterior = null);
+  const [r, p] = await Promise.all([buscarPares(ed.ano), buscarParticipantes(ed.ano)]);
+  if (r.error) return;
+  const lista = r.data || [];
+  const faltam = [...new Set(lista.flatMap((x) => [x.quem, x.tirou]))].filter((id) => !perfis[id]);
+  if (faltam.length) ((await sb.from("perfis").select("id,nick,avatar").in("id", faltam)).data || []).forEach((x) => (perfis[x.id] = x));
+  await carregarImagensPares(lista);
+  edAnterior = ed;
+  participantesAnt = p.data || [];
+  resultados.set(ed.ano, lista);
+}
+
 async function carregarTudo() {
   const [e, rev, hist] = await Promise.all([
     buscarEdicao(),
@@ -776,6 +793,8 @@ async function carregarTudo() {
         carregarCapas(nsg.flatMap((x) => x.prints || []), PRINTS),
       ]);
   }
+
+  await carregarAnterior(novaEdicao);
 
   // só conta se for a mesma edição: apagar ou abrir outra não é "o resultado saiu"
   const mudouFase = edicao && novaEdicao && edicao.ano === novaEdicao.ano && edicao.fase !== novaEdicao.fase;
@@ -1161,14 +1180,22 @@ async function mudarStatus(status) {
 }
 
 // ----- Abrir o presente (primeira vez que vê quem tirou) -----
-// Modo discreto: esconde quem você tirou e o jogo (para chamada com tela compartilhada)
+// Quem você tirou e o jogo ficam sempre ocultos: só aparecem depois de clicar em "Mostrar",
+// e voltam a se esconder ao recarregar, sair da aba ou voltar para o site (a galera transmite a tela).
+let mostrandoSorteio = false; // de propósito, não fica guardado no navegador
 function discreto() {
-  return lerLocal("ao_discreto") === "1";
+  return !mostrandoSorteio;
+}
+function esconderSorteio() {
+  if (!mostrandoSorteio) return;
+  mostrandoSorteio = false;
+  const c = document.querySelector(".sorteio");
+  if (c) c.replaceWith(cartaoSorteio()); // só o cartão, para não perder o que estiver digitado
+  else if (rotaAtual() === "sugestoes") render(true);
 }
 function botaoDiscreto() {
   const b = botao("🙈 Ocultar", "ghost pequeno botao-discreto", () => {
-    gravarLocal("ao_discreto", "1");
-    render(true);
+    esconderSorteio();
   });
   b.replaceChildren("🙈", el("span", "rotulo", " Ocultar"));
   b.setAttribute("aria-label", "Ocultar quem você tirou");
@@ -1183,6 +1210,7 @@ function chavePresente() {
 }
 function abrirPresente() {
   gravarLocal(chavePresente(), "1");
+  mostrandoSorteio = true;
   confete(90);
   render(true);
   const c = document.querySelector(".sorteio");
@@ -1197,7 +1225,10 @@ let capaPrint = null; // print usado como capa principal
 
 // modo: null (escolha normal), "troca" (escolher outro depois de uma troca) ou "sozinho" (plano B)
 let modoEscolha = null;
-function abrirEscolha(tirou, modo = null, par = null) {
+let edEscolha = null; // edição do jogo que está sendo escolhido (a atual ou a anterior, numa troca)
+function abrirEscolha(tirou, modo = null, par = null, ed = edicao) {
+  edEscolha = ed;
+  const daAtual = ed.ano === edicao.ano;
   const d = $("#janela-jogo");
   $("#form-jogo").reset();
   capaPronta = null;
@@ -1207,7 +1238,7 @@ function abrirEscolha(tirou, modo = null, par = null) {
   $("#janela-titulo").textContent = modo === "troca" ? "Escolher outro jogo" : modo === "sozinho" ? "Escolher o seu jogo" : "Escolher o jogo";
   $("#janela-para").textContent = modo === "sozinho" ? "Para você mesmo" : "Para " + perfil(tirou).nick;
   // lembrete: o que a pessoa já zerou e no que roda (e o motivo da troca)
-  const alvo = participantes.find((p) => p.user_id === tirou) || {};
+  const alvo = (daAtual ? participantes : participantesAnt).find((p) => p.user_id === tirou) || {};
   const lem = $("#jogo-lembrete");
   lem.replaceChildren();
   if (par && par.jogo_antigo)
@@ -1226,7 +1257,7 @@ function abrirEscolha(tirou, modo = null, par = null) {
   }
   lem.hidden = !lem.childElementCount;
   // sugestões que eu fiz para essa pessoa
-  const minhas = sugestoes.filter((x) => x.autor === meuId() && x.para === tirou);
+  const minhas = daAtual ? sugestoes.filter((x) => x.autor === meuId() && x.para === tirou) : [];
   const box = $("#sug-opcoes");
   box.replaceChildren();
   $("#jogo-sugestoes").hidden = !minhas.length;
@@ -1347,7 +1378,7 @@ async function confirmarJogo() {
   let enviou = false;
   if (capaPronta) {
     const ext = capaPronta.type === "image/webp" ? "webp" : "jpg";
-    caminho = `${edicao.ano}/${meuId()}/${crypto.randomUUID()}.${ext}`;
+    caminho = `${edEscolha.ano}/${meuId()}/${crypto.randomUUID()}.${ext}`;
     const envio = await sb.storage.from(BUCKET).upload(caminho, capaPronta, {
       contentType: capaPronta.type,
       cacheControl: "31536000",
@@ -1362,7 +1393,7 @@ async function confirmarJogo() {
     enviou = true;
   }
 
-  const args = { p_ano: edicao.ano, p_jogo: nome, p_capa: caminho };
+  const args = { p_ano: edEscolha.ano, p_jogo: nome, p_capa: caminho };
   if (paresNovos) {
     args.p_nota = $("#jogo-nota").value;
     args.p_prints = escolhaSug ? escolhaSug.prints : [];
@@ -1957,6 +1988,29 @@ function cartaoPerfil(p) {
   return c;
 }
 
+// Com a próxima edição aberta, o desafio da anterior continua aqui: status e pedido de troca
+function cartaoDesafioAnterior() {
+  const lista = edAnterior && resultados.get(edAnterior.ano);
+  if (!lista) return [];
+  const ed = edAnterior,
+    p = lista.find((x) => x.tirou === meuId()),
+    pendente = cartaoTrocaPendente(ed, lista);
+  const c = p && p.jogo && el("section", "cartao desafio-anterior");
+  if (c) {
+    const box = el("div", "recebido"),
+      x = el("div");
+    x.append(
+      el("p", "eyebrow", "Seu desafio de " + ed.ano),
+      el("h3", "jogo-nome", p.jogo),
+      el("p", "hint", `${p.escolheu_sozinho ? "Escolhido por você" : "Escolhido por " + perfil(p.quem).nick}. Zerar até ${dataBR(ed.prazo)}.`),
+      seletorStatus(p.status, (k) => mudarStatusDe(ed, p, k)),
+      blocoTroca(p, ed),
+    );
+    box.append(imgCapa(p.capa, p.jogo, "media"), x);
+    c.append(box);
+  }
+  return [pendente, c].filter(Boolean);
+}
 function viewInicio() {
   const app = $("#app");
 
@@ -2003,6 +2057,9 @@ function viewInicio() {
     if (troca) app.append(troca);
     app.append(cartaoResultado());
   }
+
+  const anterior = cartaoDesafioAnterior();
+  if (anterior.length) app.append(...anterior);
 
   const sec = el("section", "secao");
   sec.append(el("h2", null, `Participantes (${participantes.length})`));
@@ -2200,7 +2257,7 @@ function cartaoSorteio() {
     const acoes = el("div", "acoes centro");
     acoes.append(
       botao("👀 Mostrar", "primario", () => {
-        gravarLocal("ao_discreto", "0");
+        mostrandoSorteio = true;
         render(true);
       }),
     );
@@ -2475,13 +2532,13 @@ function painelTrocasPrevias() {
 
 // Quem recebeu: pedir troca ("já zerei" / "não roda") ou ver como está o pedido
 const MAX_TROCAS = 3; // por pessoa em cada edição (o banco também confere)
-function blocoTroca(p) {
+function blocoTroca(p, ed = edicao) {
   const box = el("div", "troca");
   if (p.troca_status === "pedida") {
     box.append(
       el("p", "troca-aviso", `⏳ Você pediu troca (${MOTIVOS_TROCA[p.troca_motivo]}). Esperando o admin.`),
       botaoCancelar(async () => {
-        if (await chamar("ao_cancelar_troca", { p_ano: edicao.ano }, "Pedido de troca cancelado.")) carregar();
+        if (await chamar("ao_cancelar_troca", { p_ano: ed.ano }, "Pedido de troca cancelado.")) carregar();
       }, "Cancelar pedido de troca"),
     );
     return box;
@@ -2492,7 +2549,7 @@ function blocoTroca(p) {
   }
   const usadas = (p.jogos_antigos || []).length,
     restam = MAX_TROCAS - usadas;
-  if (!p.jogo || !nivelTroca() || edicaoAcabou(edicao)) return box;
+  if (!p.jogo || !nivelTroca() || edicaoAcabou(ed)) return box;
   if (restam <= 0) {
     box.append(el("p", "hint", `Você já usou as ${MAX_TROCAS} trocas desta edição.`));
     return box;
@@ -2536,7 +2593,7 @@ function blocoTroca(p) {
         { ok: motivo === "zerado" ? "Já zerei, pedir troca" : "Não roda, pedir troca", icone: "🔁" },
       );
       if (!certeza) return;
-      if (await chamar("ao_pedir_troca", { p_ano: edicao.ano, p_motivo: motivo, p_texto: txt.value }, "Pedido de troca enviado!"))
+      if (await chamar("ao_pedir_troca", { p_ano: ed.ano, p_motivo: motivo, p_texto: txt.value }, "Pedido de troca enviado!"))
         carregar();
     };
     box.append(f);
@@ -2550,12 +2607,12 @@ function nivelTroca() {
 }
 
 // Troca aprovada e ainda sem jogo novo: quem deu escolhe; passou o prazo, quem recebeu escolhe sozinho
-function cartaoTrocaPendente() {
-  if (!session || !edicao || edicao.fase !== "encerrado") return null;
+function cartaoTrocaPendente(ed = edicao, lista = pares) {
+  if (!session || !ed || ed.fase !== "encerrado") return null;
   const agora = Date.now();
   const pend = (p) => p.troca_status === "aprovada" && !p.jogo;
-  const dar = pares.find((p) => pend(p) && p.quem === meuId() && agora < new Date(p.troca_ate));
-  const meu = pares.find((p) => pend(p) && p.tirou === meuId());
+  const dar = lista.find((p) => pend(p) && p.quem === meuId() && agora < new Date(p.troca_ate));
+  const meu = lista.find((p) => pend(p) && p.tirou === meuId());
   if (!dar && !meu) return null;
   const c = el("section", "cartao destaque presente centro troca-pendente");
   if (dar) {
@@ -2569,7 +2626,7 @@ function cartaoTrocaPendente() {
       ),
     );
     const a = el("div", "acoes centro");
-    a.append(botao("Escolher outro jogo", "primario", () => abrirEscolha(dar.tirou, "troca", dar)));
+    a.append(botao("Escolher outro jogo", "primario", () => abrirEscolha(dar.tirou, "troca", dar, ed)));
     c.append(a);
   }
   if (meu && !dar) {
@@ -2587,7 +2644,7 @@ function cartaoTrocaPendente() {
     );
     if (passou) {
       const a = el("div", "acoes centro");
-      a.append(botao("Escolher meu jogo", "primario", () => abrirEscolha(meuId(), "sozinho", meu)));
+      a.append(botao("Escolher meu jogo", "primario", () => abrirEscolha(meuId(), "sozinho", meu, ed)));
       c.append(a);
     }
   }
@@ -3622,9 +3679,9 @@ function cartaoDatas() {
 }
 
 // Pedidos de troca de jogo (depois da revelação tudo já é público)
-function painelTrocas() {
+function painelTrocas(ed = edicao, lista = pares) {
   const box = el("div", "pedidos-entrada");
-  const pedidas = pares.filter((p) => p.troca_status === "pedida");
+  const pedidas = lista.filter((p) => p.troca_status === "pedida");
   box.append(el("h3", "mini", `Pedidos de troca de jogo (${pedidas.length})`));
   if (!pedidas.length) {
     box.append(el("p", "hint", `Ninguém pediu. Quem recebeu pode pedir enquanto o prazo para zerar não acabar.`));
@@ -3647,12 +3704,12 @@ function painelTrocas() {
           `${perfil(p.quem).nick} vai ter ${DIAS_TROCA} dias para escolher outro jogo para ${perfil(p.tirou).nick}. Se não escolher, ${perfil(p.tirou).nick} escolhe sozinho.`,
           { ok: "Aprovar", icone: "🔁" },
         );
-        if (ok && (await chamar("ao_decidir_troca", { p_ano: edicao.ano, p_tirou: p.tirou, p_aprovar: true }, "Troca aprovada.")))
+        if (ok && (await chamar("ao_decidir_troca", { p_ano: ed.ano, p_tirou: p.tirou, p_aprovar: true }, "Troca aprovada.")))
           carregar();
       }),
       botaoCancelar(async () => {
         if (!(await pergunta("Recusar a troca?", "A pessoa continua com o jogo atual.", { ok: "Recusar", perigo: true, icone: "✋" }))) return;
-        if (await chamar("ao_decidir_troca", { p_ano: edicao.ano, p_tirou: p.tirou, p_aprovar: false }, "Troca recusada."))
+        if (await chamar("ao_decidir_troca", { p_ano: ed.ano, p_tirou: p.tirou, p_aprovar: false }, "Troca recusada."))
           carregar();
       }, "Recusar", "ghost perigo"),
     );
@@ -3790,6 +3847,7 @@ function cartaoAnteriores() {
       const acoes = el("div", "relatorios");
       acoes.append(botaoPostar(ed, lista), botaoBaixar(ed, lista));
       li.append(acoes);
+      if (edAnterior && ed.ano === edAnterior.ano && nivelTroca() && lista.some((p) => p.troca_status === "pedida")) li.append(painelTrocas(ed, lista));
     } else txt.append(el("span", "hint", "Carregando…"));
     ul.append(li);
   });
@@ -4036,6 +4094,7 @@ window.addEventListener("hashchange", () => {
   // 2) conferência leve a cada 20 s (só com a aba visível)
   setInterval(conferirVersao, 20_000);
   // 3) ao voltar para a aba
-  document.addEventListener("visibilitychange", () => !document.hidden && conferirVersao());
+  document.addEventListener("visibilitychange", () => (document.hidden ? esconderSorteio() : conferirVersao()));
+  window.addEventListener("pagehide", esconderSorteio);
   window.addEventListener("focus", conferirVersao);
 })();
