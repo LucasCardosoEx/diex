@@ -7,7 +7,7 @@
 
 const CFG = window.QZ_CONFIG;
 // Versão deste código. Precisa ser igual ao versao.json e aos ?v= do index.html.
-const VERSAO = "20261231e";
+const VERSAO = "20261231f";
 const $ = (s) => document.querySelector(s);
 const MAX_TEXTO = 2000;
 
@@ -1596,7 +1596,7 @@ async function desenharCertificado(t) {
   // código
   x.fillStyle = "rgba(110,95,104,0.8)";
   x.font = '400 22px "Inter", sans-serif';
-  x.fillText(`Nº ${codigoCertificado(t.user_id)} · lucascardosoex.github.io/questionario-diex`, L, H - 118);
+  x.fillText(`Nº ${codigoCertificado(t.user_id)} · lucascardosoex.github.io/diex/provex`, L, H - 118);
   // legenda da embaixadora
   x.textAlign = "right";
   x.fillStyle = "rgba(36,24,42,0.75)";
