@@ -7,7 +7,7 @@
 
 const CFG = window.AO_CONFIG;
 // Versão deste código. Precisa ser igual ao versao.json e aos ?v= do index.html.
-const VERSAO = "20261230f";
+const VERSAO = "20261230g";
 const $ = (s) => document.querySelector(s);
 const BUCKET = "ao-capas";
 const PRINTS = "ao-prints";
@@ -764,7 +764,8 @@ async function carregarTudo() {
       ]);
   }
 
-  const mudouFase = edicao && novaEdicao && edicao.fase !== novaEdicao.fase;
+  // só conta se for a mesma edição: apagar ou abrir outra não é "o resultado saiu"
+  const mudouFase = edicao && novaEdicao && edicao.ano === novaEdicao.ano && edicao.fase !== novaEdicao.fase;
   const antesEscolheram = contagem ? contagem.escolheram : null;
   edicao = novaEdicao;
   if (edicao) resultados.delete(edicao.ano);
@@ -3640,9 +3641,9 @@ function cartaoBot() {
     return c;
   }
   if (!botEstado) return el("span");
-  const { ligado, anunciada } = botEstado;
+  const { ligado, anunciada, webhook, agenda } = botEstado;
   const chave = botao("", "chave", async () => {
-    if (!ligado && !(await pergunta("Ligar o bot?", "Os avisos passam a ir para o canal do Discord.", { ok: "Ligar", icone: "🤖" }))) return;
+    if (!ligado && webhook !== false && !(await pergunta("Ligar o bot?", "Os avisos passam a ir para o canal do Discord.", { ok: "Ligar", icone: "🤖" }))) return;
     chave.disabled = true;
     if (await chamar("ao_ligar_bot", { p_ligado: !ligado }, ligado ? "Bot desligado." : "Bot ligado.")) carregarBotEstado();
     else chave.disabled = false;
@@ -3652,12 +3653,16 @@ function cartaoBot() {
   chave.setAttribute("aria-label", "Avisos no Discord");
   chave.append(el("i"));
   const linha = el("div", "linha-bot");
-  linha.append(chave, el("p", "hint", anunciada
+  linha.append(chave, el("p", "hint", webhook === false
+    ? "Sem webhook por enquanto, então não tem como enviar nada."
+    : agenda === false
+    ? "O webhook está salvo, mas os avisos com hora marcada estão pausados."
+    : anunciada
     ? `Avisa inscrições, sorteio, prazos e status de ${edicao.ano}.`
     : `A edição ${edicao.ano} ainda não foi anunciada: o bot fica quieto sobre ela.`));
   c.append(el("h2", null, "Bot do Discord"), linha);
   const a = el("div", "acoes");
-  if (!anunciada)
+  if (!anunciada && ligado)
     a.append(
       botao(`📣 Anunciar a edição ${edicao.ano}`, "primario", async () => {
         const ok = await pergunta(
@@ -3701,12 +3706,18 @@ function viewAdmin() {
   const h = el("div", "admin-topo");
   h.append(el("h1", null, "Painel do admin"), el("p", "hint", "Mesmo aqui, o banco não mostra quem tirou quem nem os jogos."));
   app.append(h);
-  if (edicao) app.append(cartaoBot());
 
   if (!colunasNovas)
     app.append(
       el("p", "notice err", "Rode o setup.sql de novo no Supabase para liberar as novidades (datas, prints, atualização ao vivo)."),
     );
+
+  // à esquerda, a edição; ao lado, os ajustes (igual aos Awards)
+  const colunas = el("div", "colunas"),
+    meio = el("div"),
+    lado = el("aside");
+  colunas.append(meio, lado);
+  app.append(colunas);
 
   if (edicao) {
     const c = el("section", "cartao destaque presente");
@@ -3761,12 +3772,13 @@ function viewAdmin() {
         botaoPostar(edicao, pares),
       );
       publicarCapas(edicao.ano, pares);
-      c.append(acoes, el("p", "hint", "Edição encerrada. Para começar outra, use \"Abrir nova edição\" abaixo."));
+      c.append(acoes, el("p", "hint", "Edição encerrada. Para começar outra, use \"Abrir nova edição\"."));
       c.append(blocoPrazo());
       if (nivelTroca()) c.append(painelTrocas());
     }
-    app.append(c);
-    if (edicao.fase !== "encerrado") app.append(cartaoDatas(), cartaoApagar());
+    meio.append(c);
+    if (edicao.fase === "encerrado") lado.append(cartaoBot());
+    else lado.append(cartaoDatas(), cartaoBot(), cartaoApagar());
   }
 
   if (!edicao || edicao.fase === "encerrado") {
@@ -3787,7 +3799,8 @@ function viewAdmin() {
       criarEdicao(f);
     };
     c.append(f, el("p", "hint", "As outras datas você define depois, no cartão Datas."));
-    app.append(c);
+    if (edicao) lado.prepend(c);
+    else meio.append(c);
   }
 }
 

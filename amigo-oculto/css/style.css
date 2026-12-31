@@ -1466,7 +1466,17 @@ details.perfil-recolhido[open] > summary { margin-bottom: 12px; }
 /* liga e desliga do bot (igual ao dos Awards) */
 .linha-bot { display: flex; align-items: center; gap: 16px; }
 .linha-bot p { margin: 0; }
-.chave { flex: none; width: 66px; height: 38px; min-height: 0; padding: 4px; border: 0; border-radius: 999px; background: #ffffff24; transition: background 0.25s; }
+.chave { flex: none; justify-content: flex-start; width: 66px; height: 38px; min-height: 0; padding: 4px; border: 0; border-radius: 999px; background: #ffffff24; transition: background 0.25s; }
 .chave i { display: block; width: 30px; height: 30px; border-radius: 50%; background: var(--fg); transition: transform 0.25s; }
 .chave[aria-checked="true"], .chave[aria-checked="true"]:hover { background: var(--fita); }
 .chave[aria-checked="true"] i { transform: translateX(28px); }
+/* admin em duas colunas: a edição e, ao lado, os ajustes */
+.colunas { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 14px 24px; align-items: start; margin-top: 14px; }
+.colunas > * { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.colunas .cartao { margin: 0; }
+.colunas > aside .cartao { padding: 22px; border-radius: 22px; background: linear-gradient(165deg, #ffffff0d, #7fc6cf1a); box-shadow: none; }
+.colunas > aside h2 { font-size: 23px; margin-bottom: 12px; }
+.colunas > aside .acoes { margin-top: 16px; }
+.colunas > aside .grade-datas { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.linha-bot p { font-size: 15px; }
+@media (max-width: 900px) { .colunas { grid-template-columns: minmax(0, 1fr); } }
