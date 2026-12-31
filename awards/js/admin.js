@@ -19,14 +19,14 @@ async function admin(x, y) {
   if (location.hash !== aqui) return; // já foi para outra tela enquanto esperava
   const datas = f !== "fechada" && painelDatas(e), votos = f !== "indicados" && participantes(e, d);
   const meio = { fechada: () => [novaEdicao(e), votos], indicados: () => painelIndicados(e, d), votacao: () => (EV.junto ? [...painelIndicados(e, d), votos] : votos), encerrada: () => [painelVencedores(e, d), votos] }[f]();
-  const cabeca = f === "fechada" ? el("header", {}, el("h1", {}, "Painel")) : painelEdicao(e, d, f);
+  const cabeca = f === "fechada" ? el("header", {}, el("h1", {}, "Painel")) : painelEdicao(e, f);
   // só aparece o que já tem o que baixar; fica na linha do título, à direita
   const baixaveis = [d.cats.some((c) => d.venc[c.id]) && baixarBt(EV.baixarVenc, () => baixarResultado(e, d)),
     EV.bingo && d.bingo.some((b) => b.posicao != null) && baixarBt("Baixar cartela", () => baixarBingo(e, d))].filter(Boolean);
   if (baixaveis.length) { const h = cabeca.querySelector("h1"), linha = el("div", { class: "linha-titulo" }); h.replaceWith(linha); linha.append(h, relatorios(...baixaveis)); }
   app.replaceChildren(el("div", { class: "admin" },
     cabeca,
-    el("div", { class: "colunas" }, el("div", {}, [meio].flat()), el("aside", {}, datas, EV.renomear && f !== "fechada" && painelNome(e), EV.bot && painelBot(bot), f !== "fechada" && painelApagar(e)))));
+    el("div", { class: "colunas" }, el("div", {}, [meio].flat()), el("aside", {}, f !== "fechada" && painelPasso(e, d, f), datas, EV.renomear && f !== "fechada" && painelNome(e), EV.bot && painelBot(bot), f !== "fechada" && painelApagar(e)))));
 }
 const salvarDatas = (e, m) => chamar(EV.p + "salvar_datas", { p_ano: e.ano, p_indicados_ate: e.indicados_ate, p_votacao_ate: e.votacao_ate, p_aberta: e.votacao_aberta, ...m }).then(() => recarregar(e.ano));
 
@@ -43,8 +43,8 @@ function novaEdicao(ult) {
     }, "Abrir edição", el("label", {}, "Ano", ano), el("label", {}, "Nome (opcional)", nome), !EV.junto && el("label", {}, "Fechar indicados em (opcional)", ind), el("label", {}, "Fechar votação em (opcional)", vot)));
 }
 
-// alto do painel: em que etapa a edição está e o próximo passo
-function painelEdicao(e, d, f) {
+// ao lado, junto dos outros ajustes: o que fazer agora e o botão que muda de etapa
+function painelPasso(e, d, f) {
   const salvar = (m) => salvarDatas(e, m);
   const vencido = e.votacao_ate && ms(e.votacao_ate) <= agora();
   const acoes = {
@@ -67,11 +67,17 @@ function painelEdicao(e, d, f) {
       }, "vazio"),
     ],
   }[f];
+  const s = secao("Próximo passo",
+    el("p", {}, { indicados: "Monte as categorias e os indicados.", votacao: "A votação está aberta.", encerrada: EV.junto ? "Aprove os mais votados de filme e ator, escolha os vencedores e feche a edição." : "Escolha os vencedores e feche a edição." }[f]),
+    ...acoes, f !== "indicados" && !EV.junto && bt("Voltar para os indicados", () => voltarEdicao(e, d, false), "vazio com-seta"));
+  s.className = "passo-edicao";
+  return s;
+}
+// alto do painel: o nome e em que etapa a edição está
+function painelEdicao(e, f) {
   const etapas = [...(EV.junto ? [] : [["indicados", "Indicados"]]), ["votacao", "Votação"], ["encerrada", "Apuração"]];
   return el("header", {}, el("h1", {}, e.nome),
-    el("ol", { class: "etapas", "aria-label": "Etapas da edição" }, etapas.map(([k, n]) => el("li", { "aria-current": k === f && "step" }, n))),
-    el("p", {}, { indicados: "Monte as categorias e os indicados.", votacao: "A votação está aberta.", encerrada: EV.junto ? "Aprove os mais votados de filme e ator, escolha os vencedores e feche a edição." : "Escolha os vencedores e feche a edição." }[f]),
-    decisao(acoes[0], null, acoes[1], f !== "indicados" && !EV.junto && bt("Voltar para os indicados", () => voltarEdicao(e, d, false), "vazio com-seta")));
+    el("ol", { class: "etapas", "aria-label": "Etapas da edição" }, etapas.map(([k, n]) => el("li", { "aria-current": k === f && "step" }, n))));
 }
 // volta para a primeira etapa; o banco guarda uma cópia do que sai
 async function voltarEdicao(e, d, zerar) {

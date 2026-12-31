@@ -176,6 +176,10 @@ button.casa:hover { filter: brightness(1.15); }
 .admin aside h2 { font-size: 23px; margin-bottom: 12px; }
 .admin aside form { margin-top: 0; }
 .admin h2 { margin-bottom: 14px; }
+.passo-edicao { display: grid; gap: 10px; }
+.colunas .passo-edicao h2, .passo-edicao p { margin: 0; }
+.passo-edicao p { margin-bottom: 4px; }
+.passo-edicao .bt { width: 100%; margin: 0; padding-inline: 14px; }
 .etapas { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 0; padding: 0; }
 .etapas li { padding: 9px 18px; border-radius: 999px; font-weight: 600; color: var(--apagado); background: #ffffff0f; }
 .etapas [aria-current] { color: #2a1003; background: var(--brasa); }
@@ -264,6 +268,7 @@ dialog h2 { font-size: 26px; line-height: 1.1; margin-bottom: 14px; }
   .colunas > * { display: contents; }
   .colunas > aside section { order: 2; }
   .colunas .datas { order: 0; }
+  .colunas > aside .passo-edicao { order: -1; }
   .longa { order: 1; }
   .cat-nome { grid-template-columns: 1fr 1fr; gap: 14px 12px; }
   .cat-nome h1 { grid-column: 1 / -1; order: -1; }
