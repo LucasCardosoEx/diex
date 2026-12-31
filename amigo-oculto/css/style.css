@@ -1443,8 +1443,6 @@ details.perfil-recolhido[open] > summary { margin-bottom: 12px; }
 .motivo-falta { margin: 0; color: var(--ouro); }
 
 /* bot do Discord (admin) */
-.bot-topo { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.bot-topo h2 { margin: 0; }
 
 /* prazo dentro do card da edição revelada */
 .form-prazo { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
@@ -1465,3 +1463,10 @@ details.perfil-recolhido[open] > summary { margin-bottom: 12px; }
 .res-frase { flex: 1 1 300px; display: grid; gap: 10px; }
 .hero .res-frase .sub { color: var(--fg); font-weight: 600; font-size: 18px; }
 .res-frase .res-legenda { justify-content: flex-start; font-size: 14px; }
+/* liga e desliga do bot (igual ao dos Awards) */
+.linha-bot { display: flex; align-items: center; gap: 16px; }
+.linha-bot p { margin: 0; }
+.chave { flex: none; width: 66px; height: 38px; min-height: 0; padding: 4px; border: 0; border-radius: 999px; background: #ffffff24; transition: background 0.25s; }
+.chave i { display: block; width: 30px; height: 30px; border-radius: 50%; background: var(--fg); transition: transform 0.25s; }
+.chave[aria-checked="true"], .chave[aria-checked="true"]:hover { background: var(--fita); }
+.chave[aria-checked="true"] i { transform: translateX(28px); }

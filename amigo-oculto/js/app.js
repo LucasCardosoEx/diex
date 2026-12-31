@@ -7,7 +7,7 @@
 
 const CFG = window.AO_CONFIG;
 // Versão deste código. Precisa ser igual ao versao.json e aos ?v= do index.html.
-const VERSAO = "20261230e";
+const VERSAO = "20261230f";
 const $ = (s) => document.querySelector(s);
 const BUCKET = "ao-capas";
 const PRINTS = "ao-prints";
@@ -3641,36 +3641,22 @@ function cartaoBot() {
   }
   if (!botEstado) return el("span");
   const { ligado, anunciada } = botEstado;
-  const topo = el("div", "bot-topo");
-  topo.append(
-    el("h2", null, "Bot do Discord"),
-    el("span", "pill " + (ligado ? "zerado" : "desistiu"), ligado ? "Ligado" : "Desligado"),
-  );
-  c.append(
-    topo,
-    el(
-      "p",
-      "hint",
-      (ligado ? "Avisos indo para o canal. " : "Nenhum aviso vai para o Discord enquanto estiver desligado. ") +
-        (anunciada
-          ? `A edição ${edicao.ano} já foi anunciada: o bot avisa tudo dela.`
-          : `A edição ${edicao.ano} ainda não foi anunciada: o bot fica quieto sobre ela (bom para testar).`),
-    ),
-  );
+  const chave = botao("", "chave", async () => {
+    if (!ligado && !(await pergunta("Ligar o bot?", "Os avisos passam a ir para o canal do Discord.", { ok: "Ligar", icone: "🤖" }))) return;
+    chave.disabled = true;
+    if (await chamar("ao_ligar_bot", { p_ligado: !ligado }, ligado ? "Bot desligado." : "Bot ligado.")) carregarBotEstado();
+    else chave.disabled = false;
+  });
+  chave.setAttribute("role", "switch");
+  chave.setAttribute("aria-checked", String(ligado));
+  chave.setAttribute("aria-label", "Avisos no Discord");
+  chave.append(el("i"));
+  const linha = el("div", "linha-bot");
+  linha.append(chave, el("p", "hint", anunciada
+    ? `Avisa inscrições, sorteio, prazos e status de ${edicao.ano}.`
+    : `A edição ${edicao.ano} ainda não foi anunciada: o bot fica quieto sobre ela.`));
+  c.append(el("h2", null, "Bot do Discord"), linha);
   const a = el("div", "acoes");
-  a.append(
-    botao(ligado ? "Desligar bot" : "Ligar bot", ligado ? "ghost perigo" : "primario", async () => {
-      const ok = await pergunta(
-        ligado ? "Desligar o bot?" : "Ligar o bot?",
-        ligado
-          ? "Nenhum aviso vai para o Discord até você ligar de novo. O que acontecer enquanto isso não é mandado depois."
-          : "Os avisos voltam a ir para o canal a partir de agora.",
-        { ok: ligado ? "Desligar" : "Ligar", perigo: ligado, icone: "🤖" },
-      );
-      if (ok && (await chamar("ao_ligar_bot", { p_ligado: !ligado }, ligado ? "Bot desligado." : "Bot ligado.")))
-        carregarBotEstado();
-    }),
-  );
   if (!anunciada)
     a.append(
       botao(`📣 Anunciar a edição ${edicao.ano}`, "primario", async () => {
@@ -3683,7 +3669,25 @@ function cartaoBot() {
           carregarBotEstado();
       }),
     );
-  c.append(a);
+  if (a.childElementCount) c.append(a);
+  return c;
+}
+
+// só a edição em andamento: as já reveladas são histórico e o banco também recusa
+function cartaoApagar() {
+  const c = el("section", "cartao");
+  const b = botao(`Apagar ${edicao.ano}`, "ghost perigo", async () => {
+    const ok = await pergunta(`Apagar a edição ${edicao.ano}?`, "Some com inscrições, datas, sorteio e sugestões dela. As outras edições não mudam.", { ok: "Apagar", perigo: true, icone: "🗑️" });
+    if (!ok) return;
+    b.disabled = true;
+    if (await chamar("ao_apagar_edicao", { p_ano: edicao.ano }, "Edição apagada.")) {
+      botEstado = undefined;
+      anoResultado = null;
+      await carregar();
+    }
+    b.disabled = false;
+  });
+  c.append(el("h2", null, "Apagar edição"), b);
   return c;
 }
 
@@ -3762,7 +3766,7 @@ function viewAdmin() {
       if (nivelTroca()) c.append(painelTrocas());
     }
     app.append(c);
-    if (edicao.fase !== "encerrado") app.append(cartaoDatas());
+    if (edicao.fase !== "encerrado") app.append(cartaoDatas(), cartaoApagar());
   }
 
   if (!edicao || edicao.fase === "encerrado") {
