@@ -64,7 +64,7 @@ async function baixar(c, nome) {
 }
 const fontes = () => Promise.all([800, 600].map((p) => document.fonts.load(`${p} 40px Bricolage`)).concat([400, 600].map((p) => document.fonts.load(`${p} 20px Inter`))));
 
-async function grade(titulo, sub, itens, nome) {
+async function grade(titulo, sub, itens, nome, entregar) {
   await fontes();
   const col = 5, lado = 236, gap = 18, W = 60 * 2 + col * lado + (col - 1) * gap, alt = lado + 92;
   const [c, x] = pincel(W, 220 + Math.ceil(itens.length / col) * (alt + 14) + 40);
@@ -95,16 +95,17 @@ async function grade(titulo, sub, itens, nome) {
     x.fillStyle = it.certo ? "#ffb27a" : "#f6ebe0";
     escrever(x, it.f.titulo, a, b + lado + 52, lado, 2, 24);
   });
-  await baixar(c, nome);
+  await entregar(c, nome);
 }
-function baixarResultado(e, d) {
+// "entregar" recebe a imagem pronta: baixar no aparelho ou postar no Discord
+function baixarResultado(e, d, entregar = baixar) {
   const it = d.cats.filter((c) => d.venc[c.id]).map((c) => ({ c: c.nome, f: ficha(d.venc[c.id]) }));
   if (!it.length) throw new Error("Ainda não tem vencedor.");
   const [top] = acertos(d);
-  return grade(e.nome, top ? `Quem mais acertou: ${top.p.nick}, ${top.n} de ${doBolao(d).length}` : "", it, nomeDe(EV.baixarVenc.replace("Baixar ", "").replace(/^./, (l) => l.toUpperCase()), e.ano));
+  return grade(e.nome, top ? `Quem mais acertou: ${top.p.nick}, ${top.n} de ${doBolao(d).length}` : "", it, nomeDe(EV.baixarVenc.replace("Baixar ", "").replace(/^./, (l) => l.toUpperCase()), e.ano), entregar);
 }
 // a classificação inteira: todo mundo que votou, com posição (empate divide a mesma), acertos e porcentagem
-async function baixarAcertos(e, d) {
+async function baixarAcertos(e, d, entregar = baixar) {
   const l = acertos(d), total = doBolao(d).length;
   if (!l.length || !total) throw new Error("Ainda não tem votos para contar.");
   await fontes();
@@ -146,15 +147,15 @@ async function baixarAcertos(e, d) {
   });
   x.textAlign = "left";
   x.textBaseline = "alphabetic";
-  await baixar(c, nomeDe("Quem mais acertou", e.ano));
+  await entregar(c, nomeDe("Quem mais acertou", e.ano));
 }
-function baixarVotos(e, d, p) {
+function baixarVotos(e, d, p, entregar = baixar) {
   const it = d.cats.map((c) => [c, d.votos.find((v) => v.pessoa === p.id && v.categoria === c.id)]).filter(([, v]) => v).map(([c, v]) => ({ c: c.nome, f: ficha(v.indicado), certo: !livre(c) && d.venc[c.id] === v.indicado }));
   if (!it.length) throw new Error("Essa pessoa ainda não votou.");
   const n = it.filter((i) => i.certo).length, saiuAlgo = Object.keys(d.venc).length;
-  return grade("Votos: " + p.nick, `${e.nome}, ${saiuAlgo ? `${n} de ${doBolao(d).length} acertos` : `${it.length} de ${d.cats.length} categorias`}`, it, nomeDe("Votos de " + p.nick, e.ano));
+  return grade("Votos: " + p.nick, `${e.nome}, ${saiuAlgo ? `${n} de ${doBolao(d).length} acertos` : `${it.length} de ${d.cats.length} categorias`}`, it, nomeDe("Votos de " + p.nick, e.ano), entregar);
 }
-async function baixarBingo(e, d) {
+async function baixarBingo(e, d, entregar = baixar) {
   await fontes();
   const lado = 226, gap = 12, W = 120 + 5 * lado + 4 * gap, [c, x] = pincel(W, 220 + 5 * (lado + gap) + 40);
   const n = linhasFeitas(d).length, acesas = new Set(linhasFeitas(d).flat());
@@ -171,5 +172,21 @@ async function baixarBingo(e, d) {
     escrever(x, b ? b.texto + (b.contador ? ` (${b.contador}×)` : "") : ocu ? "?" : "", a + lado / 2, t + 70, lado - 28, 5, 28);
     x.textAlign = "left";
   }
-  await baixar(c, nomeDe("BingEx", e.ano));
+  await entregar(c, nomeDe("BingEx", e.ano));
+}
+// Posta o relatório no canal do Discord. Confere o bot antes, para não mandar imagem à toa.
+async function postar(e, tipo, oque, gerar, p) {
+  const bot = await chamar(EV.p + "bot_estado");
+  if (!bot?.webhook) throw new Error("O bot ainda não tem o webhook do Discord.");
+  if (!bot.ligado) throw new Error("O bot do Discord está desligado. Ligue no admin para postar.");
+  if (!(await perguntar(`Postar ${oque} no Discord?`, `A imagem de ${e.ano} vai para o canal de avisos, para todo mundo ver.`, "Postar"))) return;
+  await gerar(async (c) => {
+    const b = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.92));
+    if (!b) throw new Error("Não deu para gerar a imagem.");
+    const caminho = `${e.ano}/${tipo}-${crypto.randomUUID()}.jpg`;
+    const { error } = await sb.storage.from("aw-relatorios").upload(caminho, b, { contentType: "image/jpeg", cacheControl: "31536000" });
+    if (error) throw error;
+    await chamar(EV.p + "postar_relatorio", { p_ano: e.ano, p_tipo: tipo, p_caminho: caminho, p_pessoa: p?.id || null });
+    toast("Postado no Discord");
+  });
 }

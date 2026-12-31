@@ -21,8 +21,8 @@ async function admin(x, y) {
   const meio = { fechada: () => votos, indicados: () => painelIndicados(e, d), votacao: () => (EV.junto ? [...painelIndicados(e, d), votos] : votos), encerrada: () => [painelVencedores(e, d), votos] }[f]();
   const cabeca = f === "fechada" ? el("header", {}, el("h1", {}, "Painel")) : painelEdicao(e, f);
   // só aparece o que já tem o que baixar; fica na linha do título, à direita
-  const baixaveis = [d.cats.some((c) => d.venc[c.id]) && baixarBt(EV.baixarVenc, () => baixarResultado(e, d)),
-    EV.bingo && d.bingo.some((b) => b.posicao != null) && baixarBt("Baixar cartela", () => baixarBingo(e, d))].filter(Boolean);
+  const baixaveis = [d.cats.some((c) => d.venc[c.id]) && relResultado(e, d),
+    EV.bingo && d.bingo.some((b) => b.posicao != null) && relBingo(e, d)].filter(Boolean);
   if (baixaveis.length) { const h = cabeca.querySelector("h1"), linha = el("div", { class: "linha-titulo" }); h.replaceWith(linha); linha.append(h, relatorios(...baixaveis)); }
   app.replaceChildren(el("div", { class: "admin" },
     cabeca,
@@ -38,7 +38,7 @@ function anteriores(atual) {
     const d = anos[x.ano];
     if (!d) carregarAno(x.ano).then(() => rota()[0] === "admin" && !ocupado() && render());
     return el("li", {}, el("div", {}, el("b", {}, String(x.ano)), el("span", {}, d ? `${new Set(d.votos.map((v) => v.pessoa)).size} votaram` : "Carregando")),
-      d && relatorios(EV.bingo && d.bingo.some((b) => b.posicao != null) && baixarBt("Baixar cartela", () => baixarBingo(x, d)), baixarBt(EV.baixarVenc, () => baixarResultado(x, d))));
+      d && relatorios(EV.bingo && d.bingo.some((b) => b.posicao != null) && relBingo(x, d), relResultado(x, d)));
   })));
   return s;
 }
@@ -266,7 +266,7 @@ function participantes(e, d) {
   return secao(`Quem votou em ${e.ano}`,
     l.length ? paginar("votou" + EV.p + e.ano, l, ([p, f]) => el("li", {}, foto(p, 64), el("div", {}, el("b", {}, p.nick),
       f.length ? el("details", {}, el("summary", {}, `${f.length === 1 ? "Falta 1 categoria" : `Faltam ${f.length} de ${total}`}`), el("ul", {}, f.map((c) => el("li", {}, c.nome)))) : el("span", {}, "Votou em todas")),
-      baixarBt("Baixar votos", () => baixarVotos(e, d, p), `Baixa os votos de ${p.nick} em uma imagem JPG`)), el("ul", { class: "linhas-adm quem-votou" })) : el("p", {}, "Ninguém ainda."),
+      relatorios(relVotos(e, d, p, "Baixar votos", `Baixa os votos de ${p.nick} em uma imagem JPG`))), el("ul", { class: "linhas-adm quem-votou" })) : el("p", {}, "Ninguém ainda."),
     fora.length > 0 && !e.fechada && el("div", { class: "nao-votou" }, el("h3", {}, `Ainda não votaram (${fora.length})`), paginar("faltam" + EV.p + e.ano, fora, (p) => el("li", {}, foto(p, 64), el("b", {}, p.nick)), el("ul", { class: "linhas-adm" }))));
 }
 function painelBot(b) {

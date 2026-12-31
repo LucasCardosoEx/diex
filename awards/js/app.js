@@ -167,8 +167,8 @@ function inicio(e, d) {
     : livres.length ? ["Sugerir indicados", "#/votar/" + livres[0].id] : null, f === "votacao" && eu && total > 0 && medidor(feitos, total));
   app.replaceChildren(...palco, el("div", { class: "edicao" },
     trocaAno(e.ano, "votacao", edicoes),
-    palco.length > 0 && feitos > 0 && frase1("", baixarBt("Baixar meus votos", () => baixarVotos(e, d, eu))),
-    !palco.length && el("header", { class: "abre" }, el("h1", {}, f === "indicados" && !EV.indicacoes ? "Indicados " + e.ano : e.nome), frase1(frase, feitos > 0 && baixarBt("Baixar meus votos", () => baixarVotos(e, d, eu))),
+    palco.length > 0 && feitos > 0 && frase1("", relVotos(e, d, eu, "Baixar meus votos")),
+    !palco.length && el("header", { class: "abre" }, el("h1", {}, f === "indicados" && !EV.indicacoes ? "Indicados " + e.ano : e.nome), frase1(frase, feitos > 0 && relVotos(e, d, eu, "Baixar meus votos")),
       f === "votacao" && total > 0 && (eu
         ? el("div", { class: "andamento" }, medidor(feitos, total), el("a", { class: "bt", href: "#/votar/" + prox.id }, feitos === 0 ? "Começar a votar" : feitos < total ? "Continuar votando" : "Rever meus votos"))
         : el("button", { class: "bt", onclick: entrar }, "Entrar com Discord para votar"))),
@@ -185,8 +185,8 @@ const abertura = (e, frase, botao, extra) => (window.ABERTURA && e === edicoes[0
 // troféu do evento: só aparece em quem já venceu
 const trofeu = (grande) => EV.trofeu && el("img", { class: "trofeu", src: RAIZ + (grande ? EV.trofeu : EV.trofeuPequeno || EV.trofeu), alt: "" });
 // embaixo do título: a frase à esquerda e, à direita, o que vale para a página inteira (baixar)
-const frase1 = (texto, ...botoes) => { const b = botoes.filter(Boolean); return el("div", { class: "linha-frase" }, texto && el("p", {}, texto), b.length > 0 && relatorios(...b)); };
-const relatorios = (...botoes) => el("div", { class: "relatorios" }, botoes);
+const frase1 = (texto, ...botoes) => { const b = botoes.flat().filter(Boolean); return el("div", { class: "linha-frase" }, texto && el("p", {}, texto), b.length > 0 && relatorios(...b)); };
+const relatorios = (...botoes) => el("div", { class: "relatorios" }, botoes.flat().filter(Boolean));
 // o que vem em cada download, no tooltip
 const DICA_BAIXAR = {
   "Baixar meus votos": "Baixa os seus votos em uma imagem JPG",
@@ -195,6 +195,18 @@ const DICA_BAIXAR = {
   [EV.baixarVenc]: "Baixa os vencedores de todas as categorias em uma imagem JPG",
 };
 const baixarBt = (texto, fn, dica = DICA_BAIXAR[texto]) => { const b = bt(texto, fn, "vazio"); if (dica) b.dataset.dica = dica; b.prepend(desenho("M12 4v11M7 11l5 5 5-5M5 20h14")); return b; };
+// só para o admin, e só no evento que tem bot
+const postarBt = (texto, tipo, oque, e, gerar, p) => {
+  if (!EV.bot || !eu?.admin) return false;
+  const b = bt(texto, () => postar(e, tipo, oque, gerar, p), "discord");
+  b.dataset.dica = "Posta no Discord em forma de relatório JPG";
+  return b;
+};
+// cada relatório: postar (admin) e baixar
+const relResultado = (e, d) => [postarBt("Postar resultados do TGA", "resultados", "os resultados do TGA", e, (f) => baixarResultado(e, d, f)), baixarBt(EV.baixarVenc, () => baixarResultado(e, d))];
+const relAcertos = (e, d) => [postarBt("Postar quem mais acertou", "acertos", "quem mais acertou", e, (f) => baixarAcertos(e, d, f)), baixarBt("Baixar quem mais acertou", () => baixarAcertos(e, d))];
+const relBingo = (e, d) => [postarBt("Postar cartela", "bingex", "a cartela do BingEx", e, (f) => baixarBingo(e, d, f)), baixarBt("Baixar cartela", () => baixarBingo(e, d))];
+const relVotos = (e, d, p, texto, dica) => [postarBt(texto.replace("Baixar", "Postar"), "votos", p === eu ? "os seus votos" : "os votos de " + p.nick, e, (f) => baixarVotos(e, d, p, f), p), baixarBt(texto, () => baixarVotos(e, d, p), dica)];
 function quadro(href, arte, nome, linhas, classe = "") {
   return el("li", {}, el("a", { class: ("cat " + classe).trim(), href }, el("span", { class: "arte" }, arte), el("span", { class: "legenda" }, el("b", {}, nome), linhas)));
 }
@@ -212,9 +224,9 @@ function encerrada(e, d) {
   const palco = abertura(e, frase, ["Ver os resultados", "#/resultados"]);
   app.replaceChildren(...palco, el("div", { class: "edicao" },
     trocaAno(e.ano, "votacao", edicoes),
-    palco.length > 0 && votou && frase1("", baixarBt("Baixar meus votos", () => baixarVotos(e, d, eu))),
+    palco.length > 0 && votou && frase1("", relVotos(e, d, eu, "Baixar meus votos")),
     !palco.length && el("header", { class: "abre" }, el("h1", {}, "Votação " + e.ano),
-      frase1(frase, votou && baixarBt("Baixar meus votos", () => baixarVotos(e, d, eu))),
+      frase1(frase, votou && relVotos(e, d, eu, "Baixar meus votos")),
       !eu && el("button", { class: "bt", onclick: entrar }, "Entrar com Discord")),
     el("ul", { class: "cats" }, d.cats.map((c) => {
       const v = d.venc[c.id], m = meuVoto(d, c.id), cor = !m || !v || livre(c) ? "nada" : m === v ? "acertou" : "errou";
@@ -268,12 +280,12 @@ function resultados(e, d) {
     trocaAno(e.ano, "resultados", edicoes),
     goty ? el("div", { class: "goty" }, el("div", {}, el("p", {}, `${prim.nome} ${e.ano}`), el("h1", {}, goty.titulo)), goty.imagem || EV.trofeu ? el("div", { class: "goty-arte" }, goty.imagem && capa(goty, { loading: "eager" }), trofeu(true)) : null)
       : el("header", { class: "abre" }, el("h1", {}, "Resultados " + e.ano), frase1(saindo ? "Os vencedores estão saindo." : "Ainda não saiu. Os vencedores aparecem aqui depois que a votação encerrar.")),
-    saindo && rank.length > 0 && el("section", { class: "bloco" }, el("div", { class: "linha-titulo" }, el("h2", {}, "Quem mais acertou"), relatorios(baixarBt("Baixar quem mais acertou", () => baixarAcertos(e, d)))), paginar("placar" + EV.p + e.ano, rank, ({ p, n }) => {
+    saindo && rank.length > 0 && el("section", { class: "bloco" }, el("div", { class: "linha-titulo" }, el("h2", {}, "Quem mais acertou"), relatorios(relAcertos(e, d))), paginar("placar" + EV.p + e.ano, rank, ({ p, n }) => {
       const barra = el("i", {}, String(n));
       barra.style.setProperty("--w", (n / max) * 100 + "%");
       return el("li", {}, foto(p, 80), el("a", { href: RAIZ + "#/p/" + p.slug }, p.nick), barra);
     }, el("ol", { class: "placar" }))),
-    resto.length > 0 && el("section", { class: "bloco" }, saindo && el("div", { class: "linha-titulo" }, el("h2", {}, "Vencedores"), relatorios(baixarBt(EV.baixarVenc, () => baixarResultado(e, d)))), el("ul", { class: "cats" }, resto.map((c) => {
+    resto.length > 0 && el("section", { class: "bloco" }, saindo && el("div", { class: "linha-titulo" }, el("h2", {}, "Vencedores"), relatorios(relResultado(e, d))), el("ul", { class: "cats" }, resto.map((c) => {
       const v = d.venc[c.id] && ficha(d.venc[c.id]);
       return quadro(`#/ver/${e.ano}/${c.id}`, v ? [capa(v), trofeu()] : mosaico(indicados(d, c.id)), c.nome, el("span", { class: v ? null : "falta" }, v ? v.titulo : "Ainda não saiu"), v ? "" : "sem-venc");
     })))));
@@ -371,7 +383,7 @@ function telaBingo(e, d) {
   return el("div", { class: "edicao", "data-tela": ["bingex", e.ano, f, !!adm, !!eu, edicoes.length].join() },
     trocaAno(e.ano, "bingex", edicoes),
     el("header", { class: "abre" }, el("h1", {}, "BingEx " + e.ano),
-      frase1(feitas.length ? `${feitas.length} ${feitas.length === 1 ? "linha fechada" : "linhas fechadas"}, ${marcadas}` : total ? marcadas : "A cartela ainda está vazia. Mande a primeira sugestão.", total > 0 && baixarBt("Baixar cartela", () => baixarBingo(e, d)))),
+      frase1(feitas.length ? `${feitas.length} ${feitas.length === 1 ? "linha fechada" : "linhas fechadas"}, ${marcadas}` : total ? marcadas : "A cartela ainda está vazia. Mande a primeira sugestão.", total > 0 && relBingo(e, d))),
     el("div", { class: "bingo" }, el("div", {}, cartela, modo, adm && el("p", { class: "dica" }, `Arraste para montar. Dois cliques marcam o que aconteceu. ${cheias} de 25 casas preenchidas.`)),
       el("aside", {}, sugerir, espera, fora)),
     adm && el("div", { class: "lixeira", "aria-hidden": "true" }, desenho(LIXO), "Solte aqui para excluir"));
