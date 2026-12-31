@@ -7,7 +7,7 @@
 
 const CFG = window.AO_CONFIG;
 // Versão deste código. Precisa ser igual ao versao.json e aos ?v= do index.html.
-const VERSAO = "20261230b";
+const VERSAO = "20261230c";
 const $ = (s) => document.querySelector(s);
 const BUCKET = "ao-capas";
 const PRINTS = "ao-prints";
@@ -30,7 +30,7 @@ let souAdmin = false;
 let carregou = false;
 let ocupado = false;
 const capas = new Map(); // caminho -> { url, expira }
-let revelados = 0; // passo da revelação (só nesta aba)
+let revelados = 0; // passo da revelação (guardado neste navegador)
 let colunasNovas = true;
 let edicoesReveladas = []; // [{ano, prazo, fase, encerrado_em}] das edições já reveladas
 const resultados = new Map(); // ano -> pares daquela edição
@@ -1702,8 +1702,16 @@ async function gerarRelatorio(comAvatares = true, ed = edicao, todos = pares) {
   });
 }
 
+// o nome diz o que vem na imagem: como cada um terminou naquela edição
+function botaoBaixar(ed, lista) {
+  const b = botao(`Baixar resultados de ${ed.ano}`, "ghost baixar", () => baixarRelatorio(b, ed, lista));
+  b.insertAdjacentHTML("afterbegin", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>');
+  return b;
+}
+
 async function baixarRelatorio(b, ed = edicao, todos = pares) {
   b.disabled = true;
+  const rotulo = [...b.childNodes];
   b.textContent = "Gerando…";
   let blob;
   try {
@@ -1719,7 +1727,7 @@ async function baixarRelatorio(b, ed = edicao, todos = pares) {
     }
   }
   b.disabled = false;
-  b.textContent = "Baixar relatório (imagem)";
+  b.replaceChildren(...rotulo);
   if (!blob) return;
   const url = URL.createObjectURL(blob);
   const a = el("a");
@@ -1812,29 +1820,6 @@ function botaoPostar(ed, todos) {
 // ---------------------------------------------------------------------
 //  Topo e abas
 // ---------------------------------------------------------------------
-// Rodapé: ano, fase e prazo da edição atual
-function renderRodape() {
-  const ano = $("#rodape-ano"),
-    fase = $("#rodape-fase"),
-    prazo = $("#rodape-prazo");
-  if (!ano) return;
-  ano.textContent = edicao ? String(edicao.ano) : "";
-  if (!edicao) {
-    fase.hidden = prazo.hidden = true;
-    return;
-  }
-  const t = {
-    inscricao: inscricaoAberta() ? "Inscrições abertas" : "Inscrições encerradas",
-    sorteado: escolhaAberta() ? "Escolhendo os jogos" : "Aguardando a revelação",
-    encerrado: prazoPassou() ? "Edição encerrada" : "Revelado · zerando os jogos",
-  }[edicao.fase];
-  fase.textContent = t;
-  fase.className = "pill" + (edicao.fase === "encerrado" && prazoPassou() ? "" : " ok");
-  fase.hidden = false;
-  prazo.textContent = `Edição ${edicao.ano}: zerar até ${dataBR(edicao.prazo)}`;
-  prazo.hidden = false;
-}
-
 function renderConta() {
   const p = session ? perfil(meuId()) : null;
   desenharTopo({
@@ -1875,11 +1860,20 @@ function renderAbas(rota) {
 // ---------------------------------------------------------------------
 //  Páginas
 // ---------------------------------------------------------------------
-function cabecalho(titulo, sub) {
-  const h = el("section", "hero");
+// com botões, fica no padrão dos Awards: título à esquerda e, embaixo, a frase com os botões na outra ponta
+function cabecalho(titulo, sub, ...botoes) {
+  const h = el("section", "hero" + (botoes.length ? " com-acao" : ""));
   if (edicao) h.append(el("p", "eyebrow", `Edição ${edicao.ano}`));
   h.append(el("h1", null, titulo));
-  if (sub) h.append(el("p", "sub", sub));
+  if (!botoes.length) {
+    if (sub) h.append(el("p", "sub", sub));
+    return h;
+  }
+  const linha = el("div", "linha-frase"),
+    lado = el("div", "relatorios");
+  lado.append(...botoes);
+  linha.append(el("p", "sub", sub), lado);
+  h.append(linha);
   return h;
 }
 
@@ -2895,6 +2889,35 @@ function cartaoPar(p, grande, fase = "tudo") {
   return c;
 }
 
+// A revelação continua de onde parou: guarda até onde a pessoa abriu, por conta e por sorteio
+let revelacaoLida = null;
+const chaveRevelacao = () => `ao-revelacao-${edicao.ano}-${meuId()}`;
+function lerRevelacao() {
+  const chave = chaveRevelacao();
+  if (revelacaoLida === chave) return;
+  revelacaoLida = chave;
+  revelados = 0;
+  etapa = "tudo";
+  try {
+    const g = JSON.parse(localStorage.getItem(chave));
+    if (!g || g.sorteio !== edicao.sorteado_em) return; // outro sorteio: começa do zero
+    revelados = Math.max(0, Number(g.revelados) || 0);
+    if (["pessoa", "jogo"].includes(g.etapa)) etapa = g.etapa;
+  } catch {}
+}
+function guardarRevelacao() {
+  try {
+    localStorage.setItem(chaveRevelacao(), JSON.stringify({ sorteio: edicao.sorteado_em, revelados, etapa }));
+  } catch {}
+}
+function recomecarRevelacao() {
+  if (rufando) return;
+  revelados = 0;
+  etapa = "tudo";
+  guardarRevelacao();
+  render(true);
+}
+
 let rufando = false;
 let etapaNova = false; // anima só o que acabou de abrir
 const ESPERA_REVELAR = 2600; // ms: tempo do suspense
@@ -2908,6 +2931,7 @@ function suspense(depois) {
   setTimeout(() => {
     rufando = false;
     depois();
+    guardarRevelacao();
     etapaNova = true;
     render(true);
     etapaNova = false;
@@ -2919,6 +2943,7 @@ function proximoPar() {
   if (rufando) return;
   revelados++;
   etapa = "pessoa";
+  guardarRevelacao();
   render(true);
 }
 
@@ -2954,6 +2979,7 @@ function viewRevelacao() {
   );
 
   const total = pares.length;
+  if (total) lerRevelacao();
   revelados = Math.min(revelados, total);
   if (revelados === 0) etapa = "tudo";
   const prontos = etapa === "tudo" ? revelados : revelados - 1;
@@ -2978,22 +3004,25 @@ function viewRevelacao() {
       botao("Mostrar tudo", "ghost", () => {
         revelados = total;
         etapa = "tudo";
+        guardarRevelacao();
         render(true);
       }),
       botao(revelados ? "Próximo par" : "Começar a revelação", "primario", proximoPar),
     );
   } else {
     acoes.append(
-      botao("Recomeçar", "ghost", () => {
-        revelados = 0;
-        etapa = "tudo";
-        render(true);
-      }),
       linkAba("progresso", "Ver o progresso de todo mundo →", "botao-link"),
     );
   }
   if (rufando) acoes.querySelectorAll("button").forEach((b) => (b.disabled = true));
   palco.append(el("p", "hint", `${prontos} de ${total}`), acoes);
+  if (revelados) {
+    const r = botao("", "recomecar", recomecarRevelacao);
+    r.setAttribute("aria-label", "Recomeçar a revelação");
+    r.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v5h5M4.6 10a8 8 0 1 1-.4 4.5"/></svg>';
+    r.disabled = rufando;
+    palco.append(r);
+  }
   app.append(palco);
 
   if (revelados > 1) {
@@ -3055,6 +3084,7 @@ function viewProgresso() {
       dias > 0
         ? `Faltam ${dias} dia${dias === 1 ? "" : "s"} para ${dataBR(edicao.prazo)}.`
         : `O prazo acabou em ${dataBR(edicao.prazo)}.`,
+      botaoBaixar(edicao, pares),
     ),
   );
 
@@ -3082,11 +3112,6 @@ function viewProgresso() {
   });
   app.append(resumo);
 
-  const acoes = el("div", "acoes centro");
-  const bRel = botao("Baixar relatório (imagem)", "primario", () => baixarRelatorio(bRel));
-  acoes.append(bRel);
-  app.append(acoes);
-
   const trocando = pares.filter((p) => !p.jogo && p.troca_status === "aprovada");
   if (trocando.length) {
     const sec = el("section", "secao");
@@ -3106,7 +3131,7 @@ function viewProgresso() {
   if (outros.length) {
     const sec = el("section", "secao");
     sec.append(el("h2", null, meu ? "Os outros participantes" : "Participantes"));
-    sec.append(paginar("ao-progresso", outros, (p) => cartaoProgresso(p, false), el("div", "grade-quadro"), { mouse: false }));
+    sec.append(paginar("ao-progresso", outros, (p) => cartaoProgresso(p, false), el("div", "grade-quadro"), { mouse: false, base: 6 }));
     app.append(sec);
   }
 }
@@ -3314,7 +3339,7 @@ function cartaoHistorico(h, ed) {
 
 function painelHistorico(ed) {
   const painel = el("section", "res-painel");
-  const g = paginar("ao-hist" + ed.ano, historico.filter((h) => h.ano === ed.ano), (h) => cartaoHistorico(h, ed), el("div", "res-grade"));
+  const g = paginar("ao-hist" + ed.ano, historico.filter((h) => h.ano === ed.ano), (h) => cartaoHistorico(h, ed), el("div", "res-grade"), { base: 6 });
   painel.append(g, el("h2", "res-titulo", `Resultados Amigo Oculto DiEx ${ed.ano}`));
   const leg = el("div", "res-legenda");
   legendaDe(ed).forEach(([k, t]) => {
@@ -3323,14 +3348,7 @@ function painelHistorico(ed) {
     leg.append(i);
   });
   painel.append(leg, el("p", "res-fase sub", "Edição de antes do site, montada a partir dos prints."));
-  const lista = historico.filter((h) => h.ano === ed.ano);
-  const acoes = el("div", "acoes centro res-acoes");
-  const b = botao("Baixar como imagem", "primario", () => baixarRelatorio(b, ed, lista));
-  acoes.append(b);
-  if (souAdmin) acoes.append(botaoPostar(ed, lista));
-  const box = el("div");
-  box.append(painel, acoes);
-  return box;
+  return painel;
 }
 
 // Edição em andamento: só o que já é público (inscritos, fase e contagem), nada do sorteio
@@ -3355,7 +3373,7 @@ function painelAndamento(ed) {
     c.append(pes, capa);
     return c;
   };
-  const g = paginar("ao-espera", participantes, montar, el("div", "res-grade"));
+  const g = paginar("ao-espera", participantes, montar, el("div", "res-grade"), { base: 6 });
   if (!participantes.length) g.append(el("p", "hint", "Ninguém se inscreveu ainda."));
   painel.append(g, el("h2", "res-titulo", `Amigo Oculto DiEx ${ed.ano}`), el("p", "res-fase sub", "Em andamento · o resultado aparece aqui na revelação"));
   return painel;
@@ -3371,10 +3389,16 @@ function viewResultados() {
   if (!eds.some((e) => e.ano === anoResultado)) anoResultado = eds[0].ano;
   const ed = eds.find((e) => e.ano === anoResultado);
 
-  const h = el("section", "hero");
-  h.append(el("h1", null, "Resultados"), el("p", "sub", souAdmin
+  // a edição na tela já tem resultado para baixar?
+  const dela = ed.andamento ? null : ed.historico ? historico.filter((h) => h.ano === ed.ano) : session && resultados.get(ed.ano);
+  const h = el("section", "hero com-acao"),
+    linha = el("div", "linha-frase"),
+    lado = el("div", "relatorios");
+  if (dela) lado.append(...[souAdmin && botaoPostar(ed, dela), botaoBaixar(ed, dela)].filter(Boolean));
+  linha.append(el("p", "sub", souAdmin
     ? "Edições já reveladas. Como admin, você ajusta o status de cada um."
-    : "Todas as edições: a atual em andamento e as já reveladas, com como cada um terminou."));
+    : "Todas as edições: a atual em andamento e as já reveladas, com como cada um terminou."), lado);
+  h.append(el("h1", null, "Resultados"), linha);
   app.append(h);
 
   if (eds.length > 1 || ed.andamento) {
@@ -3411,7 +3435,7 @@ function viewResultados() {
   }
 
   const painel = el("section", "res-painel");
-  const g = paginar("ao-res" + ed.ano, [...lista].sort((a, b) => a.ordem - b.ordem), (p) => cartaoResultadoPar(p, ed), el("div", "res-grade"));
+  const g = paginar("ao-res" + ed.ano, [...lista].sort((a, b) => a.ordem - b.ordem), (p) => cartaoResultadoPar(p, ed), el("div", "res-grade"), { base: 6 });
   painel.append(g, el("h2", "res-titulo", `Resultados Amigo Oculto DiEx ${ed.ano}`));
   const leg = el("div", "res-legenda");
   legendaDe(ed).forEach(([k, t]) => {
@@ -3422,14 +3446,7 @@ function viewResultados() {
   painel.append(leg);
   app.append(painel);
 
-  const acoes = el("div", "acoes centro");
-  const b = botao("Baixar como imagem", "primario", () => baixarRelatorio(b, ed, lista));
-  acoes.append(b);
-  if (souAdmin) {
-    acoes.append(botaoPostar(ed, lista));
-    publicarCapas(ed.ano, lista);
-  }
-  app.append(acoes);
+  if (souAdmin) publicarCapas(ed.ano, lista);
 }
 
 // ----- Admin -----
@@ -3683,9 +3700,7 @@ function viewAdmin() {
   // cabeçalho curto: as ações ficam logo no topo
   const h = el("div", "admin-topo");
   h.append(el("h1", null, "Painel do admin"), el("p", "hint", "Mesmo aqui, o banco não mostra quem tirou quem nem os jogos."));
-  const onlineBox = el("div", "online-box");
-  app.append(h, onlineBox);
-  acompanharOnline(onlineBox);
+  app.append(h);
   if (edicao) app.append(cartaoBot());
 
   if (!colunasNovas)
@@ -3733,7 +3748,6 @@ function viewAdmin() {
 
     if (edicao.fase === "encerrado") {
       const acoes = el("div", "acoes");
-      const bRel = botao("Baixar relatório (imagem)", "primario", () => baixarRelatorio(bRel));
       acoes.append(
         botao("📣 Postar resultado no Discord", "primario", async () => {
           const ok = await pergunta(
@@ -3743,7 +3757,7 @@ function viewAdmin() {
           );
           if (ok) await chamar("ao_postar_resultado", { p_ano: edicao.ano }, "Resultado postado no Discord! 🎉");
         }),
-        bRel,
+        botaoBaixar(edicao, pares),
         botaoPostar(edicao, pares),
       );
       publicarCapas(edicao.ano, pares);
@@ -3778,83 +3792,6 @@ function viewAdmin() {
 }
 
 // ---------------------------------------------------------------------
-//  Quem está online (tabela "online", só o admin lê) — igual ao Awards
-// ---------------------------------------------------------------------
-const ONLINE_INTERVALO = 30_000; // cada pessoa avisa a cada 30 s
-const ONLINE_JANELA = 75_000; // some da lista 75 s depois do último aviso
-const NOMES_PAGINA = { "": "Início", sugestoes: "Sugestões", revelacao: "Revelação", progresso: "Progresso", resultados: "Resultados", admin: "Admin" };
-let paginaAtual = "Início";
-let onlineDesligado = false; // tabela ainda não existe: para de tentar
-let timerOnline;
-
-async function avisarOnline() {
-  clearTimeout(timerOnline);
-  if (!sb || !session || onlineDesligado) return;
-  if (!document.hidden) {
-    const { error } = await sb
-      .from("online")
-      .upsert({ user_id: meuId(), pagina: paginaAtual }, { onConflict: "user_id" });
-    if (error && /online|relation|schema cache/i.test(error.message || "")) {
-      onlineDesligado = true;
-      return;
-    }
-  }
-  timerOnline = setTimeout(avisarOnline, ONLINE_INTERVALO);
-}
-
-// Na tela de Admin: atualiza a lista a cada 10 s enquanto ela estiver aberta
-function acompanharOnline(box) {
-  const tick = async () => {
-    if (!box.isConnected) return;
-    const desde = new Date(Date.now() - ONLINE_JANELA).toISOString();
-    const { data, error } = await sb
-      .from("online")
-      .select("user_id,pagina,visto_em")
-      .gte("visto_em", desde)
-      .order("visto_em", { ascending: false });
-    const lista = error ? null : data || [];
-    // busca nick e foto de quem ainda não está guardado
-    const faltam = (lista || []).map((r) => r.user_id).filter((id) => !perfis[id]);
-    if (faltam.length) {
-      const r = await sb.from("perfis").select("id,nick,avatar").in("id", faltam);
-      (r.data || []).forEach((x) => (perfis[x.id] = x));
-    }
-    if (!box.isConnected) return;
-    desenharOnline(box, lista);
-    setTimeout(tick, 10_000);
-  };
-  desenharOnline(box, []);
-  setTimeout(tick, 0);
-}
-
-function desenharOnline(box, lista) {
-  box.replaceChildren();
-  const cab = el("div", "online-cab");
-  cab.append(el("span", "online-ponto"), el("b", null, "Online agora"), el("span", "hint", lista ? String(lista.length) : "—"));
-  box.append(cab);
-  if (!lista) {
-    box.append(el("span", "hint", "Rode o setup.sql de novo no Supabase para ver quem está no site."));
-    return;
-  }
-  if (!lista.length) {
-    box.append(el("span", "hint", "Ninguém logado no site agora."));
-    return;
-  }
-  const fila = el("div", "online-lista");
-  for (const r of lista) {
-    const item = el("div", "online-item");
-    const av = avatar(r.user_id);
-    av.classList.add("on");
-    const tx = el("div");
-    tx.append(el("b", null, perfil(r.user_id).nick), el("small", null, r.pagina || ""));
-    item.append(av, tx);
-    item.title = `${perfil(r.user_id).nick} · ${r.pagina}`;
-    fila.append(item);
-  }
-  box.append(fila);
-}
-
-// ---------------------------------------------------------------------
 //  Render
 // ---------------------------------------------------------------------
 const VIEWS = {
@@ -3875,7 +3812,6 @@ function digitando() {
 
 function render(forcar = false) {
   renderConta();
-  renderRodape();
   if (!forcar && carregou && digitando()) {
     renderPendente = true;
     return;
@@ -3883,10 +3819,6 @@ function render(forcar = false) {
   renderPendente = false;
   const rota = VIEWS[rotaAtual()] ? rotaAtual() : "";
   renderAbas(rota);
-  if (NOMES_PAGINA[rota] !== paginaAtual) {
-    paginaAtual = NOMES_PAGINA[rota];
-    avisarOnline();
-  }
   const app = $("#app");
   const y = window.scrollY; // mantém a posição ao redesenhar
   app.replaceChildren();
@@ -3917,20 +3849,6 @@ window.addEventListener("hashchange", () => {
   $("#jogo-cancelar").onclick = () => $("#janela-jogo").close();
   $("#jogo-confirmar").onclick = confirmarJogo;
   $("#form-jogo").addEventListener("submit", (e) => e.preventDefault());
-  // rodapé: link do evento e "copiar" o Discord
-  const evUrl = CFG && CFG.linkEvento;
-  if (evUrl && /^https:\/\/(discord\.gg|discord\.com)\//.test(evUrl)) {
-    $("#link-evento-rodape").href = evUrl;
-    $("#link-evento-rodape").hidden = false;
-  }
-  $("#copiar-discord").onclick = async () => {
-    try {
-      await navigator.clipboard.writeText($("#nome-discord").textContent.trim());
-      toast("Nick copiado! Agora é só procurar no Discord.");
-    } catch {
-      toast("Não deu para copiar. O nick é ArthasEx.", true);
-    }
-  };
   $("#foto-fechar").onclick = () => $("#janela-foto").close();
   $("#janela-foto").addEventListener("click", (e) => e.target.id === "janela-foto" && $("#janela-foto").close());
 
@@ -3960,8 +3878,6 @@ window.addEventListener("hashchange", () => {
   // perfil, admin e dados ao mesmo tempo (mais rápido que um depois do outro)
   await Promise.all([session ? salvarPerfil() : null, verificarAdmin(), carregar()]);
   render(true); // redesenha com a resposta do "é admin?", que pode chegar depois dos dados
-  avisarOnline();
-  document.addEventListener("visibilitychange", () => !document.hidden && avisarOnline());
 
   sb.auth.onAuthStateChange(async (evento, s) => {
     // saiu (por aqui, em outra aba ou porque a sessão expirou): recarrega do zero
@@ -3978,7 +3894,6 @@ window.addEventListener("hashchange", () => {
     await Promise.all([s ? salvarPerfil() : null, verificarAdmin()]);
     await carregar();
     render(true);
-    avisarOnline();
   });
 
   // 1) tempo real: mudou a edição (fase, alguém escolheu, status) ou alguém entrou/saiu

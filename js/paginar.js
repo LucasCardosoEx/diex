@@ -16,16 +16,16 @@
     return s;
   };
 
-  // Lista de pessoas em páginas: 5 por vez, com setas ou arrastando para o lado. Só monta (e baixa a foto de) quem está na tela.
+  // Lista de pessoas em páginas: 5 por vez (ou 6, com base: 6, para fechar grades de 2 e 3 colunas), com setas ou arrastando para o lado. Só monta (e baixa a foto de) quem está na tela.
   // Uso: paginar(chave, itens, (item) => elemento, listaVazia, { mouse: false para não atrapalhar quem seleciona texto }).
   // As opções de quantidade aparecem conforme a lista cresce; a última é sempre "Todos".
   const paginaDe = {};
   const porDe = {};
-  window.paginar = (chave, itens, montar, lista, { mouse = true } = {}) => {
-    const total = itens.length, passos = [5, 10, 50, 100].filter((n) => n < total);
+  window.paginar = (chave, itens, montar, lista, { mouse = true, base = 5 } = {}) => {
+    const total = itens.length, passos = (base === 6 ? [6, 12, 60, 120] : [5, 10, 50, 100]).filter((n) => n < total);
     if (!passos.length) { lista.append(...itens.map(montar)); return lista; }
-    let por = porDe[chave] || 5; // abre sempre em 5; a troca vale só até recarregar a página
-    if (!passos.includes(por)) por = por >= total ? Infinity : 5;
+    let por = porDe[chave] || base; // abre sempre no menor; a troca vale só até recarregar a página
+    if (!passos.includes(por)) por = por >= total ? Infinity : base;
     let pag = paginaDe[chave] || 0;
     const conta = el("span", { "aria-live": "polite" }), modos = el("div", { class: "seg", role: "group", "aria-label": "Quantas pessoas mostrar" });
     const seta = (nome, d, k) => el("button", { type: "button", class: "seta-pag", "aria-label": nome, onclick: () => ir(pag + k) }, desenho(d));
