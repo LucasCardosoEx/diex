@@ -18,15 +18,15 @@ async function admin(x, y) {
   const { data: bot } = EV.bot ? await sb.rpc(EV.p + "bot_estado") : {};
   if (location.hash !== aqui) return; // já foi para outra tela enquanto esperava
   const datas = f !== "fechada" && painelDatas(e), votos = f !== "indicados" && participantes(e, d);
-  const meio = { fechada: () => (EV.passoNoAlto ? [novaEdicao(e), votos] : votos), indicados: () => painelIndicados(e, d), votacao: () => (EV.junto ? [...painelIndicados(e, d), votos] : votos), encerrada: () => [painelVencedores(e, d), votos] }[f]();
-  const cabeca = f === "fechada" ? el("header", {}, el("h1", {}, "Painel")) : painelEdicao(e, d, f);
+  const meio = { fechada: () => votos, indicados: () => painelIndicados(e, d), votacao: () => (EV.junto ? [...painelIndicados(e, d), votos] : votos), encerrada: () => [painelVencedores(e, d), votos] }[f]();
+  const cabeca = f === "fechada" ? el("header", {}, el("h1", {}, "Painel")) : painelEdicao(e, f);
   // só aparece o que já tem o que baixar; fica na linha do título, à direita
   const baixaveis = [d.cats.some((c) => d.venc[c.id]) && baixarBt(EV.baixarVenc, () => baixarResultado(e, d)),
     EV.bingo && d.bingo.some((b) => b.posicao != null) && baixarBt("Baixar cartela", () => baixarBingo(e, d))].filter(Boolean);
   if (baixaveis.length) { const h = cabeca.querySelector("h1"), linha = el("div", { class: "linha-titulo" }); h.replaceWith(linha); linha.append(h, relatorios(...baixaveis)); }
   app.replaceChildren(el("div", { class: "admin" },
     cabeca,
-    el("div", { class: "colunas" }, el("div", {}, [meio, !EV.passoNoAlto && anteriores(e)].flat()), el("aside", {}, f === "fechada" && !EV.passoNoAlto && novaEdicao(e), f !== "fechada" && !EV.passoNoAlto && painelPasso(e, d, f), datas, EV.renomear && f !== "fechada" && painelNome(e), EV.bot && painelBot(bot), f !== "fechada" && painelApagar(e)))));
+    el("div", { class: "colunas" }, el("div", {}, [meio, anteriores(e)].flat()), el("aside", {}, f === "fechada" && novaEdicao(e), f !== "fechada" && painelPasso(e, d, f), datas, EV.renomear && f !== "fechada" && painelNome(e), EV.bot && painelBot(bot), f !== "fechada" && painelApagar(e)))));
 }
 const salvarDatas = (e, m) => chamar(EV.p + "salvar_datas", { p_ano: e.ano, p_indicados_ate: e.indicados_ate, p_votacao_ate: e.votacao_ate, p_aberta: e.votacao_aberta, ...m }).then(() => recarregar(e.ano));
 
@@ -81,17 +81,15 @@ function painelPasso(e, d, f) {
     ],
   }[f];
   const frase = { indicados: "Monte as categorias e os indicados.", votacao: "A votação está aberta.", encerrada: EV.junto ? "Aprove os mais votados de filme e ator, escolha os vencedores e feche a edição." : "Escolha os vencedores e feche a edição." }[f];
-  if (EV.passoNoAlto) return [el("p", {}, frase), decisao(acoes[0], null, acoes[1])]; // o evento prefere embaixo do nome
   const s = secao("Próximo passo", el("p", {}, frase), ...acoes, f !== "indicados" && !EV.junto && bt("Voltar para os indicados", () => voltarEdicao(e, d, false), "vazio com-seta"));
   s.className = "passo-edicao";
   return s;
 }
 // alto do painel: o nome e em que etapa a edição está
-function painelEdicao(e, d, f) {
+function painelEdicao(e, f) {
   const etapas = [...(EV.junto ? [] : [["indicados", "Indicados"]]), ["votacao", "Votação"], ["encerrada", "Apuração"]];
   return el("header", {}, el("h1", {}, e.nome),
-    el("ol", { class: "etapas", "aria-label": "Etapas da edição" }, etapas.map(([k, n]) => el("li", { "aria-current": k === f && "step" }, n))),
-    EV.passoNoAlto && painelPasso(e, d, f));
+    el("ol", { class: "etapas", "aria-label": "Etapas da edição" }, etapas.map(([k, n]) => el("li", { "aria-current": k === f && "step" }, n))));
 }
 // volta para a primeira etapa; o banco guarda uma cópia do que sai
 async function voltarEdicao(e, d, zerar) {
