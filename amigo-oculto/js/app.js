@@ -7,7 +7,7 @@
 
 const CFG = window.AO_CONFIG;
 // Versão deste código. Precisa ser igual ao versao.json e aos ?v= do index.html.
-const VERSAO = "20261231a";
+const VERSAO = "20261231b";
 const $ = (s) => document.querySelector(s);
 const BUCKET = "ao-capas";
 const PRINTS = "ao-prints";
@@ -3180,6 +3180,7 @@ function cartaoResultadoPar(p, ed) {
   const c = el("article", "res-item");
   const pes = el("div", "res-pessoa " + corDoStatus(st, ed));
   pes.append(avatar(p.tirou, "res-av"), el("b", "res-nick", perfil(p.tirou).nick));
+  if (p.jogo) pes.append(el("span", "res-jogo", p.jogo));
   pes.append(
     el("span", "res-status", p.jogo ? rotuloStatusDe(st, ed) : p.troca_status === "aprovada" ? "🔁 Trocando" : "Sem jogo"),
   );
@@ -3257,6 +3258,7 @@ function cartaoHistorico(h, ed) {
   av.onerror = () => av.replaceWith(el("span", "av res-av", h.nome[0].toUpperCase()));
   pes.append(av, el("b", "res-nick", h.nome));
   if (h.usuario) pes.append(el("small", "res-user", h.usuario));
+  if (h.jogo) pes.append(el("span", "res-jogo", h.jogo));
   pes.append(el("span", "res-status", rotuloStatusDe(h.status, ed)));
 
   const chave = `${h.ano}-${h.ordem}`;

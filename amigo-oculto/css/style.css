@@ -1198,7 +1198,10 @@ button.print:hover { border-color: var(--ouro); }
 .res-admin button { min-height: 28px; padding: 3px 8px; font-size: 12px; color: #cdb9d0; }
 .res-admin button.on.atrasado { background: #6ea8ff; color: #07152b; }
 .res-capa { position: relative; background: #1f1222; }
-.res-capa .capa { width: 100%; height: 100%; aspect-ratio: auto; border: 0; border-radius: 0; box-shadow: none; }
+.res-jogo { font-weight: 600; font-size: 15px; line-height: 1.25; margin-bottom: 4px; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.res-capa .capa img { position: absolute; inset: 0; }
+/* a capa preenche o cartão, mas nunca o estica, seja qual for o formato da imagem */
+.res-capa .capa { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; border: 0; border-radius: 0; box-shadow: none; }
 .res-por {
   position: absolute;
   left: 50%;
