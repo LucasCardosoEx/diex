@@ -124,3 +124,4 @@ dialog .erro { margin: 0; padding: 11px 15px; border-radius: 13px; color: #ffd0c
 .passos .desenho { width: 21px; height: 21px; stroke: currentColor; stroke-width: 2; }
 .passos span { display: grid; gap: 3px; color: var(--apagado); }
 .passos b { font: 800 19px/1.2 var(--titulo); color: var(--osso); }
+.cat-topo .fonte { justify-content: center; }

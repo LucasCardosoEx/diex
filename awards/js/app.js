@@ -239,14 +239,17 @@ function medidor(n, t) {
   m.style.setProperty("--w", (t ? (n / t) * 100 : 0) + "%");
   return m;
 }
+// o nome da categoria com as setas para a anterior e a próxima
+function nomeComSetas(e, d, c) {
+  const i = d.cats.indexOf(c), n = d.cats.length, base = e === edicoes[0] ? "#/votar/" : `#/ver/${e.ano}/`;
+  const seta = (k, nome, desenhoSeta) => { const v = d.cats[(i + k + n) % n]; return el("a", { class: "passo", href: base + v.id, "aria-label": `${nome}: ${v.nome}` }, el("i", {}, desenho(desenhoSeta)), el("span", {}, v.nome)); };
+  return el("div", { class: "cat-nome" }, n > 1 ? seta(-1, "Anterior", "M15 4l-8 8 8 8") : el("span"), el("h1", {}, c.nome), n > 1 && seta(1, "Próxima", "M9 4l8 8-8 8"));
+}
 function categoria(e, d, id) {
   const i = d.cats.findIndex((c) => c.id === id);
   if (i < 0) return naoAchei();
   if (livre(d.cats[i]) && (f0(e) || (EV.junto && (fase(e) === "votacao" || (fase(e) === "encerrada" && eu?.admin))))) return telaSugerir(e, d, d.cats[i]);
   const c = d.cats[i], f = fase(e), venc = d.venc[id], meu = meuVoto(d, id);
-  const base = e === edicoes[0] ? "#/votar/" : `#/ver/${e.ano}/`;
-  const viz = (k) => d.cats[(i + k + d.cats.length) % d.cats.length];
-  const seta = (k, nome, desenhoSeta) => el("a", { class: "passo", href: base + viz(k).id, "aria-label": `${nome}: ${viz(k).nome}` }, el("i", {}, desenho(desenhoSeta)), el("span", {}, viz(k).nome));
   let lista = indicados(d, id);
   if (saiu(e)) lista = lista.sort((a, b) => (b.id === venc) - (a.id === venc) || votosDe(d, id, b.id).length - votosDe(d, id, a.id).length);
   const card = (n) => {
@@ -258,7 +261,7 @@ function categoria(e, d, id) {
   };
   app.replaceChildren(el("div", { class: "edicao" },
     el("header", { class: "abre cat-topo" }, el("a", { class: "volta com-seta", href: e === edicoes[0] ? "#/" : "#/votacao/" + e.ano }, "Todas as categorias"),
-      el("div", { class: "cat-nome" }, seta(-1, "Anterior", "M15 4l-8 8 8 8"), el("h1", {}, c.nome), seta(1, "Próxima", "M9 4l8 8-8 8")), livre(c) ? f === "votacao" && el("p", {}, "Estes são os indicados. Agora vote em quem deve vencer.") : c.descricao && el("p", {}, c.descricao)),
+      nomeComSetas(e, d, c), livre(c) ? f === "votacao" && el("p", {}, "Estes são os indicados. Agora vote em quem deve vencer.") : c.descricao && el("p", {}, c.descricao)),
     lista.length ? el("ul", { class: "indicados" }, lista.map(card)) : el("p", { class: "aviso" }, saiu(e) ? "Ainda não saiu." : "Os indicados ainda não foram colocados.")));
 }
 async function votar(e, d, cat, ind) {

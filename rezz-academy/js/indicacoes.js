@@ -142,7 +142,7 @@ function telaSugerir(e, d, c) {
     return (l.length > 0 || adm || st === "pendente") && el("section", { "data-st": st }, st === "pendente" && aberta ? cabeca : el("h2", {}, titulo), l.length ? el("ul", { class: "sug" + (adm ? " pode-arrastar" : "") }, l.map(item)) : el("p", {}, vazio));
   };
   app.replaceChildren(el("div", { class: "edicao" },
-    el("header", { class: "abre" }, el("a", { class: "volta com-seta", href: "#/" }, "Todas as categorias"), el("h1", {}, c.nome), c.descricao && el("p", {}, c.descricao), fonteDe(c)),
+    el("header", { class: "abre cat-topo" }, el("a", { class: "volta com-seta", href: "#/" }, "Todas as categorias"), nomeComSetas(e, d, c), c.descricao && el("p", {}, c.descricao), fonteDe(c)),
     el("div", { class: "quadro-sug" },
       el("section", { class: "aprovados", "data-st": "aprovada" }, el("h2", {}, "Indicados"),
         aprovados.length ? el("ul", { class: "indicados" + (adm ? " pode-arrastar" : "") }, aprovados.map(cartao)) : el("p", {}, adm ? "Arraste uma sugestão para cá ou clique no ✓ dela." : "Ainda não tem nenhum aprovado.")),
