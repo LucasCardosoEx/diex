@@ -7,7 +7,7 @@
 
 const CFG = window.AO_CONFIG;
 // Versão deste código. Precisa ser igual ao versao.json e aos ?v= do index.html.
-const VERSAO = "20261230i";
+const VERSAO = "20261230j";
 const $ = (s) => document.querySelector(s);
 const BUCKET = "ao-capas";
 const PRINTS = "ao-prints";
@@ -3144,7 +3144,7 @@ async function carregarResultado(ano) {
   }
   await carregarImagensPares(lista);
   resultados.set(ano, lista);
-  if (rotaAtual() === "resultados") render(true);
+  if (["resultados", "admin"].includes(rotaAtual())) render();
 }
 
 const ROTULO_ADMIN = {
@@ -3671,6 +3671,32 @@ function cartaoBot() {
   return c;
 }
 
+// as outras edições continuam no painel, para baixar ou postar o relatório delas
+function cartaoAnteriores() {
+  const eds = edicoesDaAba().filter((e) => !e.andamento && e.ano !== edicao?.ano);
+  if (!eds.length) return null;
+  const c = el("section", "cartao"),
+    ul = el("ul", "lista-admin anteriores");
+  eds.forEach((ed) => {
+    const lista = ed.historico ? historico.filter((h) => h.ano === ed.ano) : resultados.get(ed.ano);
+    if (lista === undefined) carregarResultado(ed.ano);
+    const li = el("li"),
+      txt = el("div");
+    txt.append(el("b", null, String(ed.ano)));
+    li.append(txt);
+    if (lista) {
+      const n = lista.filter((p) => ["zerado", "atrasado"].includes(p.status)).length;
+      txt.append(el("span", "hint", `${lista.length} pessoas, ${n} ${n === 1 ? "zerou" : "zeraram"}`));
+      const acoes = el("div", "relatorios");
+      acoes.append(botaoPostar(ed, lista), botaoBaixar(ed, lista));
+      li.append(acoes);
+    } else txt.append(el("span", "hint", "Carregando…"));
+    ul.append(li);
+  });
+  c.append(el("h2", null, "Edições anteriores"), ul);
+  return c;
+}
+
 // só a edição em andamento: as já reveladas são histórico e o banco também recusa
 function cartaoApagar() {
   const c = el("section", "cartao");
@@ -3792,6 +3818,8 @@ function viewAdmin() {
     if (edicao) lado.prepend(c);
     else meio.append(c);
   }
+  const antes = cartaoAnteriores();
+  if (antes) meio.append(antes);
 }
 
 // ---------------------------------------------------------------------
