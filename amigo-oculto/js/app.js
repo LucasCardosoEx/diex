@@ -7,7 +7,7 @@
 
 const CFG = window.AO_CONFIG;
 // Versão deste código. Precisa ser igual ao versao.json e aos ?v= do index.html.
-const VERSAO = "20261230d";
+const VERSAO = "20261230e";
 const $ = (s) => document.querySelector(s);
 const BUCKET = "ao-capas";
 const PRINTS = "ao-prints";
@@ -3340,14 +3340,7 @@ function cartaoHistorico(h, ed) {
 function painelHistorico(ed) {
   const painel = el("section", "res-painel");
   const g = paginar("ao-hist" + ed.ano, historico.filter((h) => h.ano === ed.ano), (h) => cartaoHistorico(h, ed), el("div", "res-grade"), { base: 6 });
-  painel.append(g, el("h2", "res-titulo", `Resultados Amigo Oculto DiEx ${ed.ano}`));
-  const leg = el("div", "res-legenda");
-  legendaDe(ed).forEach(([k, t]) => {
-    const i = el("span", "res-leg " + k);
-    i.append(el("i"), document.createTextNode(t));
-    leg.append(i);
-  });
-  painel.append(leg, el("p", "res-fase sub", "Edição de antes do site, montada a partir dos prints."));
+  painel.append(g);
   return painel;
 }
 
@@ -3375,7 +3368,7 @@ function painelAndamento(ed) {
   };
   const g = paginar("ao-espera", participantes, montar, el("div", "res-grade"), { base: 6 });
   if (!participantes.length) g.append(el("p", "hint", "Ninguém se inscreveu ainda."));
-  painel.append(g, el("h2", "res-titulo", `Amigo Oculto DiEx ${ed.ano}`), el("p", "res-fase sub", "Em andamento · o resultado aparece aqui na revelação"));
+  painel.append(g, el("p", "res-fase sub", "Em andamento · o resultado aparece aqui na revelação"));
   return painel;
 }
 
@@ -3395,9 +3388,19 @@ function viewResultados() {
     linha = el("div", "linha-frase"),
     lado = el("div", "relatorios");
   if (dela) lado.append(...[souAdmin && botaoPostar(ed, dela), botaoBaixar(ed, dela)].filter(Boolean));
-  linha.append(el("p", "sub", souAdmin
-    ? "Edições já reveladas. Como admin, você ajusta o status de cada um."
-    : "Todas as edições: a atual em andamento e as já reveladas, com como cada um terminou."), lado);
+  // qual edição está na tela e o que cada cor quer dizer
+  const frase = el("div", "res-frase");
+  frase.append(el("p", "sub", `Amigo Oculto DiEx ${ed.ano}`));
+  if (!ed.andamento) {
+    const leg = el("div", "res-legenda");
+    legendaDe(ed).forEach(([k, nome]) => {
+      const i = el("span", "res-leg " + k);
+      i.append(el("i"), document.createTextNode(nome));
+      leg.append(i);
+    });
+    frase.append(leg);
+  }
+  linha.append(frase, lado);
   h.append(el("h1", null, "Resultados"), linha);
   app.append(h);
 
@@ -3436,14 +3439,7 @@ function viewResultados() {
 
   const painel = el("section", "res-painel");
   const g = paginar("ao-res" + ed.ano, [...lista].sort((a, b) => a.ordem - b.ordem), (p) => cartaoResultadoPar(p, ed), el("div", "res-grade"), { base: 6 });
-  painel.append(g, el("h2", "res-titulo", `Resultados Amigo Oculto DiEx ${ed.ano}`));
-  const leg = el("div", "res-legenda");
-  legendaDe(ed).forEach(([k, t]) => {
-    const i = el("span", "res-leg " + k);
-    i.append(el("i"), document.createTextNode(t));
-    leg.append(i);
-  });
-  painel.append(leg);
+  painel.append(g);
   app.append(painel);
 
   if (souAdmin) publicarCapas(ed.ano, lista);
