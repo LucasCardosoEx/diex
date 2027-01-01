@@ -24,6 +24,22 @@ const agoraS = () => Date.now() / 1000;
 const juntar = (l) => (l.length < 2 ? l.join("") : l.slice(0, -1).join(", ") + " e " + l.at(-1));
 const pessoaDe = (id) => pessoas.find((p) => p.id === id);
 
+// canais cadastrados no bot; o banco já tira quem está em live. Um cartão por pessoa, com os links de onde ela transmite
+function canaisFora() {
+  const donos = new Map();
+  for (const c of ativ.canais || []) {
+    if (!linkBom(c.url, LIVE)) continue;
+    const d = donos.get(c.pessoa || c.url) || { p: pessoaDe(c.pessoa), nome: c.nome.trim(), links: [] };
+    d.links.push(c);
+    donos.set(c.pessoa || c.url, d);
+  }
+  return [...donos.values()].sort((a, b) => (a.p?.nick || a.nome).localeCompare(b.p?.nick || b.nome, "pt-BR"));
+}
+const umCanal = ({ p, nome, links }) => el("li", {},
+  p ? el("a", { class: "rosto", href: "#/p/" + p.slug, tabindex: "-1", "aria-hidden": "true" }, foto(p, 128)) : el("span", { class: "rosto letra", "aria-hidden": "true" }, nome.slice(0, 1).toUpperCase()),
+  el("div", {}, el("b", {}, p?.nick || nome), el("span", { class: "offline" }, "Offline"),
+    el("small", {}, links.map((c) => { const onde = c.url.includes("twitch.tv") ? "Twitch" : "YouTube"; return el("a", { href: c.url, target: "_blank", rel: "noopener", "aria-label": `${p?.nick || nome} no ${onde}` }, onde); }))));
+
 function aoVivoAgora() {
   const caixa = el("div", { class: "atividade", id: "atividade" });
   const lives = (ativ.lives || []).filter((x) => linkBom(x.url, LIVE));
@@ -54,6 +70,8 @@ function aoVivoAgora() {
       el("div", {}, el("b", {}, p?.nick || x.nome), el("p", {}, x.titulo || "Ao vivo"),
         el("small", {}, [onde, x.jogo, x.espectadores != null && (x.espectadores === 1 ? "1 assistindo" : x.espectadores + " assistindo")].filter(Boolean).map((t) => el("span", {}, t)))));
   })));
+  const fora = canaisFora();
+  if (fora.length) caixa.append(el("ul", { class: "canais" }, fora.map(umCanal)));
   caixa.hidden = !caixa.children.length;
   return caixa;
 }
