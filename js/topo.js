@@ -6,7 +6,7 @@
   const GRUPOS = window.DX_GRUPOS = [
     ["Eventos", [{ nome: "Amigo Oculto", pasta: "amigo-oculto/" }, { nome: "Jogo Underground Aleatório" }]],
     ["Awards", [{ nome: "DiEx Awards", pasta: "awards/", curto: "Awards" }, { nome: "Rezz Academy Awards", pasta: "rezz-academy/" }, { nome: "ArthasEx Awards", de: "arthasex" }, { nome: "robs Awards", de: "arakinator" }, { nome: "Kamurakun Awards", de: "kamurakun" }]],
-    ["Comunidade", [{ nome: "ProvEx", pasta: "provex/" }, { nome: "Famílias Steam", pasta: "#/familias", soMenu: true }]], // soMenu: sem porta na página inicial
+    ["Comunidade", [{ nome: "ProvEx", pasta: "provex/" }, { nome: "Famílias Steam", pasta: "#/familias" }]],
   ];
   const aqui = GRUPOS.flatMap((g) => g[1]).find((s) => s.pasta && location.pathname.startsWith(RAIZ + s.pasta));
 

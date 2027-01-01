@@ -418,3 +418,17 @@ input[type="file"]:hover::file-selector-button { background: #ffffff33; }
   .com-banner img { order: 0; -webkit-mask: none; mask: none; }
   .dia .ev-pe { padding-top: 20px; }
 }
+
+/* porta das famílias: rostos juntos */
+.porta:has(.roda) { background: linear-gradient(200deg, #2f95a3, var(--placa2) 45%, var(--noite)); }
+.roda { position: absolute; inset: 0; }
+.roda .foto { position: absolute; width: auto; height: 40%; aspect-ratio: 1; box-shadow: 0 0 0 5px #0f3340; transition: translate 0.35s cubic-bezier(.2,.8,.2,1); }
+.roda .foto:nth-child(1) { height: 50%; left: 34%; top: 14%; z-index: 3; }
+.roda .foto:nth-child(2) { left: 14%; top: 7%; z-index: 2; }
+.roda .foto:nth-child(3) { left: 59%; top: 5%; z-index: 2; }
+.roda .foto:nth-child(4) { height: 34%; left: 3%; top: 37%; z-index: 1; }
+.roda .foto:nth-child(5) { height: 34%; left: 73%; top: 35%; z-index: 1; }
+.roda .foto:nth-child(6) { height: 32%; left: 25%; top: 43%; z-index: 2; }
+.roda .foto:nth-child(7) { height: 31%; left: 56%; top: 45%; z-index: 2; }
+.porta:hover .roda .foto:nth-child(odd) { translate: 0 -6px; }
+.porta:hover .roda .foto:nth-child(even) { translate: 0 5px; }

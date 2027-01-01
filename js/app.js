@@ -176,6 +176,8 @@ const ARTES = {
   "rezz-academy/": () => el("img", { class: "estatueta", src: "rezz-academy/img/trofeu.webp", alt: "", loading: "lazy" }),
   "amigo-oculto/": (capas) => capas,
   "provex/": () => el("div", { class: "nota", "aria-hidden": "true" }, "10"),
+  // a galera junta: quem tem mais feitos na frente
+  "#/familias": () => el("div", { class: "roda", "aria-hidden": "true" }, [...pessoas].filter((p) => p.avatar).sort((a, b) => feitosDe(b) - feitosDe(a)).slice(0, 7).map((p) => foto(p, 256))),
 };
 function porta(s, arte) {
   if (s.pasta) return el("a", { class: "porta" + (s.pasta === "rezz-academy/" ? " porta-rezz" : ""), href: s.pasta }, arte, el("h3", {}, s.nome));
@@ -190,8 +192,8 @@ function inicio() {
       el("h1", {}, "DiEx"),
       el("div", { class: "emb" }, el("img", { src: "img/embaixadora.webp", alt: "A embaixadora do DiEx" }))),
     ...[rolandoAgora(), aoVivoAgora(), proximosEventos()].filter(Boolean),
-    ...DX_GRUPOS.map(([titulo, todos]) => {
-      const itens = todos.filter((s) => !s.soMenu), abertas = itens.filter((s) => s.pasta), breve = itens.filter((s) => !s.pasta);
+    ...DX_GRUPOS.map(([titulo, itens]) => {
+      const abertas = itens.filter((s) => s.pasta), breve = itens.filter((s) => !s.pasta);
       // muita coisa em breve ganha a própria fileira, para não espremer as que já abrem
       const fileiras = breve.length > 1 ? [abertas, breve] : [itens];
       return el("section", { class: "grupo" }, el("h2", {}, titulo), fileiras.map((f) =>
