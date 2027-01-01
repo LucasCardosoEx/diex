@@ -460,3 +460,4 @@ input[type="file"]:hover::file-selector-button { background: #ffffff33; }
 .ev-fundo img { width: 100%; aspect-ratio: 3/4; object-fit: cover; border-radius: 8px; }
 .ev-amigo::after { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(100deg, #0c2731f2 15%, #0c273199 75%, #0c273166), linear-gradient(transparent 55%, #06141bcc); }
 .ev-amigo:hover .ev-fundo { opacity: 0.8; }
+.ninguem { margin: 0; padding: 22px 0; border-block: 1px solid #f6ebe01f; color: var(--apagado); font-size: 18px; }

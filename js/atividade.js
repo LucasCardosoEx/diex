@@ -9,7 +9,7 @@ async function buscarAtividade() {
 }
 // só https e só dos lugares conhecidos
 const linkBom = (u, re) => (re.test(u || "") ? u : null);
-const LOJA = /^https:\/\/store\.steampowered\.com\//, LIVE = /^https:\/\/(www\.)?(twitch\.tv|youtube\.com)\//, CAPA = /^https:\/\/[a-z0-9.-]+\.steamstatic\.com\//, ROSTO = /^https:\/\/(static-cdn\.jtvnw\.net|yt3\.(ggpht|googleusercontent)\.com)\//;
+const LOJA = /^https:\/\/store\.steampowered\.com\//, LIVE = /^https:\/\/(www\.)?(twitch\.tv|youtube\.com)\//, CAPA = /^https:\/\/([a-z0-9.-]+\.steamstatic\.com|cdn\.discordapp\.com\/app-assets)\//, ROSTO = /^https:\/\/(static-cdn\.jtvnw\.net|yt3\.(ggpht|googleusercontent)\.com)\//;
 function capaJogo(u) {
   if (!linkBom(u, CAPA)) return null;
   const i = el("img", { class: "capa-jogo", src: u, alt: "", loading: "lazy" });
@@ -32,10 +32,10 @@ function aoVivoAgora() {
   for (const x of ativ.jogando || []) {
     const p = pessoaDe(x.pessoa);
     if (!p) continue;
-    const g = jogos.get(x.jogo) || { ...x, gente: [] };
+    const chave = nomeLimpo(x.jogo) || x.jogo, g = jogos.get(chave) || { ...x, gente: [] };
     g.gente.push(p);
     g.desde = Math.min(g.desde, x.desde);
-    jogos.set(x.jogo, g);
+    jogos.set(chave, g);
   }
   if (lives.length) caixa.append(el("h3", {}, "Ao vivo"), el("div", { class: "lives" }, lives.map((x) => {
     const p = pessoaDe(x.pessoa), onde = x.plataforma === "twitch" ? "Twitch" : "YouTube";
@@ -45,12 +45,13 @@ function aoVivoAgora() {
       el("div", {}, el("b", {}, p?.nick || x.nome), el("p", {}, x.titulo || "Ao vivo"),
         el("small", {}, [onde, x.jogo, x.espectadores != null && (x.espectadores === 1 ? "1 assistindo" : x.espectadores + " assistindo")].filter(Boolean).map((t) => el("span", {}, t)))));
   })));
+  if (ativ.jogando && !jogos.size) caixa.append(el("h3", {}, "Jogando agora"), el("p", { class: "ninguem" }, "Ninguém jogando nada agora"));
   if (jogos.size) caixa.append(el("h3", {}, "Jogando agora"), el("div", { class: "jogando" }, [...jogos.values()].sort((a, b) => b.gente.length - a.gente.length).map((g) => {
     const um = g.gente.length === 1;
     return el("div", { class: "jogo" }, capaJogo(g.capa),
       el("div", { class: "jogo-gente" }, g.gente.slice(0, 5).map((p) => el("a", { href: "#/p/" + p.slug, "aria-label": p.nick }, foto(p, 64)))),
       el("b", {}, linkBom(g.link, LOJA) ? el("a", { href: g.link, target: "_blank", rel: "noopener" }, g.jogo) : g.jogo),
-      el("small", {}, um ? `${g.gente[0].nick}, ${faz(agoraS() - g.desde)}` : juntar(g.gente.map((p) => p.nick))));
+      el("small", {}, um ? g.gente[0].nick + (g.desde ? ", " + faz(agoraS() - g.desde) : "") : juntar(g.gente.map((p) => p.nick))));
   })));
   caixa.hidden = !caixa.children.length;
   return caixa;

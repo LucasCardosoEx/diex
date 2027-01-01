@@ -34,6 +34,10 @@ begin
   end if;
   if p_dados is null or jsonb_typeof(p_dados) <> 'array' then raise exception 'Formato inválido.'; end if;
   if octet_length(p_dados::text) > 800000 then raise exception 'Dados grandes demais.'; end if;
+  -- o bot vê o servidor inteiro no Discord; aqui só fica o jogo de quem está no site
+  if p_tipo = 'jogando' then
+    p_dados := coalesce((select jsonb_agg(x) from jsonb_array_elements(p_dados) x where x->>'discord' in (select discord_id from dx_pessoas where visivel and atividade)), '[]');
+  end if;
   insert into dx_bot_dados (bot, tipo, dados, em) values (p_bot, p_tipo, p_dados, now())
   on conflict (bot, tipo) do update set dados = excluded.dados, em = now();
 end $$;
