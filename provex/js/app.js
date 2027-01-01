@@ -7,7 +7,7 @@
 
 const CFG = window.QZ_CONFIG;
 // Versão deste código. Precisa ser igual ao versao.json e aos ?v= do index.html.
-const VERSAO = "20261231m";
+const VERSAO = "20261231n";
 const $ = (s) => document.querySelector(s);
 const MAX_TEXTO = 2000;
 

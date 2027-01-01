@@ -175,6 +175,17 @@ function arrastar(no, alca, { aoPegar, aoMover, aoSoltar }) {
   alca.addEventListener("click", (e) => { if (arrastou) { e.stopImmediatePropagation(); arrastou = false; } }, true);
 }
 
+// janela de confirmação: devolve true só se a pessoa confirmar
+function perguntar(titulo, texto, ok) {
+  const j = $("#janela");
+  return new Promise((r) => {
+    const fim = (v) => { j.onclose = null; j.close(); r(v); };
+    j.onclose = () => r(false);
+    j.replaceChildren(el("h2", {}, titulo), el("p", {}, texto), decisao(
+      el("button", { class: "bt", onclick: () => fim(true) }, ok), null, el("button", { class: "bt vazio", onclick: () => fim(false) }, "Cancelar")));
+    j.showModal();
+  });
+}
 // excluir à esquerda; cancelar e salvar à direita (css/botoes.css)
 function decisao(salvar, excluir, ...cancelar) {
   salvar.classList.add("salva");

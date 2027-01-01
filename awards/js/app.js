@@ -129,16 +129,6 @@ const bt = (texto, fn, classe = "") => {
   b.addEventListener("click", () => tentar(b, () => fn(b)));
   return b;
 };
-function perguntar(titulo, texto, ok) {
-  const j = $("#janela");
-  return new Promise((r) => {
-    const fim = (v) => { j.onclose = null; j.close(); r(v); };
-    j.onclose = () => r(false);
-    j.replaceChildren(el("h2", {}, titulo), el("p", {}, texto), decisao(
-      el("button", { class: "bt", onclick: () => fim(true) }, ok), null, el("button", { class: "bt vazio", onclick: () => fim(false) }, "Cancelar")));
-    j.showModal();
-  });
-}
 function rostos(ids, max = 9) {
   const g = ids.map(pessoa).filter(Boolean);
   return el("span", { class: "rostos" }, g.slice(0, max).map((p) => { const f = foto(p, 64); f.alt = p.nick; f.title = p.nick; return f; }), g.length > max && el("small", {}, "+" + (g.length - max)));

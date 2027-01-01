@@ -294,3 +294,34 @@ input[type="file"]:hover::file-selector-button { background: #ffffff33; }
   .ev-rezz .ev-arte { top: 20px; right: 22px; height: 112px; }
   .eventos.n3 .evento:nth-child(4) { grid-column: auto; }
 }
+
+/* próximos eventos */
+.proximos { padding: 72px clamp(18px, 4vw, 56px) 0; }
+.proximos > h2 { font-weight: 800; font-size: clamp(34px, 4.6vw, 64px); margin-bottom: 14px; }
+.proximos ul { list-style: none; margin: 0; padding: 0; }
+.proximos li { display: grid; grid-template-columns: 110px minmax(0, 1fr) auto 104px; gap: 8px 28px; align-items: center; padding: 22px 0; border-top: 1px solid #f6ebe01f; }
+.proximos time { display: flex; align-items: baseline; gap: 8px; font-family: var(--titulo); font-weight: 600; color: var(--apagado); font-size: 20px; }
+.proximos time b { font-size: 58px; line-height: 0.9; font-weight: 800; letter-spacing: -0.05em; color: var(--osso); }
+.perto time b { color: transparent; background: var(--metal); -webkit-background-clip: text; background-clip: text; padding-right: 0.06em; }
+.proximos h3 { font-weight: 800; font-size: clamp(22px, 2.2vw, 32px); }
+.proximos p { margin: 7px 0 0; color: var(--apagado); }
+.px-lado { text-align: right; }
+.px-lado strong { display: block; font-size: 17px; }
+.perto .px-lado strong { color: var(--mel); }
+.px-lado small { font-size: 14.5px; color: var(--apagado); }
+.proximos .bt { grid-column: 4; padding: 0 18px; }
+.meio { display: grid; gap: 50px; align-content: start; min-width: 0; }
+.ev-adm { border-top: 1px solid #f6ebe01f; }
+.ev-adm summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding: 15px 0; cursor: pointer; }
+.ev-adm summary small { color: var(--apagado); }
+.ev-adm form { padding: 4px 0 22px; }
+.dupla { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.admin label.marca-sem { display: flex; align-items: center; gap: 10px; }
+.admin label.marca-sem input { width: 20px; min-height: 0; height: 20px; accent-color: var(--brasa); }
+@media (max-width: 820px) {
+  .proximos li { grid-template-columns: 84px minmax(0, 1fr); align-items: start; gap: 6px 14px; }
+  .proximos time { flex-direction: column; gap: 4px; }
+  .proximos time b { font-size: 46px; }
+  .px-lado { grid-column: 2; text-align: left; display: flex; flex-wrap: wrap; gap: 0 10px; align-items: baseline; }
+  .proximos .bt { grid-column: 2; justify-self: start; margin-top: 8px; }
+}

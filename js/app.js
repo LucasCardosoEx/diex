@@ -4,6 +4,7 @@ let feitos = {};
 let ganhos = [];
 let pararPiscina = null;
 let rolando = [];
+let eventos = [];
 
 const DESENHOS = {
   vidente: "M12 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM7 21h10M9 17l-1 4M15 17l1 4M9 8a4 4 0 0 1 3-2",
@@ -23,17 +24,19 @@ const DESENHOS = {
 // ---------- dados ----------
 async function carregar() {
   const gente = (extra) => sb.from("dx_pessoas").select("id,slug,nick,avatar,bio,jogo,titulo" + extra).order("nick");
-  const [p, f, g, r] = await Promise.all([
+  const [p, f, g, r, ev] = await Promise.all([
     gente(",vitrine,guardados").then((r) => (r.error ? gente("") : r)),
     sb.from("dx_feitos").select("*"),
     sb.from("dx_ganhos").select("*").order("ano", { ascending: false }),
     sb.rpc("dx_agora"),
+    sb.from("dx_eventos").select("*"),
   ]);
   // falhou no meio de uma atualização? fica com o que já estava na tela
   pessoas = p.data || pessoas;
   if (f.data) feitos = Object.fromEntries(f.data.map((x) => [x.id, x]));
   ganhos = g.data || ganhos;
   rolando = r.data || rolando;
+  eventos = ev.data || eventos;
 }
 
 // ---------- rolando agora ----------
@@ -66,6 +69,54 @@ const AGORA = {
       rodape: ["Até " + dia(x.prazo)] };
   },
 };
+// ---------- próximos eventos ----------
+// as contas usam só a data, pelo calendário de Brasília
+const hojeBR = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
+const emDias = (d) => Date.parse(d + "T00:00:00Z") / 864e5;
+function proximaData(x) {
+  const hoje = emDias(hojeBR()), d = emDias(x.dia);
+  if (d >= hoje) return d;
+  return x.semanal ? d + Math.ceil((hoje - d) / 7) * 7 : null; // passou e não repete: sai da lista
+}
+const parteData = (n, o) => new Intl.DateTimeFormat("pt-BR", { ...o, timeZone: "UTC" }).format(new Date(n * 864e5)).replace(".", "");
+function proximosEventos() {
+  const hoje = emDias(hojeBR());
+  const l = eventos.map((x) => ({ ...x, d: proximaData(x) })).filter((x) => x.d != null).sort((a, b) => a.d - b.d || (a.hora || "").localeCompare(b.hora || "")).slice(0, 5);
+  if (!l.length) return null;
+  const falta = (n) => (n === 0 ? "Hoje" : n === 1 ? "Amanhã" : `Faltam ${n} dias`);
+  return el("section", { class: "proximos" }, el("h2", {}, "Próximos eventos"), el("ul", {}, l.map((x) => {
+    const [h, m] = (x.hora || "").split(":");
+    return el("li", { class: x.d - hoje < 2 ? "perto" : "" },
+      el("time", { datetime: new Date(x.d * 864e5).toISOString().slice(0, 10) }, el("b", {}, parteData(x.d, { day: "2-digit" })), el("span", {}, parteData(x.d, { month: "short" }))),
+      el("div", {}, el("h3", {}, x.nome), x.texto && el("p", {}, x.texto)),
+      el("div", { class: "px-lado" }, el("strong", {}, falta(x.d - hoje)), el("small", {}, parteData(x.d, { weekday: "long" }) + (h ? ` às ${+h}h${m === "00" ? "" : m}` : ""))),
+      x.link && el("a", { class: "bt vazio", href: x.link, target: "_blank", rel: "noopener", "aria-label": "Abrir " + x.nome }, "Abrir"));
+  })));
+}
+function painelEventos() {
+  const sec = el("section", {}), ordem = [...eventos].sort((a, b) => (proximaData(a) ?? 1e9) - (proximaData(b) ?? 1e9));
+  const formulario = (x = {}) => {
+    const nome = el("input", { maxlength: 60, required: true, value: x.nome }), texto = el("input", { maxlength: 160, value: x.texto });
+    const dia = el("input", { type: "date", required: true, value: x.dia }), hora = el("input", { type: "time", value: x.hora?.slice(0, 5) });
+    const sem = el("input", { type: "checkbox", checked: !!x.semanal }), link = el("input", { type: "url", maxlength: 300, placeholder: "https://", value: x.link });
+    const salvar = el("button", { class: "bt" }, x.id ? "Salvar" : "Criar evento");
+    const apagar = x.id && el("button", { type: "button", class: "bt vazio", onclick: async () => {
+      if (!(await perguntar(`Excluir "${x.nome}"?`, "Ele sai dos próximos eventos.", "Excluir"))) return;
+      tentar(apagar, async () => { await chamar("dx_apagar_evento", { p_id: x.id }); await carregar(); render(); toast("Evento excluído"); });
+    } }, "Excluir");
+    return el("form", { onsubmit: (e) => { e.preventDefault(); tentar(salvar, async () => {
+      await chamar("dx_salvar_evento", { p_id: x.id || null, p_nome: nome.value, p_texto: texto.value, p_dia: dia.value, p_hora: hora.value || null, p_semanal: sem.checked, p_link: link.value });
+      await carregar(); render(); toast(x.id ? "Evento salvo" : "Evento criado");
+    }); } }, el("label", {}, "Nome", nome), el("label", {}, "Descrição curta", texto),
+      el("div", { class: "dupla" }, el("label", {}, "Dia", dia), el("label", {}, "Hora (opcional)", hora)),
+      el("label", { class: "marca-sem" }, sem, "Repete toda semana"), el("label", {}, "Link (opcional)", link), decisao(salvar, apagar));
+  };
+  sec.append(el("h2", {}, "Próximos eventos"), ...ordem.map((x) => {
+    const d = proximaData(x);
+    return el("details", { class: "ev-adm" }, el("summary", {}, el("b", {}, x.nome), el("small", {}, d == null ? "já passou" : parteData(d, { day: "2-digit", month: "2-digit" }) + (x.semanal ? ", toda semana" : ""))), formulario(x));
+  }), el("details", { class: "ev-adm" }, el("summary", {}, el("b", {}, "Novo evento")), formulario()));
+  return sec;
+}
 function rolandoAgora() {
   const prova = rolando.find((x) => x.k === "provex");
   const itens = rolando.filter((x) => AGORA[x.k]).map((x) => ({ ...AGORA[x.k](x), k: x.k })).sort((a, b) => a.peso - b.peso);
@@ -105,7 +156,7 @@ function inicio() {
     el("section", { class: "capa" },
       el("h1", {}, "DiEx"),
       el("div", { class: "emb" }, el("img", { src: "img/embaixadora.webp", alt: "A embaixadora do DiEx" }))),
-    ...[rolandoAgora()].filter(Boolean),
+    ...[rolandoAgora(), proximosEventos()].filter(Boolean),
     ...DX_GRUPOS.map(([titulo, itens]) => {
       const abertas = itens.filter((s) => s.pasta), breve = itens.filter((s) => !s.pasta);
       // muita coisa em breve ganha a própria fileira, para não espremer as que já abrem
@@ -440,10 +491,10 @@ function admin() {
   const criar = el("button", { class: "bt" }, "Criar feito");
   // o principal no meio; ao lado, janelas menores (padrão dos painéis do site)
   app.replaceChildren(el("div", { class: "admin duas" },
-    el("section", {}, el("h2", {}, "Dar um feito"), el("form", { onsubmit: (e) => {
+    el("div", { class: "meio" }, el("section", {}, el("h2", {}, "Dar um feito"), el("form", { onsubmit: (e) => {
       e.preventDefault();
       tentar(dar, async () => { await chamar("dx_dar_feito", { p_feito: qual.value, p_pessoa: quem.value, p_ano: +ano.value, p_detalhe: det.value }); await carregar(); toast("Feito entregue"); });
-    } }, el("label", {}, "Pessoa", quem), el("label", {}, "Feito", qual), el("label", {}, "Ano", ano), el("label", {}, "Detalhe", det), decisao(dar))),
+    } }, el("label", {}, "Pessoa", quem), el("label", {}, "Feito", qual), el("label", {}, "Ano", ano), el("label", {}, "Detalhe", det), decisao(dar))), painelEventos()),
     el("aside", {}, el("section", {}, el("h2", {}, "Feitos automáticos"), conferir), el("section", {}, el("h2", {}, "Criar um feito"), el("form", { onsubmit: (e) => {
       e.preventDefault();
       const id = nome.value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
