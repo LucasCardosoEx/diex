@@ -7,7 +7,7 @@
 
 const CFG = window.QZ_CONFIG;
 // Versão deste código. Precisa ser igual ao versao.json e aos ?v= do index.html.
-const VERSAO = "20270101a";
+const VERSAO = "20270101b";
 const $ = (s) => document.querySelector(s);
 const MAX_TEXTO = 2000;
 
@@ -562,13 +562,19 @@ async function carregarTudo() {
 
 
   if (souAdmin) {
-    const [g, t, p] = await Promise.all([
+    const [g, t, p, r] = await Promise.all([
       sb.from("qz_gabarito").select("pergunta_id,certa"),
       sb.from("qz_tentativas").select("*").order("enviado_em", { ascending: false }),
       sb.from("perfis").select("id,nick,avatar"),
+      sb.from("qz_notas").select("user_id,notas,comentario"),
     ]);
     gabarito = new Map((g.data || []).map((x) => [x.pergunta_id, x.certa]));
     tentativas = t.data || [];
+    // prova ainda não corrigida: nota e recado ficam numa tabela que só o admin lê
+    for (const x of r.data || []) {
+      const prova = tentativas.find((y) => y.user_id === x.user_id);
+      if (prova) Object.assign(prova, { notas_disc: x.notas, comentario: x.comentario });
+    }
     (p.data || []).forEach((x) => (perfis[x.id] = x));
   } else {
     gabarito = new Map();
