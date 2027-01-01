@@ -454,3 +454,9 @@ input[type="file"]:hover::file-selector-button { background: #ffffff33; }
 .cfg-foto { display: flex; align-items: center; gap: 14px; }
 .cfg-foto .foto { width: 54px; height: 54px; }
 @media (max-width: 400px) { .quebra .modos button { padding: 0 13px; } }
+
+/* Amigo Oculto em andamento: capas dos jogos ao fundo, bem de leve */
+.ev-fundo { position: absolute; z-index: -1; inset: -25% -18%; display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 10px; align-content: center; rotate: -10deg; opacity: 0.55; filter: saturate(0.75); transition: opacity 0.4s; }
+.ev-fundo img { width: 100%; aspect-ratio: 3/4; object-fit: cover; border-radius: 8px; }
+.ev-amigo::after { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(100deg, #0c2731f2 15%, #0c273199 75%, #0c273166), linear-gradient(transparent 55%, #06141bcc); }
+.ev-amigo:hover .ev-fundo { opacity: 0.8; }

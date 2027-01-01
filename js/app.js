@@ -159,7 +159,7 @@ function rolandoAgora() {
   const hoje = destaque();
   if (!itens.length && !prova && !hoje.children.length) return null;
   const cartao = (c, i) => el("a", { class: `evento ev-${c.k}` + (i ? "" : " principal"), href: c.href },
-    c.k === "rezz" ? el("img", { class: "ev-arte", src: "rezz-academy/img/trofeu.webp", alt: "" }) : c.k === "awards" && el("img", { class: "ev-arte", src: "img/trofeu.webp", alt: "" }),
+    c.k === "rezz" ? el("img", { class: "ev-arte", src: "rezz-academy/img/trofeu.webp", alt: "" }) : c.k === "awards" ? el("img", { class: "ev-arte", src: "img/trofeu.webp", alt: "" }) : c.k === "amigo" && el("div", { class: "ev-fundo", "aria-hidden": "true" }, [...CAPAS, ...CAPAS, ...CAPAS, ...CAPAS].map(capaAntiga)),
     el("h3", {}, c.nome), el("p", { class: "ev-frase" }, c.frase),
     c.medida && el("div", { class: "medidor", role: "img", "aria-label": `${c.medida[0]} de ${c.medida[1]}` }, Array.from({ length: c.medida[1] }, (_, n) => el("i", { class: n < c.medida[0] ? "sim" : "" }))),
     c.corrida && el("div", { class: "corrida" }, el("div", { class: "medidor", "aria-hidden": "true" }, c.corrida.flatMap(([cl, n]) => Array.from({ length: n }, () => el("i", { class: cl })))),
@@ -170,6 +170,7 @@ function rolandoAgora() {
     prova && el("a", { class: "ev-prova", href: "provex/" }, el("span", {}, "Você ainda não fez o ProvEx. Quem passa ganha o cargo no servidor."), el("b", {}, "Fazer a prova")));
 }
 // ---------- início ----------
+const capaAntiga = (c) => { const i = el("img", { src: `amigo-oculto/img/historico/${c}-capa.webp`, alt: "", loading: "lazy" }); i.addEventListener("error", () => i.remove(), { once: true }); return i; };
 const CAPAS = ["2025-dragao", "2025-kamurakun", "2024-arthasex", "2024-lironai", "2025-alazard", "2025-fran", "2024-kamurakun", "2025-arthasex", "2024-alazard", "2025-robs", "2024-unundark", "2024-robs"];
 const ARTES = {
   "awards/": () => el("img", { class: "arte", src: "img/trofeu.webp", alt: "", loading: "lazy" }),
@@ -185,8 +186,7 @@ function porta(s, arte) {
   return el("div", { class: "porta breve" }, dono ? foto(dono, 512) : !s.de && el("div", { class: "nota", "aria-hidden": "true" }, "1º"), el("p", {}, "Em breve"), el("h3", {}, s.nome));
 }
 function inicio() {
-  const capas = el("div", { class: "capas", "aria-hidden": "true" }, [...CAPAS, ...CAPAS.slice(0, 8)].map((c) => el("img", { src: `amigo-oculto/img/historico/${c}-capa.webp`, alt: "", loading: "lazy" })));
-  capas.querySelectorAll("img").forEach((i) => i.addEventListener("error", () => i.remove()));
+  const capas = el("div", { class: "capas", "aria-hidden": "true" }, [...CAPAS, ...CAPAS.slice(0, 8)].map(capaAntiga));
   app.replaceChildren(
     el("section", { class: "capa" },
       el("h1", {}, "DiEx"),
