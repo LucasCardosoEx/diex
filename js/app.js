@@ -607,6 +607,7 @@ addEventListener("hashchange", () => { render(); scrollTo(0, 0); app.focus({ pre
   const { data } = await sb.auth.getSession();
   await identificar(data.session);
   await carregar();
+  voltouDaFoto();
   render();
   aoVivo();
 })().finally(() => window.fimCarregamento());

@@ -101,6 +101,26 @@ function chaveAnima() {
   });
   return c;
 }
+function escolhaMembros() {
+  const m = el("div", { class: "modos", role: "group", "aria-label": "Como abrir a lista de membros" }, Object.entries(VISTAS).map(([k, [nome]]) =>
+    el("button", { type: "button", "aria-pressed": String(vistaSalva() === k), onclick: (e) => {
+      try { localStorage.setItem("dx-membros", k); } catch { return toast("Este navegador não deixa guardar a escolha."); }
+      m.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === e.currentTarget)));
+      toast(`Os membros abrem em ${nome.toLowerCase()}`);
+    } }, nome)));
+  return m;
+}
+// a foto só vem no login; na volta, a pessoa cai de novo nas Configurações
+function atualizarFoto() {
+  try { sessionStorage.setItem("dx-foto", "1"); } catch { /* volta para o início */ }
+  entrar();
+}
+function voltouDaFoto() {
+  try { if (!sessionStorage.getItem("dx-foto")) return; sessionStorage.removeItem("dx-foto"); } catch { return; }
+  if (!eu) return;
+  history.replaceState(null, "", "#/config");
+  setTimeout(() => toast("Foto atualizada"), 900);
+}
 function configuracoes() {
   if (!eu) return app.replaceChildren(el("div", { class: "config" }, el("h1", {}, "Configurações"), el("p", {}, "Entre com o Discord para mudar as suas configurações.")));
   const liga = el("input", { type: "checkbox", role: "switch", id: "mostrar-ativ", checked: ativ.mostrar !== false });
@@ -115,8 +135,11 @@ function configuracoes() {
     liga.disabled = false;
   });
   const linha = (chave, nome, texto) => el("label", { class: "chave-linha", for: chave.id }, el("span", {}, el("b", {}, nome), el("small", {}, texto)), chave);
+  const grupo = (nome, texto, lado) => el("div", { class: "chave-linha quebra" }, el("span", {}, el("b", {}, nome), el("small", {}, texto)), lado);
   app.replaceChildren(el("div", { class: "config" }, el("h1", {}, "Configurações"),
-    linha(liga, "Mostrar minha atividade", "Jogo do momento, lives, jogos zerados e compras na Steam. Só quem entrou com o Discord vê."), linha(chaveAnima(), "Animações", "Chuva, cortina, pó dourado e movimentos do site. Vale só para este aparelho.")));
+    linha(liga, "Mostrar minha atividade", "Jogo do momento, lives, jogos zerados e compras na Steam. Só quem entrou com o Discord vê."), linha(chaveAnima(), "Animações", "Chuva, cortina, pó dourado e movimentos do site. Vale só para este aparelho."),
+    grupo("Lista de membros", "Como ela abre na página inicial, neste aparelho.", escolhaMembros()),
+    grupo("Foto do Discord", "Trocou a foto lá? Entre de novo para trazer a nova.", el("div", { class: "cfg-foto" }, foto(eu, 128), el("button", { class: "bt vazio", type: "button", onclick: atualizarFoto }, "Atualizar foto")))));
 }
 
 // ---------- admin: chaves e donos das contas ----------

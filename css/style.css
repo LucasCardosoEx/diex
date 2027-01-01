@@ -449,3 +449,8 @@ input[type="file"]:hover::file-selector-button { background: #ffffff33; }
 
 .chave-linha small { font-weight: 400; }
 .chave-linha + .chave-linha { border-top: 0; }
+.quebra { flex-wrap: wrap; gap: 14px 24px; cursor: default; }
+.quebra > span { flex: 1 1 240px; }
+.cfg-foto { display: flex; align-items: center; gap: 14px; }
+.cfg-foto .foto { width: 54px; height: 54px; }
+@media (max-width: 400px) { .quebra .modos button { padding: 0 13px; } }
