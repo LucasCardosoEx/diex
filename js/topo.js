@@ -4,8 +4,8 @@
   const RAIZ = new URL("..", document.currentScript.src).pathname;
   // o mapa do site: vale para o menu e para a página inicial. Sem "pasta", aparece como "Em breve".
   const GRUPOS = window.DX_GRUPOS = [
-    ["Eventos", [{ nome: "Amigo Oculto", pasta: "amigo-oculto/" }, { nome: "1º de Abril" }]],
-    ["Awards", [{ nome: "DiEx Awards", pasta: "awards/", curto: "Awards" }, { nome: "Rezz Academy Awards", pasta: "rezz-academy/" }, { nome: "ArthasEx Awards", de: "arthasex" }, { nome: "robs Awards", de: "robs" }, { nome: "Kamurakun Awards", de: "kamurakun" }]],
+    ["Eventos", [{ nome: "Amigo Oculto", pasta: "amigo-oculto/" }, { nome: "Jogo Underground Aleatório" }]],
+    ["Awards", [{ nome: "DiEx Awards", pasta: "awards/", curto: "Awards" }, { nome: "Rezz Academy Awards", pasta: "rezz-academy/" }, { nome: "ArthasEx Awards", de: "arthasex" }, { nome: "robs Awards", de: "arakinator" }, { nome: "Kamurakun Awards", de: "kamurakun" }]],
     ["Cargos", [{ nome: "ProvEx", pasta: "provex/" }]],
     ["Comunidade", [{ nome: "Famílias Steam", pasta: "#/familias" }], true], // só no menu, sem porta na página inicial
   ];

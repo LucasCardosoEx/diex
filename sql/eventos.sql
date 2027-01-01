@@ -41,6 +41,6 @@ grant execute on function public.dx_salvar_evento(bigint, text, text, date, time
 
 insert into public.dx_eventos (nome, texto, dia, semanal, link) values
   ('Cineshow DiEx', 'A sessão de filme da galera, toda sexta para sábado.', '2027-01-01', true, 'https://app.notion.com/p/Cineshow-DiEx-Toda-sexta-pra-s-bado-3f34d6e173a380fab345f3d252d4ed45'),
-  ('1º de Abril', 'Você ganha um jogo. O desafio é descobrir quem deu.', '2027-04-01', false, '')
+  ('Jogo Underground Aleatório', 'Você ganha um jogo. O desafio é descobrir quem deu.', '2027-04-01', false, '')
 on conflict (nome) do nothing;
 notify pgrst, 'reload schema';

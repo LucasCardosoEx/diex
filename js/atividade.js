@@ -66,7 +66,7 @@ function zeradosNoPerfil(p, onde) {
     if (!z.jogos?.length) return;
     onde.replaceChildren(el("h2", {}, "Jogos zerados"), el("p", {}, z.jogos.length === 1 ? "1 jogo na lista" : z.jogos.length + " jogos na lista",
       z.jogando?.length > 0 && `. Jogando: ${juntar(z.jogando.slice(0, 5))}.`),
-      paginar("zerados-" + p.slug, z.jogos, (j) => el("li", {}, el("b", {}, j.n), j.nota && el("span", {}, j.nota)), el("ul", { class: "zerados" }), { oque: "Quantos jogos mostrar" }));
+      paginar("zerados-" + p.slug, z.jogos, (j) => el("li", {}, el("b", {}, j.nota ? j.n.replace(/\s*\([\d.,]+\/10\)$/, "") : j.n), j.nota && el("span", {}, j.nota)), el("ul", { class: "zerados" }), { oque: "Quantos jogos mostrar" }));
   };
   if (zeradosDe[p.id]) return mostrar(zeradosDe[p.id]);
   if (eu) sb.rpc("dx_zerados", { p_pessoa: p.id }).then(({ data }) => { if (data) { zeradosDe[p.id] = data; mostrar(data); } });

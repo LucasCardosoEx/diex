@@ -79,12 +79,17 @@ begin
       where dono is null or dx_bot_aparece(dono)), '[]'));
 end $$;
 
+-- inverter: a planilha cresce para baixo (o jogo mais novo é o último)
+alter table public.dx_bot_contas add column if not exists inverter boolean not null default false;
 create or replace function public.dx_zerados(p_pessoa uuid) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 begin
   if not exists (select 1 from dx_pessoas where user_id = auth.uid()) then return '{}'; end if;
   if not dx_bot_aparece(p_pessoa) then return '{}'; end if;
-  return coalesce((select jsonb_build_object('jogos', x->'jogos', 'jogando', x->'jogando')
+  return coalesce((select jsonb_build_object('jogando', x->'jogando', 'jogos', case
+      when exists (select 1 from dx_bot_contas c where c.bot = 'planilha' and c.conta = x->>'conta' and c.inverter)
+      then (select coalesce(jsonb_agg(j order by o desc), '[]') from jsonb_array_elements(x->'jogos') with ordinality t(j, o))
+      else x->'jogos' end)
     from dx_bot_lista('planilha', 'zerados', '60 days') x
     where dx_bot_dono('planilha', x->>'conta', x->>'conta') = p_pessoa
     order by jsonb_array_length(x->'jogos') desc limit 1), '{}');
