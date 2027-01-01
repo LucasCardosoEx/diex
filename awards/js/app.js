@@ -184,7 +184,7 @@ const DICA_BAIXAR = {
   "Baixar cartela": "Baixa a cartela do BingEx em uma imagem JPG",
   [EV.baixarVenc]: "Baixa os vencedores de todas as categorias em uma imagem JPG",
 };
-const baixarBt = (texto, fn, dica = DICA_BAIXAR[texto]) => { const b = bt(texto, fn, "vazio"); if (dica) b.dataset.dica = dica; b.prepend(desenho("M12 4v11M7 11l5 5 5-5M5 20h14")); return b; };
+const baixarBt = (texto, fn, dica = DICA_BAIXAR[texto]) => { const b = bt(texto, () => podeBaixar() && fn(), "vazio"); if (dica) b.dataset.dica = dica; b.prepend(desenho("M12 4v11M7 11l5 5 5-5M5 20h14")); return b; };
 // só para o admin, e só no evento que tem bot
 const postarBt = (texto, tipo, oque, e, gerar, p) => {
   if (!EV.bot || !eu?.admin) return false;

@@ -7,7 +7,7 @@
 
 const CFG = window.QZ_CONFIG;
 // Versão deste código. Precisa ser igual ao versao.json e aos ?v= do index.html.
-const VERSAO = "20270101b";
+const VERSAO = "20270101c";
 const $ = (s) => document.querySelector(s);
 const MAX_TEXTO = 2000;
 
@@ -1614,7 +1614,7 @@ async function desenharCertificado(t) {
 }
 
 async function baixarCertificado(t) {
-  if (ocupado) return;
+  if (ocupado || !podeBaixar()) return;
   ocupado = true;
   document.body.classList.add("ocupado");
   toast("Imprimindo o certificado… 🖨️");

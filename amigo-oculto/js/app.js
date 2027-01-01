@@ -7,7 +7,7 @@
 
 const CFG = window.AO_CONFIG;
 // Versão deste código. Precisa ser igual ao versao.json e aos ?v= do index.html.
-const VERSAO = "20270101b";
+const VERSAO = "20270101c";
 const $ = (s) => document.querySelector(s);
 const BUCKET = "ao-capas";
 const PRINTS = "ao-prints";
@@ -1765,7 +1765,7 @@ async function gerarRelatorio(comAvatares = true, ed = edicao, todos = pares) {
 
 // o nome diz o que vem na imagem: como cada um terminou naquela edição
 function botaoBaixar(ed, lista) {
-  const b = botao(`Baixar resultados de ${ed.ano}`, "ghost baixar", () => baixarRelatorio(b, ed, lista));
+  const b = botao(`Baixar resultados de ${ed.ano}`, "ghost baixar", () => podeBaixar() && baixarRelatorio(b, ed, lista));
   b.dataset.dica = `Baixa o relatório de ${ed.ano} em uma imagem PNG`;
   b.insertAdjacentHTML("afterbegin", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>');
   return b;

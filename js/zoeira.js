@@ -34,6 +34,18 @@
   }
   window.zoar = zoar;
   window.fraseZoeira = frase;
+  // baixar imagem pesa no navegador e no servidor: no máximo 5 por minuto (vale para todas as abas)
+  window.podeBaixar = () => {
+    const agora = Date.now();
+    let l = [];
+    try { l = JSON.parse(localStorage.getItem("dx-baixou")) || []; } catch { l = podeBaixar.l || []; }
+    l = (Array.isArray(l) ? l : []).filter((t) => t <= agora && agora - t < 60000);
+    if (l.length >= 5) { zoar("Calma, The Flash kkkkk. Espera um minuto para baixar de novo"); return false; }
+    l.push(agora);
+    podeBaixar.l = l;
+    try { localStorage.setItem("dx-baixou", JSON.stringify(l)); } catch { /* sem armazenamento: conta só nesta aba */ }
+    return true;
+  };
 
   // atalhos de inspecionar do Chrome, Edge, Firefox e Mac: abrem normal, mas levam o recado
   addEventListener("keydown", (e) => {
