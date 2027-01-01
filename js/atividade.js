@@ -37,14 +37,6 @@ function aoVivoAgora() {
     g.desde = Math.min(g.desde, x.desde);
     jogos.set(chave, g);
   }
-  if (lives.length) caixa.append(el("h3", {}, "Ao vivo"), el("div", { class: "lives" }, lives.map((x) => {
-    const p = pessoaDe(x.pessoa), onde = x.plataforma === "twitch" ? "Twitch" : "YouTube";
-    let rosto = p && foto(p, 128);
-    if (!rosto && linkBom(x.avatar, ROSTO)) { rosto = el("img", { class: "foto", src: x.avatar, alt: "" }); rosto.addEventListener("error", () => rosto.remove(), { once: true }); }
-    return el("a", { class: "live", href: x.url, target: "_blank", rel: "noopener" }, el("div", { class: "no-ar" }, rosto),
-      el("div", {}, el("b", {}, p?.nick || x.nome), el("p", {}, x.titulo || "Ao vivo"),
-        el("small", {}, [onde, x.jogo, x.espectadores != null && (x.espectadores === 1 ? "1 assistindo" : x.espectadores + " assistindo")].filter(Boolean).map((t) => el("span", {}, t)))));
-  })));
   if (ativ.jogando && !jogos.size) caixa.append(el("h3", {}, "Jogando agora"), el("p", { class: "ninguem" }, "Ninguém jogando nada agora"));
   if (jogos.size) caixa.append(el("h3", {}, "Jogando agora"), el("div", { class: "jogando" }, [...jogos.values()].sort((a, b) => b.gente.length - a.gente.length).map((g) => {
     const um = g.gente.length === 1;
@@ -52,6 +44,15 @@ function aoVivoAgora() {
       el("div", { class: "jogo-gente" }, g.gente.slice(0, 5).map((p) => el("a", { href: "#/p/" + p.slug, "aria-label": p.nick }, foto(p, 64)))),
       el("b", {}, linkBom(g.link, LOJA) ? el("a", { href: g.link, target: "_blank", rel: "noopener" }, g.jogo) : g.jogo),
       el("small", {}, um ? g.gente[0].nick + (g.desde ? ", " + faz(agoraS() - g.desde) : "") : juntar(g.gente.map((p) => p.nick))));
+  })));
+  if (ativ.lives && !lives.length) caixa.append(el("h3", {}, "Ao vivo"), el("p", { class: "ninguem" }, "Ninguém ao vivo agora"));
+  if (lives.length) caixa.append(el("h3", {}, "Ao vivo"), el("div", { class: "lives" }, lives.map((x) => {
+    const p = pessoaDe(x.pessoa), onde = x.plataforma === "twitch" ? "Twitch" : "YouTube";
+    let rosto = p && foto(p, 128);
+    if (!rosto && linkBom(x.avatar, ROSTO)) { rosto = el("img", { class: "foto", src: x.avatar, alt: "" }); rosto.addEventListener("error", () => rosto.remove(), { once: true }); }
+    return el("a", { class: "live", href: x.url, target: "_blank", rel: "noopener" }, el("div", { class: "no-ar" }, rosto),
+      el("div", {}, el("b", {}, p?.nick || x.nome), el("p", {}, x.titulo || "Ao vivo"),
+        el("small", {}, [onde, x.jogo, x.espectadores != null && (x.espectadores === 1 ? "1 assistindo" : x.espectadores + " assistindo")].filter(Boolean).map((t) => el("span", {}, t)))));
   })));
   caixa.hidden = !caixa.children.length;
   return caixa;
