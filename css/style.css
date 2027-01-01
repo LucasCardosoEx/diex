@@ -251,3 +251,46 @@ input[type="file"]:hover::file-selector-button { background: #ffffff33; }
 .aviso-foto .bt { min-height: 40px; padding: 0 16px; font-size: 15px; white-space: nowrap; }
 .aviso-foto .fecha { display: grid; place-items: center; flex: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; color: inherit; background: none; cursor: pointer; }
 .aviso-foto .desenho { width: 20px; height: 20px; stroke: currentColor; stroke-width: 2; }
+
+/* rolando agora */
+.rolando { padding: 64px clamp(18px, 4vw, 56px) 0; }
+.rolando > h2 { font-weight: 800; font-size: clamp(34px, 4.6vw, 64px); margin-bottom: 22px; }
+.eventos { display: grid; gap: 14px; grid-template-columns: 1.55fr 1fr; }
+.eventos.n1 { grid-template-columns: 1fr; }
+.eventos.n3 .evento:first-child { grid-row: span 2; }
+.eventos.n3 .evento:nth-child(4) { grid-column: 1 / -1; }
+.evento { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; min-height: 250px; padding: clamp(22px, 2.6vw, 38px); border-radius: 28px; background: linear-gradient(160deg, var(--placa1), var(--placa3)); transition: translate 0.25s; }
+.evento:hover { translate: 0 -3px; }
+.evento.principal { min-height: 360px; }
+.evento h3 { font-weight: 800; font-size: clamp(26px, 2.5vw, 38px); max-width: 15ch; }
+.evento.principal h3 { font-size: clamp(36px, 4.6vw, 68px); max-width: 9ch; line-height: 0.95; }
+.ev-frase { margin: 14px 0 0; font-size: 17px; line-height: 1.4; max-width: 34ch; }
+.evento.principal .ev-frase { font-size: clamp(18px, 1.5vw, 21px); }
+.ev-rezz { background: radial-gradient(46% 90% at 76% 45%, #c08a3488, transparent), linear-gradient(200deg, #5a1220, #16060b 75%); }
+.ev-awards { background: linear-gradient(200deg, #6d2f12, var(--noite) 75%); }
+.ev-arte { position: absolute; z-index: -1; right: 0; top: 0; height: 100%; width: 46%; object-fit: cover; object-position: 50% 8%; -webkit-mask: linear-gradient(90deg, transparent, #000 60%); mask: linear-gradient(90deg, transparent, #000 60%); }
+.ev-rezz .ev-arte { width: auto; height: 88%; top: 6%; right: 11%; -webkit-mask: none; mask: none; filter: drop-shadow(0 0 40px #ffb84a55); }
+.evento:not(.principal) .ev-arte { opacity: 0.35; }
+.medidor { display: flex; gap: 5px; width: min(100%, 420px); margin-top: 18px; }
+.medidor i { flex: 1; height: 9px; border-radius: 9px; background: #ffffff26; }
+.medidor .sim, .medidor .zerou { background: var(--brasa); }
+.medidor .joga { background: var(--chuva); }
+.medidor .saiu { background: #ffffff10; }
+.corrida { width: 100%; }
+.corrida p { display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 10px 0 0; font-size: 14.5px; color: var(--apagado); }
+.corrida span.zerou { color: var(--mel); }
+.corrida span.joga { color: var(--chuva); }
+.ev-rezz .sim { background: #f0c35a; }
+.ev-pe { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: auto; padding-top: 24px; }
+@media (min-width: 821px) { .eventos:not(.n1) .principal .ev-pe { max-width: 62%; } }
+.ev-pe small { font-size: 14.5px; color: #f6ebe0c4; }
+.ev-prova { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 20px; margin-top: 14px; padding: 18px clamp(22px, 2.6vw, 38px); border-radius: 22px; background: #ffffff0f; }
+.ev-prova:hover { background: #ffffff1c; }
+.ev-prova b { color: var(--mel); }
+@media (max-width: 820px) {
+  .eventos, .eventos.n1 { grid-template-columns: 1fr; }
+  .evento { min-height: 0; }
+    .evento.principal { min-height: 320px; }
+  .ev-rezz .ev-arte { top: 20px; right: 22px; height: 112px; }
+  .eventos.n3 .evento:nth-child(4) { grid-column: auto; }
+}

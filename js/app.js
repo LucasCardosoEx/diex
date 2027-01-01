@@ -3,6 +3,7 @@ let pessoas = [];
 let feitos = {};
 let ganhos = [];
 let pararPiscina = null;
+let rolando = [];
 
 const DESENHOS = {
   vidente: "M12 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM7 21h10M9 17l-1 4M15 17l1 4M9 8a4 4 0 0 1 3-2",
@@ -22,15 +23,67 @@ const DESENHOS = {
 // ---------- dados ----------
 async function carregar() {
   const gente = (extra) => sb.from("dx_pessoas").select("id,slug,nick,avatar,bio,jogo,titulo" + extra).order("nick");
-  const [p, f, g] = await Promise.all([
+  const [p, f, g, r] = await Promise.all([
     gente(",vitrine,guardados").then((r) => (r.error ? gente("") : r)),
     sb.from("dx_feitos").select("*"),
     sb.from("dx_ganhos").select("*").order("ano", { ascending: false }),
+    sb.rpc("dx_agora"),
   ]);
   // falhou no meio de uma atualização? fica com o que já estava na tela
   pessoas = p.data || pessoas;
   if (f.data) feitos = Object.fromEntries(f.data.map((x) => [x.id, x]));
   ganhos = g.data || ganhos;
+  rolando = r.data || rolando;
+}
+
+// ---------- rolando agora ----------
+const dia = (d) => d.slice(0, 10).split("-").reverse().join("/");
+const quando = (t) => new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).format(new Date(t)).replace(", ", " às ");
+const pessoasTxt = (n) => (n === 1 ? "1 pessoa" : n + " pessoas");
+// cada evento vira { frase, botao, href, medida, rodape, peso }: peso menor aparece primeiro
+const AGORA = {
+  votacao(x, nome, pasta) {
+    const falta = x.total - x.meus;
+    const c = { nome, href: pasta, peso: 1 };
+    if (x.fase === "indicados") return { ...c, peso: 3, frase: "Os indicados estão sendo definidos. Já dá para mandar sugestões para o BingEx.", botao: "Ver os indicados" };
+    if (x.fase === "encerrada") return { ...c, peso: 2, frase: "A votação fechou. Agora é esperar os vencedores.", botao: "Ver os resultados", href: pasta + "#/resultados" };
+    return { ...c, medida: eu && x.total ? [x.meus, x.total] : null,
+      frase: !eu ? "A votação está aberta." : !x.meus ? "Você ainda não votou." : falta > 0 ? `Você votou em ${x.meus} de ${x.total} categorias.` : "Você já votou em tudo.",
+      botao: !eu || !x.meus ? "Votar agora" : falta > 0 ? "Continuar votando" : "Ver meus votos",
+      rodape: [x.gente > 0 && pessoasTxt(x.gente) + (x.gente === 1 ? " já votou" : " já votaram"), x.ate && "Fecha " + quando(x.ate)] };
+  },
+  rezz: (x) => AGORA.votacao(x, "Rezz Academy Awards", "rezz-academy/"),
+  awards: (x) => AGORA.votacao(x, "DiEx Awards", "awards/"),
+  amigo(x) {
+    const c = { nome: "Amigo Oculto", href: "amigo-oculto/", peso: 2 };
+    if (x.fase === "inscricao") return { ...c, peso: 1, frase: x.participo ? "Você está dentro. Agora é esperar o sorteio." : "As inscrições estão abertas.", botao: x.participo ? "Ver quem entrou" : "Participar", rodape: [x.gente > 0 && pessoasTxt(x.gente) + (x.gente === 1 ? " entrou" : " entraram"), x.ate && "Fecha " + quando(x.ate)] };
+    if (x.fase === "sorteado") return { ...c, peso: x.participo && !x.escolhi ? 0 : 2, frase: !x.participo ? "O sorteio já saiu. Falta a revelação." : x.escolhi ? "Seu presente está pronto. Falta a revelação." : "Você já tirou alguém. Falta escolher o jogo.", botao: x.participo && !x.escolhi ? "Escolher o jogo" : "Abrir", rodape: [x.ate && !x.escolhi && "Escolha até " + quando(x.ate)] };
+    if (x.fase === "call") return { ...c, peso: 0, frase: "A revelação está rolando na call!", botao: "Abrir" };
+    const s = x.status || {}, zerou = (s.zerado || 0) + (s.atrasado || 0);
+    return { ...c, nome: "Desafio do Amigo Oculto", peso: 4, href: "amigo-oculto/#/" + (x.atual ? "progresso" : "resultados"), botao: "Ver o progresso",
+      frase: !x.jogo ? zerou === 1 ? `1 de ${x.gente} já zerou o jogo que ganhou.` : `${zerou} de ${x.gente} já zeraram o jogo que ganharam.` : x.meu === "zerado" || x.meu === "atrasado" ? `Você já zerou ${x.jogo}.` : x.meu === "jogando" ? `Você está jogando ${x.jogo}.` : x.meu === "desistiu" ? `Você desistiu de ${x.jogo}.` : `Falta você começar ${x.jogo}.`,
+      corrida: [["zerou", zerou, zerou === 1 ? "zerou" : "zeraram"], ["joga", s.jogando || 0, "jogando"], ["nada", s.nao_comecou || 0, "não começaram"], ["saiu", s.desistiu || 0, s.desistiu === 1 ? "desistiu" : "desistiram"]].filter((y) => y[1]),
+      rodape: ["Até " + dia(x.prazo)] };
+  },
+};
+function rolandoAgora() {
+  const prova = rolando.find((x) => x.k === "provex");
+  const itens = rolando.filter((x) => AGORA[x.k]).map((x) => ({ ...AGORA[x.k](x), k: x.k })).sort((a, b) => a.peso - b.peso);
+  if (!itens.length) { // nada aberto: lembra o último resultado
+    const g = ganhos.find((x) => x.feito === "vidente"), p = g && pessoas.find((x) => x.id === g.pessoa);
+    if (p) itens.push({ k: "awards", nome: "DiEx Awards " + g.ano, frase: `Nenhum evento aberto agora. No último, ${p.nick} foi quem mais acertou: ${g.detalhe}.`, botao: "Ver os resultados", href: "awards/#/resultados" });
+  }
+  if (!itens.length && !prova) return null;
+  const cartao = (c, i) => el("a", { class: `evento ev-${c.k}` + (i ? "" : " principal"), href: c.href },
+    c.k === "rezz" ? el("img", { class: "ev-arte", src: "rezz-academy/img/trofeu.webp", alt: "" }) : c.k === "awards" && el("img", { class: "ev-arte", src: "img/trofeu.webp", alt: "" }),
+    el("h3", {}, c.nome), el("p", { class: "ev-frase" }, c.frase),
+    c.medida && el("div", { class: "medidor", role: "img", "aria-label": `${c.medida[0]} de ${c.medida[1]}` }, Array.from({ length: c.medida[1] }, (_, n) => el("i", { class: n < c.medida[0] ? "sim" : "" }))),
+    c.corrida && el("div", { class: "corrida" }, el("div", { class: "medidor", "aria-hidden": "true" }, c.corrida.flatMap(([cl, n]) => Array.from({ length: n }, () => el("i", { class: cl })))),
+      el("p", {}, c.corrida.map(([cl, n, t]) => el("span", { class: cl }, `${n} ${t}`)))),
+    el("div", { class: "ev-pe" }, el("span", { class: "bt" + (i ? " vazio" : "") }, c.botao), (c.rodape || []).filter(Boolean).map((t) => el("small", {}, t))));
+  return el("section", { class: "rolando" }, el("h2", {}, "Rolando agora no DiEx"),
+    itens.length > 0 && el("div", { class: "eventos n" + Math.min(itens.length, 3) }, itens.map(cartao)),
+    prova && el("a", { class: "ev-prova", href: "provex/" }, el("span", {}, "Você ainda não fez o ProvEx. Quem passa ganha o cargo no servidor."), el("b", {}, "Fazer a prova")));
 }
 // ---------- início ----------
 const CAPAS = ["2025-dragao", "2025-kamurakun", "2024-arthasex", "2024-lironai", "2025-alazard", "2025-fran", "2024-kamurakun", "2025-arthasex", "2024-alazard", "2025-robs", "2024-unundark", "2024-robs"];
@@ -46,17 +99,13 @@ function porta(s, arte) {
   return el("div", { class: "porta breve" }, dono ? foto(dono, 512) : !s.de && el("div", { class: "nota", "aria-hidden": "true" }, "1º"), el("p", {}, "Em breve"), el("h3", {}, s.nome));
 }
 function inicio() {
-  const primeiro = ganhos.find((g) => g.feito === "primeiro-a-zerar");
-  const dono = primeiro && pessoas.find((p) => p.id === primeiro.pessoa);
   const capas = el("div", { class: "capas", "aria-hidden": "true" }, [...CAPAS, ...CAPAS.slice(0, 8)].map((c) => el("img", { src: `amigo-oculto/img/historico/${c}-capa.webp`, alt: "", loading: "lazy" })));
   capas.querySelectorAll("img").forEach((i) => i.addEventListener("error", () => i.remove()));
   app.replaceChildren(
     el("section", { class: "capa" },
       el("h1", {}, "DiEx"),
-      el("div", { class: "emb" }, el("img", { src: "img/embaixadora.webp", alt: "A embaixadora do DiEx" })),
-      el("div", { class: "agora" },
-        dono && el("a", { href: "#/p/" + dono.slug }, `${dono.nick} já zerou ${primeiro.detalhe}. E você?`),
-        el("a", { class: "bt", href: "amigo-oculto/", style: null }, "Ver o Amigo Oculto"))),
+      el("div", { class: "emb" }, el("img", { src: "img/embaixadora.webp", alt: "A embaixadora do DiEx" }))),
+    ...[rolandoAgora()].filter(Boolean),
     ...DX_GRUPOS.map(([titulo, itens]) => {
       const abertas = itens.filter((s) => s.pasta), breve = itens.filter((s) => !s.pasta);
       // muita coisa em breve ganha a própria fileira, para não espremer as que já abrem
