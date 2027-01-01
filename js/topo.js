@@ -7,6 +7,7 @@
     ["Eventos", [{ nome: "Amigo Oculto", pasta: "amigo-oculto/" }, { nome: "1º de Abril" }]],
     ["Awards", [{ nome: "DiEx Awards", pasta: "awards/", curto: "Awards" }, { nome: "Rezz Academy Awards", pasta: "rezz-academy/" }, { nome: "ArthasEx Awards", de: "arthasex" }, { nome: "robs Awards", de: "robs" }, { nome: "Kamurakun Awards", de: "kamurakun" }]],
     ["Cargos", [{ nome: "ProvEx", pasta: "provex/" }]],
+    ["Comunidade", [{ nome: "Famílias Steam", pasta: "#/familias" }], true], // só no menu, sem porta na página inicial
   ];
   const aqui = GRUPOS.flatMap((g) => g[1]).find((s) => s.pasta && location.pathname.startsWith(RAIZ + s.pasta));
 
@@ -77,7 +78,7 @@
       eu.replaceChildren(
         no("p", {}, nick || "Sua conta"),
         no("a", { href: perfil, onclick: () => abrirEu(false) }, icone(...PESSOA), "Meu perfil"),
-        no("span", { class: "breve" }, icone(...AJUSTES), "Configurações", no("small", {}, "Em breve")),
+        no("a", { href: RAIZ + "#/config", onclick: () => abrirEu(false) }, icone(...AJUSTES), "Configurações"),
         no("button", { type: "button", onclick: () => { abrirEu(false); sair(); } }, icone(...SAIDA), "Logout"));
     } else abrirEu(false);
     lado.replaceChildren(...(logado

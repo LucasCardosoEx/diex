@@ -30,6 +30,7 @@ async function carregar() {
     sb.from("dx_ganhos").select("*").order("ano", { ascending: false }),
     sb.rpc("dx_agora"),
     sb.from("dx_eventos").select("*"),
+    buscarAtividade(),
   ]);
   // falhou no meio de uma atualização? fica com o que já estava na tela
   pessoas = p.data || pessoas;
@@ -79,9 +80,24 @@ function proximaData(x) {
   return x.semanal ? d + Math.ceil((hoje - d) / 7) * 7 : null; // passou e não repete: sai da lista
 }
 const parteData = (n, o) => new Intl.DateTimeFormat("pt-BR", { ...o, timeZone: "UTC" }).format(new Date(n * 864e5)).replace(".", "");
+const nomeLimpo = (t) => t.normalize("NFD").replace(/[^a-z0-9]/gi, "").toLowerCase();
+// eventos criados no Discord entram sozinhos; se já existe um igual cadastrado aqui, os dois viram um só
+function comServidor() {
+  const hoje = emDias(hojeBR()), br = (t, o) => new Intl.DateTimeFormat("en-CA", { ...o, timeZone: "America/Sao_Paulo" }).format(new Date(t));
+  const do_discord = (ativ.servidor || []).map((s) => ({ nome: s.nome, texto: s.texto, ativo: s.ativo, link: linkBom(s.link, /^https:\/\/(discord\.com|discord\.gg)\//),
+    d: Math.max(emDias(br(s.inicio)), s.ativo ? hoje : 0), hora: br(s.inicio, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) })).filter((s) => s.d >= hoje);
+  const usados = new Set();
+  const daqui = eventos.map((x) => {
+    const n = nomeLimpo(x.nome), s = do_discord.find((y) => nomeLimpo(y.nome).includes(n) || (nomeLimpo(y.nome).length > 5 && n.includes(nomeLimpo(y.nome))));
+    if (!s) return { ...x, d: proximaData(x) };
+    usados.add(s);
+    return { ...x, d: s.d, hora: s.hora, ativo: s.ativo, nome: s.nome.length > x.nome.length ? s.nome : x.nome, link: x.link || s.link };
+  });
+  return [...daqui, ...do_discord.filter((s) => !usados.has(s))];
+}
 function proximosEventos() {
   const hoje = emDias(hojeBR());
-  const l = eventos.map((x) => ({ ...x, d: proximaData(x) })).filter((x) => x.d != null).sort((a, b) => a.d - b.d || (a.hora || "").localeCompare(b.hora || "")).slice(0, 5);
+  const l = comServidor().filter((x) => x.d != null).sort((a, b) => a.d - b.d || (a.hora || "").localeCompare(b.hora || "")).slice(0, 5);
   if (!l.length) return null;
   const falta = (n) => (n === 0 ? "Hoje" : n === 1 ? "Amanhã" : `Faltam ${n} dias`);
   return el("section", { class: "proximos" }, el("h2", {}, "Próximos eventos"), el("ul", {}, l.map((x) => {
@@ -89,7 +105,7 @@ function proximosEventos() {
     return el("li", { class: x.d - hoje < 2 ? "perto" : "" },
       el("time", { datetime: new Date(x.d * 864e5).toISOString().slice(0, 10) }, el("b", {}, parteData(x.d, { day: "2-digit" })), el("span", {}, parteData(x.d, { month: "short" }))),
       el("div", {}, el("h3", {}, x.nome), x.texto && el("p", {}, x.texto)),
-      el("div", { class: "px-lado" }, el("strong", {}, falta(x.d - hoje)), el("small", {}, parteData(x.d, { weekday: "long" }) + (h ? ` às ${+h}h${m === "00" ? "" : m}` : ""))),
+      el("div", { class: "px-lado" }, el("strong", {}, x.ativo ? "Agora" : falta(x.d - hoje)), el("small", {}, parteData(x.d, { weekday: "long" }) + (h ? ` às ${+h}h${m === "00" ? "" : m}` : ""))),
       x.link && el("a", { class: "bt vazio", href: x.link, target: "_blank", rel: "noopener", "aria-label": "Abrir " + x.nome }, "Abrir"));
   })));
 }
@@ -156,8 +172,8 @@ function inicio() {
     el("section", { class: "capa" },
       el("h1", {}, "DiEx"),
       el("div", { class: "emb" }, el("img", { src: "img/embaixadora.webp", alt: "A embaixadora do DiEx" }))),
-    ...[rolandoAgora(), proximosEventos()].filter(Boolean),
-    ...DX_GRUPOS.map(([titulo, itens]) => {
+    ...[rolandoAgora(), aoVivoAgora(), proximosEventos()].filter(Boolean),
+    ...DX_GRUPOS.filter((g) => !g[2]).map(([titulo, itens]) => {
       const abertas = itens.filter((s) => s.pasta), breve = itens.filter((s) => !s.pasta);
       // muita coisa em breve ganha a própria fileira, para não espremer as que já abrem
       const fileiras = breve.length > 1 ? [abertas, breve] : [itens];
@@ -440,17 +456,20 @@ function perfil(slug) {
   const meus = Object.groupBy ? Object.groupBy(ganhos.filter((g) => g.pessoa === p.id), (g) => g.feito) : ganhos.filter((g) => g.pessoa === p.id).reduce((o, g) => ((o[g.feito] ||= []).push(g), o), {});
   const ids = Object.keys(meus).filter((i) => feitos[i]).sort((a, b) => PESO[feitos[a].raridade] - PESO[feitos[b].raridade] || feitos[a].ordem - feitos[b].ordem);
   const meu = eu?.id === p.id;
-  const partes = separar(p, ids);
+  const partes = separar(p, ids), zer = el("section", { class: "zerou-topo" });
   app.replaceChildren(el("article", { class: "perfil" },
     el("div", { class: "faixa", "aria-hidden": "true" }, foto(p, 128)),
     el("div", { class: "quem" }, foto(p, 512),
       el("div", {}, el("h1", {}, p.nick), p.titulo && feitos[p.titulo] && el("p", { class: "titulo" }, feitos[p.titulo].titulo)),
       meu && el("span", { class: "linha" }, !escondido && el("button", { class: "bt", onclick: () => editar(p, ids) }, "Editar perfil"))),
     escondido && el("div", { class: "sobre" }, el("p", {}, "Este perfil está escondido. Só você vê.")),
+    !escondido && jogandoDe(p),
     (p.bio || p.jogo) && el("div", { class: "sobre" }, p.bio && el("p", {}, p.bio), p.jogo && el("p", { class: "jogo" }, "Jogo favorito: " + p.jogo)),
     el("div", { class: "feitos-topo" }, el("h2", {}, "Feitos"), el("a", { class: "bt vazio", href: "#/feitos/" + p.slug }, "Ver todos os feitos")),
     ids.length ? (meu && !escondido ? inventario(p, meus, partes) : el("ul", { class: "cartas", "aria-label": "Feitos" }, partes.vitrine.map((i) => carta(feitos[i], meus[i]))))
-      : el("p", { class: "vazio-msg" }, meu ? "Você ainda não tem feitos. Entre no próximo Amigo Oculto ou faça o ProvEx." : "Ainda sem feitos.")));
+      : el("p", { class: "vazio-msg" }, meu ? "Você ainda não tem feitos. Entre no próximo Amigo Oculto ou faça o ProvEx." : "Ainda sem feitos."),
+    zer));
+  zeradosNoPerfil(p, zer);
 }
 function editar(p, ids) {
   const j = $("#janela");
@@ -489,18 +508,20 @@ function admin() {
   const nome = el("input", { maxlength: 40, required: true }), desc = el("input", { maxlength: 160 }), ico = el("input", { maxlength: 8, value: "🏅" }), tit = el("input", { maxlength: 40 });
   const rar = el("select", {}, [["comum", "Comum"], ["raro", "Raro"], ["epico", "Épico"], ["lendario", "Lendário"]].map(([v, t]) => el("option", { value: v }, t)));
   const criar = el("button", { class: "bt" }, "Criar feito");
+  const bots = el("section", {}), contas = el("section", {});
   // o principal no meio; ao lado, janelas menores (padrão dos painéis do site)
   app.replaceChildren(el("div", { class: "admin duas" },
     el("div", { class: "meio" }, el("section", {}, el("h2", {}, "Dar um feito"), el("form", { onsubmit: (e) => {
       e.preventDefault();
       tentar(dar, async () => { await chamar("dx_dar_feito", { p_feito: qual.value, p_pessoa: quem.value, p_ano: +ano.value, p_detalhe: det.value }); await carregar(); toast("Feito entregue"); });
-    } }, el("label", {}, "Pessoa", quem), el("label", {}, "Feito", qual), el("label", {}, "Ano", ano), el("label", {}, "Detalhe", det), decisao(dar))), painelEventos()),
+    } }, el("label", {}, "Pessoa", quem), el("label", {}, "Feito", qual), el("label", {}, "Ano", ano), el("label", {}, "Detalhe", det), decisao(dar))), painelEventos(), contas),
     el("aside", {}, el("section", {}, el("h2", {}, "Feitos automáticos"), conferir), el("section", {}, el("h2", {}, "Criar um feito"), el("form", { onsubmit: (e) => {
       e.preventDefault();
       const id = nome.value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
       if (feitos[id]) return toast("Já existe um feito com esse nome");
       tentar(criar, async () => { await chamar("dx_salvar_feito", { p_id: id, p_nome: nome.value, p_descricao: desc.value, p_icone: ico.value, p_raridade: rar.value, p_secao: "comunidade", p_titulo: tit.value }); await carregar(); render(); toast("Feito criado"); });
-    } }, el("label", {}, "Nome", nome), el("label", {}, "Como se ganha", desc), el("label", {}, "Emoji", ico), el("label", {}, "Raridade", rar), el("label", {}, "Título no perfil (opcional)", tit), decisao(criar))))));
+    } }, el("label", {}, "Nome", nome), el("label", {}, "Como se ganha", desc), el("label", {}, "Emoji", ico), el("label", {}, "Raridade", rar), el("label", {}, "Título no perfil (opcional)", tit), decisao(criar))), bots)));
+  painelBots(bots, contas);
 }
 
 // ---------- rotas ----------
@@ -514,13 +535,15 @@ function render() {
   mexido = false;
   pararPiscina?.();
   pararPiscina = null;
-  const nome = r === "p" ? "perfil" : ["admin", "feitos"].includes(r) ? r : "inicio";
+  const nome = r === "p" ? "perfil" : ["admin", "feitos", "familias", "config"].includes(r) ? r : "inicio";
   document.body.dataset.rota = nome;
   document.title = nome === "perfil" ? (pessoas.find((p) => p.slug === x)?.nick || "Perfil") + " no DiEx" : "DiEx";
   dispatchEvent(new Event("rota"));
   if (nome === "perfil") perfil(x);
   else if (nome === "admin") admin();
   else if (nome === "feitos") catalogo(x);
+  else if (nome === "familias") familias();
+  else if (nome === "config") configuracoes();
   else inicio();
 }
 // alguém entrou, mudou o perfil ou ganhou um feito: busca e só redesenha se mudou mesmo
@@ -546,6 +569,17 @@ function aoVivo() {
     .subscribe((s) => { if (s === "SUBSCRIBED") { if (ligou) agendar(100); ligou = true; } });
   document.addEventListener("visibilitychange", () => !document.hidden && agendar(300));
 }
+// lives e jogo do momento: confere a cada 2 minutos, só com a página à vista, e troca só esse pedaço
+setInterval(async () => {
+  const velho = $("#atividade");
+  if (document.hidden || !velho) return;
+  const antes = JSON.stringify(ativ);
+  await buscarAtividade().catch(() => {});
+  if (!velho.isConnected) return;
+  velho.replaceWith(aoVivoAgora());
+  const px = $(".proximos"), novo = antes !== JSON.stringify(ativ) && proximosEventos();
+  if (px && novo) px.replaceWith(novo);
+}, 120000);
 addEventListener("hashchange", () => { render(); scrollTo(0, 0); app.focus({ preventScroll: true }); });
 (async () => {
   conta(null);

@@ -325,3 +325,80 @@ input[type="file"]:hover::file-selector-button { background: #ffffff33; }
   .px-lado { grid-column: 2; text-align: left; display: flex; flex-wrap: wrap; gap: 0 10px; align-items: baseline; }
   .proximos .bt { grid-column: 2; justify-self: start; margin-top: 8px; }
 }
+
+/* ao vivo e jogando agora (vem dos bots) */
+.atividade { padding: 44px clamp(18px, 4vw, 56px) 0; }
+.atividade > h3 { font-weight: 800; font-size: clamp(24px, 2.5vw, 36px); margin: 0 0 16px; }
+.atividade > * + h3 { margin-top: 38px; }
+.lives { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 14px; }
+.live { display: flex; align-items: center; gap: 18px; padding: 18px 22px; border-radius: 22px; background: linear-gradient(100deg, #b3262e66, #ffffff0d 70%); min-width: 0; max-width: 640px; }
+.live:hover { background: linear-gradient(100deg, #b3262ea6, #ffffff14 80%); }
+.live > div:last-child { min-width: 0; }
+.no-ar { position: relative; flex: none; width: 64px; height: 64px; border-radius: 50%; background: #ffffff14; box-shadow: 0 0 0 3px var(--noite), 0 0 0 6px #ff4b4b; }
+.no-ar .foto { width: 100%; height: 100%; }
+.live b { font: 800 21px/1.1 var(--titulo); overflow-wrap: anywhere; }
+.live p { margin: 4px 0 6px; line-height: 1.3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.live small { display: flex; flex-wrap: wrap; gap: 0 14px; font-size: 14px; color: var(--apagado); }
+.jogando { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+.jogo { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 3px; min-height: 176px; padding: 18px; border-radius: 22px; background: linear-gradient(200deg, var(--placa1), var(--placa3)); }
+.jogo::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(#06141b1a 10%, #06141b 72%); }
+.jogo > .capa-jogo { position: absolute; inset: 0; z-index: -2; width: 100%; height: 76%; object-fit: cover; }
+.jogo b { font: 800 20px/1.1 var(--titulo); overflow-wrap: anywhere; }
+.jogo small { font-size: 14px; color: #f6ebe0cc; overflow-wrap: anywhere; }
+.jogo-gente { display: flex; margin-bottom: 7px; }
+.jogo-gente a + a { margin-left: -10px; }
+.jogo-gente .foto { display: block; width: 42px; height: 42px; box-shadow: 0 0 0 3px var(--noite); }
+.jogando-agora { margin: 24px clamp(18px, 4vw, 56px) 0; color: var(--mel); font-size: 18px; }
+
+/* jogos zerados no perfil */
+.zerou-topo { margin: 64px clamp(18px, 4vw, 56px) 0; max-width: 860px; }
+.zerou-topo:empty { display: none; }
+.zerou-topo h2 { font-weight: 800; font-size: clamp(30px, 4vw, 52px); }
+.zerou-topo > p { margin: 8px 0 18px; color: var(--apagado); }
+.zerados { list-style: none; margin: 0; padding: 0; }
+.zerados li { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; padding: 13px 0; border-top: 1px solid #f6ebe01f; }
+.zerados b { font-weight: 600; font-size: 18px; min-width: 0; overflow-wrap: anywhere; }
+.zerados span { flex: none; color: var(--mel); }
+
+/* famílias e configurações */
+.familias, .config { padding: 130px clamp(18px, 4vw, 56px) 90px; }
+.familias h1, .config h1 { font-weight: 800; font-size: clamp(40px, 6vw, 84px); line-height: 0.95; margin-bottom: 30px; }
+.familia { padding: 34px 0 44px; border-top: 1px solid #f6ebe01f; }
+.familia h2 { font-weight: 800; font-size: clamp(28px, 3vw, 42px); }
+.familia h3 { font-weight: 700; font-size: 19px; margin: 30px 0 12px; }
+.fam-gente { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; }
+.fam-gente a { display: flex; align-items: center; gap: 10px; }
+.fam-gente .foto { width: 48px; height: 48px; }
+.fam-gente .resto { color: var(--apagado); }
+.compras { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: 12px; }
+.compras li { display: grid; grid-template-columns: 138px minmax(0, 1fr); align-items: center; gap: 4px 16px; min-height: 64px; padding-right: 14px; border-radius: 14px; overflow: hidden; background: #ffffff0d; }
+.compras li:not(:has(img)) { grid-template-columns: minmax(0, 1fr); padding: 12px 14px; }
+.compras img { grid-row: span 2; width: 138px; height: 100%; min-height: 76px; object-fit: cover; }
+.compras a, .compras b { font-weight: 700; overflow-wrap: anywhere; }
+.compras small { display: block; color: var(--apagado); font-size: 14px; }
+.compras li > div { align-self: end; }
+.compras li > span { align-self: start; font-size: 14px; }
+.compras li > div:last-child { align-self: center; grid-row: span 2; }
+.compras .sim { color: #8fe0a8; }
+.compras .nao { color: var(--apagado); }
+.chave-linha { display: flex; align-items: center; justify-content: space-between; gap: 24px; max-width: 680px; padding: 22px 0; border-block: 1px solid #f6ebe01f; cursor: pointer; }
+.chave-linha b { display: block; font-size: 19px; }
+.chave-linha small { display: block; margin-top: 4px; font-size: 15px; line-height: 1.4; color: var(--apagado); }
+.chave-linha input { flex: none; appearance: none; -webkit-appearance: none; position: relative; width: 66px; height: 38px; margin: 0; padding: 0; border: 0; border-radius: 999px; background: #ffffff24; cursor: pointer; transition: background 0.25s; }
+.chave-linha input::after { content: ""; position: absolute; top: 4px; left: 4px; width: 30px; height: 30px; border-radius: 50%; background: var(--osso); transition: transform 0.25s; }
+.chave-linha input:checked { background: var(--brasa); }
+.chave-linha input:checked::after { transform: translateX(28px); }
+.chave-linha input:focus-visible { outline: 3px solid var(--mel); outline-offset: 3px; }
+
+/* bots no admin */
+.um-bot { display: grid; gap: 3px; padding: 14px 0; border-top: 1px solid #f6ebe01f; }
+.um-bot p { margin: 0; }
+.um-bot p, .um-bot small { font-size: 14px; color: var(--apagado); }
+.um-bot small.ok { color: #8fe0a8; }
+.um-bot .bt { margin-top: 9px; }
+.contas-bot { display: grid; }
+.conta-bot { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 16px; padding: 10px 0; border-top: 1px solid #f6ebe01f; }
+.conta-bot > span { min-width: 0; overflow-wrap: anywhere; }
+.conta-bot small { display: block; color: var(--apagado); }
+.chave-bot code { display: block; margin: 16px 0 20px; padding: 14px; border-radius: 12px; background: #0006; overflow-wrap: anywhere; user-select: all; }
+@media (max-width: 560px) { .jogando { grid-template-columns: 1fr 1fr; gap: 10px; } .jogo { min-height: 160px; padding: 14px; } .jogo b { font-size: 18px; } }
