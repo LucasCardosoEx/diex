@@ -7,7 +7,7 @@
 
 const CFG = window.AO_CONFIG;
 // Versão deste código. Precisa ser igual ao versao.json e aos ?v= do index.html.
-const VERSAO = "20261231v";
+const VERSAO = "20261231w";
 const $ = (s) => document.querySelector(s);
 const BUCKET = "ao-capas";
 const PRINTS = "ao-prints";
@@ -3876,7 +3876,7 @@ function cartaoApagar() {
 function viewAdmin() {
   const app = $("#app");
   if (!souAdmin) {
-    app.append(cabecalho("Admin", "Só o admin vê esta página."));
+    app.append(cabecalho("Admin", "Boa tentativa kkkkk. Só o admin vê esta página."));
     return;
   }
   // cabeçalho curto: as ações ficam logo no topo

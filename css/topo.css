@@ -56,3 +56,8 @@
 
 /* animações desligadas nas Configurações: tudo chega direto no estado final */
 [data-calmo] *, [data-calmo] *::before, [data-calmo] *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
+
+/* recado para quem vem fuçar */
+.zoeira { position: fixed; inset: auto 0 34px 0; z-index: 120; width: fit-content; max-width: calc(100vw - 32px); box-sizing: border-box; margin: 0 auto; padding: 16px 26px; border: 0; border-radius: 999px; font: 800 clamp(18px, 2.4vw, 26px)/1.15 "Bricolage", system-ui, sans-serif; text-align: center; color: #1d0b02; background: linear-gradient(100deg, #ff7a33, #ffc58f); rotate: -2deg; animation: zoeira 0.5s cubic-bezier(.2,1.6,.4,1); pointer-events: none; }
+.zoeira:empty { display: none; }
+@keyframes zoeira { from { scale: 0.4; opacity: 0; } }

@@ -11,7 +11,7 @@ const formulario = (fn, botao, ...campos) => {
 };
 
 async function admin(x, y) {
-  if (!eu?.admin) return naoAchei();
+  if (!eu?.admin) { if (eu) zoar(); return naoAchei(); }
   const e = edicoes[0], d = anos[e.ano] || (await carregarAno(e.ano), anos[e.ano]), f = fase(e);
   if (x === "c" && (f === "indicados" || (EV.junto && f === "votacao"))) return editarCategoria(e, d, y);
   const aqui = location.hash;

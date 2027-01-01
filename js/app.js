@@ -514,7 +514,7 @@ function editar(p, ids) {
 
 // ---------- admin ----------
 function admin() {
-  if (!eu?.admin) return app.replaceChildren(el("p", { class: "vazio-msg admin" }, "Essa parte é só do admin."));
+  if (!eu?.admin) { if (eu) zoar(); return app.replaceChildren(el("p", { class: "vazio-msg admin" }, eu ? "Boa tentativa kkkkk. Essa parte é só do admin." : "Essa parte é só do admin. Se for você, entre com o Discord.")); }
   const opc = (l, v, t) => l.map((x) => el("option", { value: x[v] }, x[t]));
   const todos = Object.values(feitos).sort((a, b) => a.ordem - b.ordem);
   const conferir = el("button", { class: "bt", onclick: () => tentar(conferir, async () => {

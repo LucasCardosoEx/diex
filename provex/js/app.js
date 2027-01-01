@@ -7,7 +7,7 @@
 
 const CFG = window.QZ_CONFIG;
 // Versão deste código. Precisa ser igual ao versao.json e aos ?v= do index.html.
-const VERSAO = "20261231v";
+const VERSAO = "20261231w";
 const $ = (s) => document.querySelector(s);
 const MAX_TEXTO = 2000;
 
@@ -2549,6 +2549,7 @@ function render(forcar = false) {
   render.ultimaPagina = location.hash;
   const rolagem = window.scrollY;
   app.replaceChildren(rota === "admin" ? viewAdmin() : viewProva());
+  if (/^#\/admin/.test(location.hash) && session && !souAdmin) zoar();
   if (mesmaPagina && window.scrollY !== rolagem) window.scrollTo(0, rolagem);
 
   if (foco) {
