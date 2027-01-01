@@ -190,8 +190,8 @@ function inicio() {
       el("h1", {}, "DiEx"),
       el("div", { class: "emb" }, el("img", { src: "img/embaixadora.webp", alt: "A embaixadora do DiEx" }))),
     ...[rolandoAgora(), aoVivoAgora(), proximosEventos()].filter(Boolean),
-    ...DX_GRUPOS.filter((g) => !g[2]).map(([titulo, itens]) => {
-      const abertas = itens.filter((s) => s.pasta), breve = itens.filter((s) => !s.pasta);
+    ...DX_GRUPOS.map(([titulo, todos]) => {
+      const itens = todos.filter((s) => !s.soMenu), abertas = itens.filter((s) => s.pasta), breve = itens.filter((s) => !s.pasta);
       // muita coisa em breve ganha a própria fileira, para não espremer as que já abrem
       const fileiras = breve.length > 1 ? [abertas, breve] : [itens];
       return el("section", { class: "grupo" }, el("h2", {}, titulo), fileiras.map((f) =>
