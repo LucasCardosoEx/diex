@@ -26,7 +26,7 @@ async function admin(x, y) {
   if (baixaveis.length) { const h = cabeca.querySelector("h1"), linha = el("div", { class: "linha-titulo" }); h.replaceWith(linha); linha.append(h, relatorios(...baixaveis)); }
   app.replaceChildren(el("div", { class: "admin" },
     cabeca,
-    el("div", { class: "colunas" }, el("div", {}, [meio, anteriores(e)].flat()), el("aside", {}, f === "fechada" && novaEdicao(e), f !== "fechada" && painelPasso(e, d, f), datas, EV.renomear && f !== "fechada" && painelNome(e), EV.bot && painelBot(bot), f !== "fechada" && painelApagar(e)))));
+    el("div", { class: "colunas" }, el("div", {}, [meio, anteriores(e)].flat()), el("aside", {}, f === "fechada" && novaEdicao(e), f !== "fechada" && painelPasso(e, d, f), datas, EV.renomear && f !== "fechada" && painelNome(e), typeof painelCapas === "function" && painelCapas(e, d), EV.bot && painelBot(bot), f !== "fechada" && painelApagar(e)))));
 }
 const salvarDatas = (e, m) => chamar(EV.p + "salvar_datas", { p_ano: e.ano, p_indicados_ate: e.indicados_ate, p_votacao_ate: e.votacao_ate, p_aberta: e.votacao_aberta, ...m }).then(() => recarregar(e.ano));
 

@@ -384,7 +384,7 @@ input[type="file"]:hover::file-selector-button { background: #ffffff33; }
 .chave-linha { display: flex; align-items: center; justify-content: space-between; gap: 24px; max-width: 680px; padding: 22px 0; border-block: 1px solid #f6ebe01f; cursor: pointer; }
 .chave-linha b { display: block; font-size: 19px; }
 .chave-linha small { display: block; margin-top: 4px; font-size: 15px; line-height: 1.4; color: var(--apagado); }
-.chave-linha input { flex: none; appearance: none; -webkit-appearance: none; position: relative; width: 66px; height: 38px; margin: 0; padding: 0; border: 0; border-radius: 999px; background: #ffffff24; cursor: pointer; transition: background 0.25s; }
+.chave-linha input { flex: none; appearance: none; -webkit-appearance: none; position: relative; width: 66px; height: 38px; min-height: 0; box-sizing: border-box; margin: 0; padding: 0; border: 0; border-radius: 999px; background: #ffffff24; cursor: pointer; transition: background 0.25s; }
 .chave-linha input::after { content: ""; position: absolute; top: 4px; left: 4px; width: 30px; height: 30px; border-radius: 50%; background: var(--osso); transition: transform 0.25s; }
 .chave-linha input:checked { background: var(--brasa); }
 .chave-linha input:checked::after { transform: translateX(28px); }
@@ -446,3 +446,6 @@ input[type="file"]:hover::file-selector-button { background: #ffffff33; }
 .participou li { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 10px; padding: 11px 0; border-top: 1px solid #f6ebe01f; line-height: 1.35; }
 .participou b { color: var(--mel); }
 .participou span { overflow-wrap: anywhere; }
+
+.chave-linha small { font-weight: 400; }
+.chave-linha + .chave-linha { border-top: 0; }

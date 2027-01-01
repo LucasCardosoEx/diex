@@ -92,6 +92,15 @@ async function familias() {
 }
 
 // ---------- configurações ----------
+// fica guardado no navegador: dá para desligar no celular e manter no computador
+function chaveAnima() {
+  const c = el("input", { type: "checkbox", role: "switch", id: "animacoes", checked: !("calmo" in document.documentElement.dataset) });
+  c.addEventListener("change", () => {
+    try { c.checked ? localStorage.removeItem("dx-calmo") : localStorage.setItem("dx-calmo", "1"); } catch { c.checked = true; return toast("Este navegador não deixa guardar a escolha."); }
+    location.reload(); // a chuva e a cortina só ligam ou desligam ao abrir a página
+  });
+  return c;
+}
 function configuracoes() {
   if (!eu) return app.replaceChildren(el("div", { class: "config" }, el("h1", {}, "Configurações"), el("p", {}, "Entre com o Discord para mudar as suas configurações.")));
   const liga = el("input", { type: "checkbox", role: "switch", id: "mostrar-ativ", checked: ativ.mostrar !== false });
@@ -105,8 +114,9 @@ function configuracoes() {
     } catch (e) { liga.checked = !liga.checked; toast(semRede(e.message) ? "Sem conexão com o servidor. Tente de novo." : e.message); }
     liga.disabled = false;
   });
+  const linha = (chave, nome, texto) => el("label", { class: "chave-linha", for: chave.id }, el("span", {}, el("b", {}, nome), el("small", {}, texto)), chave);
   app.replaceChildren(el("div", { class: "config" }, el("h1", {}, "Configurações"),
-    el("label", { class: "chave-linha", for: "mostrar-ativ" }, el("span", {}, el("b", {}, "Mostrar minha atividade"), el("small", {}, "Jogo do momento, lives, jogos zerados e compras na Steam. Só quem entrou com o Discord vê.")), liga)));
+    linha(liga, "Mostrar minha atividade", "Jogo do momento, lives, jogos zerados e compras na Steam. Só quem entrou com o Discord vê."), linha(chaveAnima(), "Animações", "Chuva, cortina, pó dourado e movimentos do site. Vale só para este aparelho.")));
 }
 
 // ---------- admin: chaves e donos das contas ----------

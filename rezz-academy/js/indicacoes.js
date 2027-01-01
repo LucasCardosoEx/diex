@@ -27,7 +27,7 @@ function blocoSugerir(d, livres) {
 }
 
 const FOTO = "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9.5h.01";
-const mandarCapa = async (id, arq) => chamar(EV.p + "sug_imagem", { p_id: id, p_imagem: await enviarImagem(arq, `up/sug/${sessaoAtual.user.id}/${id}`) });
+const mandarCapa = async (id, arq) => chamar(EV.p + "sug_imagem", { p_id: id, p_imagem: await enviarImagem(arq, `up/s/${crypto.randomUUID()}`) });
 const MAIS = "M12 5v14M5 12h14";
 const CADEADO = "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3";
 const LAPIS = "M4 20h4L19 9l-4-4L4 16zM13 7l4 4";
@@ -234,4 +234,24 @@ function escolherTipo(atual) {
 function painelNome(e) {
   const nome = el("input", { maxlength: 60, required: true, value: e.nome });
   return secao("Nome da edição", formulario(async () => { await chamar(EV.p + "renomear", { p_ano: e.ano, p_nome: nome.value }); toast("Nome salvo"); await recarregar(e.ano); }, "Salvar", el("label", {}, "Nome", nome)));
+}
+
+// as primeiras capas guardavam no endereço o código de quem enviou; quem organiza troca por endereços sem dono, uma vez só
+function painelCapas(e, d) {
+  const velhas = [...new Set([...Object.values(fichas), ...d.sugestoes].map((x) => x.imagem).filter((i) => i?.startsWith("up/sug/")))];
+  if (!velhas.length) return null;
+  const bt = el("button", { class: "bt", onclick: () => tentar(bt, async () => {
+    for (const [n, velha] of velhas.entries()) {
+      bt.textContent = `Trocando ${n + 1} de ${velhas.length}`;
+      const r = await fetch(urlImg({ imagem: velha }));
+      if (!r.ok) throw new Error("Não consegui ler uma das capas. Tente de novo.");
+      const arq = await r.blob(), nova = `up/s/${crypto.randomUUID()}-${Date.now()}.${velha.split(".").pop()}`;
+      const { error } = await sb.storage.from(BUCKET).upload(nova, arq, { contentType: arq.type, cacheControl: "31536000" });
+      if (error) throw new Error("Uma capa não subiu: " + error.message);
+      await chamar(EV.p + "trocar_caminho", { p_velho: velha, p_novo: nova });
+    }
+    toast("Capas protegidas");
+    await recarregar(e.ano);
+  }) }, "Proteger as capas");
+  return secao("Segredo das capas", el("p", {}, `${velhas.length} capas ainda dão pista de quem sugeriu. A imagem continua igual.`), bt);
 }

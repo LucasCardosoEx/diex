@@ -53,3 +53,6 @@
 @media (max-width: 400px) { .dx-topo:has(.dx-entrar) .dx-logo:has(+ .dx-secao) { display: none; } }
 @media (prefers-reduced-motion: reduce) { .dx-menu[open] { animation: none; } .dx-menu nav a { transition: none; } .dx-eu-menu { animation: none; } }
 @media (max-width: 340px) { .dx-topo { gap: 6px; padding-inline: 10px; } }
+
+/* animações desligadas nas Configurações: tudo chega direto no estado final */
+[data-calmo] *, [data-calmo] *::before, [data-calmo] *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; transition-delay: 0s !important; scroll-behavior: auto !important; }

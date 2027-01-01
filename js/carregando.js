@@ -5,6 +5,14 @@
     try { window.top.location = window.location.href; } catch { document.documentElement.innerHTML = ""; }
     return;
   }
+  // animações desligadas nas Configurações: o site se comporta como se o sistema pedisse menos movimento
+  try {
+    if (localStorage.getItem("dx-calmo") === "1") {
+      document.documentElement.dataset.calmo = "";
+      const original = window.matchMedia.bind(window);
+      window.matchMedia = (q) => (/prefers-reduced-motion:\s*reduce/.test(q) ? { matches: true, media: q, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} } : original(q));
+    }
+  } catch { /* sem armazenamento: segue com as animações */ }
   const raiz = new URL("..", document.currentScript.src); // pasta principal do site
   const versao = document.documentElement.dataset.v;
   const paginas = ["", "awards/", "rezz-academy/", "amigo-oculto/", "provex/"].map((p) => new URL(p, raiz).href);
