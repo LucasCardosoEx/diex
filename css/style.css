@@ -432,3 +432,17 @@ input[type="file"]:hover::file-selector-button { background: #ffffff33; }
 .roda .foto:nth-child(7) { height: 31%; left: 56%; top: 45%; z-index: 2; }
 .porta:hover .roda .foto:nth-child(odd) { translate: 0 -6px; }
 .porta:hover .roda .foto:nth-child(even) { translate: 0 5px; }
+
+/* eventos no perfil */
+.foi { margin: 64px clamp(18px, 4vw, 56px) 0; }
+.foi:empty { display: none; }
+.foi h2 { font-weight: 800; font-size: clamp(30px, 4vw, 52px); }
+.foi > p { margin: 8px 0 0; color: var(--apagado); }
+.participou { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 34px 40px; margin-top: 28px; }
+.participou section { min-width: 0; }
+.participou h3 { font-weight: 800; font-size: 23px; padding-bottom: 12px; }
+.participou h3 a:hover { color: var(--brasa); }
+.participou ul { list-style: none; margin: 0; padding: 0; }
+.participou li { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 10px; padding: 11px 0; border-top: 1px solid #f6ebe01f; line-height: 1.35; }
+.participou b { color: var(--mel); }
+.participou span { overflow-wrap: anywhere; }

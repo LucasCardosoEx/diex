@@ -475,7 +475,7 @@ function perfil(slug) {
   const meus = Object.groupBy ? Object.groupBy(ganhos.filter((g) => g.pessoa === p.id), (g) => g.feito) : ganhos.filter((g) => g.pessoa === p.id).reduce((o, g) => ((o[g.feito] ||= []).push(g), o), {});
   const ids = Object.keys(meus).filter((i) => feitos[i]).sort((a, b) => PESO[feitos[a].raridade] - PESO[feitos[b].raridade] || feitos[a].ordem - feitos[b].ordem);
   const meu = eu?.id === p.id;
-  const partes = separar(p, ids), zer = el("section", { class: "zerou-topo" });
+  const partes = separar(p, ids), zer = el("section", { class: "zerou-topo" }), foi = el("section", { class: "foi" });
   app.replaceChildren(el("article", { class: "perfil" },
     el("div", { class: "faixa", "aria-hidden": "true" }, foto(p, 128)),
     el("div", { class: "quem" }, foto(p, 512),
@@ -487,7 +487,8 @@ function perfil(slug) {
     el("div", { class: "feitos-topo" }, el("h2", {}, "Feitos"), el("a", { class: "bt vazio", href: "#/feitos/" + p.slug }, "Ver todos os feitos")),
     ids.length ? (meu && !escondido ? inventario(p, meus, partes) : el("ul", { class: "cartas", "aria-label": "Feitos" }, partes.vitrine.map((i) => carta(feitos[i], meus[i]))))
       : el("p", { class: "vazio-msg" }, meu ? "Você ainda não tem feitos. Entre no próximo Amigo Oculto ou faça o ProvEx." : "Ainda sem feitos."),
-    zer));
+    foi, zer));
+  eventosNoPerfil(p, foi);
   zeradosNoPerfil(p, zer);
 }
 function editar(p, ids) {

@@ -144,3 +144,25 @@ function mostrarChave(nome, chave) {
     decisao(copiar, null, el("button", { class: "bt vazio", type: "button", onclick: () => j.close() }, "Fechar"))));
   if (!j.open) j.showModal();
 }
+
+// ---------- perfil: eventos de que participou ----------
+const participouDe = {};
+const EVENTOS_PERFIL = {
+  amigo: ["Amigo Oculto", "amigo-oculto/", ({ jogo, status, andamento } = {}) => andamento ? "Está dentro" : !jogo ? "Participou" : `${jogo}, ${{ zerado: "zerou", atrasado: "zerou depois do prazo", jogando: "jogando", desistiu: "desistiu" }[status] || "não começou"}`],
+  awards: ["DiEx Awards", "awards/", (d) => votosTxt(d) + (d.acertos != null ? `, ${d.acertos} ${d.acertos === 1 ? "acerto" : "acertos"}` : "")],
+  rezz: ["Rezz Academy Awards", "rezz-academy/", (d) => votosTxt(d)],
+  provex: ["ProvEx", "provex/", () => "Aprovado"],
+};
+const votosTxt = (d) => (d.votos >= d.total ? "Votou em tudo" : `Votou em ${d.votos} de ${d.total}`);
+function eventosNoPerfil(p, onde) {
+  const mostrar = ({ itens, desde }) => {
+    const grupos = Object.entries(EVENTOS_PERFIL).map(([k, v]) => [v, itens.filter((x) => x.e === k)]).filter(([, l]) => l.length);
+    onde.replaceChildren(el("h2", {}, "Participou de"),
+      desde && el("p", {}, "No site desde " + new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo" }).format(new Date(desde))),
+      grupos.length ? el("div", { class: "participou" }, grupos.map(([[nome, link, texto], l]) =>
+        el("section", {}, el("h3", {}, el("a", { href: link }, nome)), el("ul", {}, l.map((x) => el("li", {}, el("b", {}, x.ano), el("span", {}, texto(x.d || undefined))))))))
+        : el("p", { class: "nada" }, "Ainda não participou de nenhum evento."));
+  };
+  if (participouDe[p.id]) mostrar(participouDe[p.id]);
+  sb.rpc("dx_participou", { p_pessoa: p.id }).then(({ data }) => { if (data) { participouDe[p.id] = data; mostrar(data); } });
+}
