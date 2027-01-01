@@ -271,11 +271,11 @@ input[type="file"]:hover::file-selector-button { background: #ffffff33; }
 .ev-arte { position: absolute; z-index: -1; right: 0; top: 0; height: 100%; width: 46%; object-fit: cover; object-position: 50% 8%; -webkit-mask: linear-gradient(90deg, transparent, #000 60%); mask: linear-gradient(90deg, transparent, #000 60%); }
 .ev-rezz .ev-arte { width: auto; height: 88%; top: 6%; right: 11%; -webkit-mask: none; mask: none; filter: drop-shadow(0 0 40px #ffb84a55); }
 .evento:not(.principal) .ev-arte { opacity: 0.35; }
-.medidor { display: flex; gap: 5px; width: min(100%, 420px); margin-top: 18px; }
-.medidor i { flex: 1; height: 9px; border-radius: 9px; background: #ffffff26; }
-.medidor .sim, .medidor .zerou { background: var(--brasa); }
-.medidor .joga { background: var(--chuva); }
-.medidor .saiu { background: #ffffff10; }
+.evento .medidor { display: flex; gap: 5px; width: min(100%, 420px); margin-top: 18px; }
+.evento .medidor i { flex: 1; height: 9px; border-radius: 9px; background: #ffffff26; }
+.evento .medidor .sim, .evento .medidor .zerou { background: var(--brasa); }
+.evento .medidor .joga { background: var(--chuva); }
+.evento .medidor .saiu { background: #ffffff10; }
 .corrida { width: 100%; }
 .corrida p { display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 10px 0 0; font-size: 14.5px; color: var(--apagado); }
 .corrida span.zerou { color: var(--mel); }
