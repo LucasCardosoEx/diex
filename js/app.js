@@ -84,20 +84,36 @@ const nomeLimpo = (t) => t.normalize("NFD").replace(/[^a-z0-9]/gi, "").toLowerCa
 // eventos criados no Discord entram sozinhos; se já existe um igual cadastrado aqui, os dois viram um só
 function comServidor() {
   const hoje = emDias(hojeBR()), br = (t, o) => new Intl.DateTimeFormat("en-CA", { ...o, timeZone: "America/Sao_Paulo" }).format(new Date(t));
-  const do_discord = (ativ.servidor || []).map((s) => ({ nome: s.nome, texto: s.texto, ativo: s.ativo, link: linkBom(s.link, /^https:\/\/(discord\.com|discord\.gg)\//),
+  // começou há pouco e ninguém apertou "iniciar" no Discord? vale como rolando por 4 horas
+  const rolou = (s) => { const t = Date.now() - Date.parse(s.inicio); return !!s.ativo || (t >= 0 && t < 4 * 36e5); };
+  const do_discord = (ativ.servidor || []).map((s) => ({ ...s, ativo: rolou(s) })).map((s) => ({ nome: s.nome, texto: s.texto, ativo: s.ativo, link: linkBom(s.link, /^https:\/\/(discord\.com|discord\.gg)\//),
     d: Math.max(emDias(br(s.inicio)), s.ativo ? hoje : 0), hora: br(s.inicio, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) })).filter((s) => s.d >= hoje);
   const usados = new Set();
   const daqui = eventos.map((x) => {
     const n = nomeLimpo(x.nome), s = do_discord.find((y) => nomeLimpo(y.nome).includes(n) || (nomeLimpo(y.nome).length > 5 && n.includes(nomeLimpo(y.nome))));
     if (!s) return { ...x, d: proximaData(x) };
     usados.add(s);
-    return { ...x, d: s.d, hora: s.hora, ativo: s.ativo, nome: s.nome.length > x.nome.length ? s.nome : x.nome, link: x.link || s.link };
+    return { ...x, d: s.d, hora: s.hora, ativo: s.ativo, nome: s.nome.length > x.nome.length ? s.nome : x.nome, link: x.link || s.link, discord: s.link };
   });
   return [...daqui, ...do_discord.filter((s) => !usados.has(s))];
 }
+// no dia do evento ele vai para o destaque, com o banner de quem tem
+const BANNERS = { cineshowdiex: { img: "img/cineshow.webp", alt: "Hoje tem Filmaço", botao: "Ver os filmes" } };
+const ehHoje = (x) => x.ativo || x.d === emDias(hojeBR());
+const horaTxt = (t) => { const [h, m] = t.split(":"); return `${+h}h${m === "00" ? "" : m}`; };
+function destaque() {
+  const l = comServidor().filter(ehHoje);
+  return el("div", { class: "destaque" }, l.map((x) => {
+    const b = Object.entries(BANNERS).find(([n]) => nomeLimpo(x.nome).includes(n))?.[1];
+    return el("article", { class: "dia" + (b ? " com-banner" : "") }, b && el("img", { src: b.img, alt: b.alt, width: 1280, height: 801 }),
+      el("div", {}, el("strong", {}, x.ativo ? "Rolando agora" : "Hoje" + (x.hora ? " às " + horaTxt(x.hora) : "")), el("h3", {}, x.nome), x.texto && el("p", {}, x.texto),
+        el("div", { class: "ev-pe" }, x.discord && el("a", { class: "bt", href: x.discord, target: "_blank", rel: "noopener" }, "Ver no Discord"),
+          x.link && x.link !== x.discord && el("a", { class: "bt" + (x.discord ? " vazio" : ""), href: x.link, target: "_blank", rel: "noopener" }, b?.botao || "Abrir"))));
+  }));
+}
 function proximosEventos() {
   const hoje = emDias(hojeBR());
-  const l = comServidor().filter((x) => x.d != null).sort((a, b) => a.d - b.d || (a.hora || "").localeCompare(b.hora || "")).slice(0, 5);
+  const l = comServidor().filter((x) => x.d != null && !ehHoje(x)).sort((a, b) => a.d - b.d || (a.hora || "").localeCompare(b.hora || "")).slice(0, 5);
   if (!l.length) return null;
   const falta = (n) => (n === 0 ? "Hoje" : n === 1 ? "Amanhã" : `Faltam ${n} dias`);
   return el("section", { class: "proximos" }, el("h2", {}, "Próximos eventos"), el("ul", {}, l.map((x) => {
@@ -140,7 +156,8 @@ function rolandoAgora() {
     const g = ganhos.find((x) => x.feito === "vidente"), p = g && pessoas.find((x) => x.id === g.pessoa);
     if (p) itens.push({ k: "awards", nome: "DiEx Awards " + g.ano, frase: `Nenhum evento aberto agora. No último, ${p.nick} foi quem mais acertou: ${g.detalhe}.`, botao: "Ver os resultados", href: "awards/#/resultados" });
   }
-  if (!itens.length && !prova) return null;
+  const hoje = destaque();
+  if (!itens.length && !prova && !hoje.children.length) return null;
   const cartao = (c, i) => el("a", { class: `evento ev-${c.k}` + (i ? "" : " principal"), href: c.href },
     c.k === "rezz" ? el("img", { class: "ev-arte", src: "rezz-academy/img/trofeu.webp", alt: "" }) : c.k === "awards" && el("img", { class: "ev-arte", src: "img/trofeu.webp", alt: "" }),
     el("h3", {}, c.nome), el("p", { class: "ev-frase" }, c.frase),
@@ -148,7 +165,7 @@ function rolandoAgora() {
     c.corrida && el("div", { class: "corrida" }, el("div", { class: "medidor", "aria-hidden": "true" }, c.corrida.flatMap(([cl, n]) => Array.from({ length: n }, () => el("i", { class: cl })))),
       el("p", {}, c.corrida.map(([cl, n, t]) => el("span", { class: cl }, `${n} ${t}`)))),
     el("div", { class: "ev-pe" }, el("span", { class: "bt" + (i ? " vazio" : "") }, c.botao), (c.rodape || []).filter(Boolean).map((t) => el("small", {}, t))));
-  return el("section", { class: "rolando" }, el("h2", {}, "Rolando agora no DiEx"),
+  return el("section", { class: "rolando" }, el("h2", {}, "Rolando agora no DiEx"), hoje,
     itens.length > 0 && el("div", { class: "eventos n" + Math.min(itens.length, 3) }, itens.map(cartao)),
     prova && el("a", { class: "ev-prova", href: "provex/" }, el("span", {}, "Você ainda não fez o ProvEx. Quem passa ganha o cargo no servidor."), el("b", {}, "Fazer a prova")));
 }
@@ -577,6 +594,7 @@ setInterval(async () => {
   await buscarAtividade().catch(() => {});
   if (!velho.isConnected) return;
   velho.replaceWith(aoVivoAgora());
+  $(".destaque")?.replaceWith(destaque());
   const px = $(".proximos"), novo = antes !== JSON.stringify(ativ) && proximosEventos();
   if (px && novo) px.replaceWith(novo);
 }, 120000);

@@ -402,3 +402,19 @@ input[type="file"]:hover::file-selector-button { background: #ffffff33; }
 .conta-bot small { display: block; color: var(--apagado); }
 .chave-bot code { display: block; margin: 16px 0 20px; padding: 14px; border-radius: 12px; background: #0006; overflow-wrap: anywhere; user-select: all; }
 @media (max-width: 560px) { .jogando { grid-template-columns: 1fr 1fr; gap: 10px; } .jogo { min-height: 160px; padding: 14px; } .jogo b { font-size: 18px; } }
+
+/* evento de hoje, em destaque */
+.destaque { display: grid; gap: 14px; }
+.destaque:not(:empty) { margin-bottom: 14px; }
+.dia { overflow: hidden; display: grid; align-items: center; border-radius: 28px; background: linear-gradient(200deg, var(--placa1), var(--placa3)); }
+.dia > div { display: flex; flex-direction: column; align-items: flex-start; align-self: stretch; padding: clamp(22px, 2.8vw, 42px); min-width: 0; }
+.dia strong { font-size: 18px; color: #ffd21f; }
+.dia h3 { margin-top: 10px; font-weight: 800; font-size: clamp(36px, 5vw, 76px); line-height: 0.95; overflow-wrap: anywhere; }
+.dia p { margin: 16px 0 0; font-size: clamp(17px, 1.4vw, 20px); line-height: 1.4; max-width: 34ch; }
+.com-banner { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); background: #121212; }
+.com-banner img { order: 1; display: block; width: 100%; height: auto; -webkit-mask: linear-gradient(90deg, transparent, #000 18%); mask: linear-gradient(90deg, transparent, #000 18%); }
+@media (max-width: 820px) {
+  .com-banner { grid-template-columns: minmax(0, 1fr); }
+  .com-banner img { order: 0; -webkit-mask: none; mask: none; }
+  .dia .ev-pe { padding-top: 20px; }
+}
