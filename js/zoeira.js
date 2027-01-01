@@ -9,8 +9,15 @@
     "Boa tentativa kkkkk. Volta pro tutorial",
     "Boa tentativa kkkkk. Nem com DLC você passa daqui",
   ];
-  let ultima = -1;
-  const frase = () => { let n; do n = Math.floor(Math.random() * FRASES.length); while (n === ultima); return FRASES[(ultima = n)]; };
+  const INSPECAO = [
+    "Oloco, quer inspecionar o quê?",
+    "Sai pra lá, mané",
+    "Ain, me inspecionaah vaaih",
+    "Eu tô te vendo, hein 👀",
+  ];
+  // sorteia sem repetir a anterior
+  const sorteio = (lista) => { let ultima = -1; return () => { let n; do n = Math.floor(Math.random() * lista.length); while (n === ultima); return lista[(ultima = n)]; }; };
+  const frase = sorteio(FRASES), fraseF12 = sorteio(["F12 éh? Ele leu o manual", "F12, é? Boa tentativa kkkkk", ...INSPECAO]), fraseInspecao = sorteio(INSPECAO);
   const caixa = document.createElement("div");
   caixa.className = "zoeira";
   caixa.setAttribute("role", "status");
@@ -28,10 +35,22 @@
   window.zoar = zoar;
   window.fraseZoeira = frase;
 
-  // F12, Ctrl+Shift+I/J/C e Ctrl+U: abre normal, mas leva o recado
+  // atalhos de inspecionar do Chrome, Edge, Firefox e Mac: abrem normal, mas levam o recado
   addEventListener("keydown", (e) => {
-    const k = (e.key || "").toLowerCase();
-    if (e.key === "F12" || ((e.ctrlKey || e.metaKey) && (e.shiftKey || e.altKey) && "ijc".includes(k) && k.length === 1) || (e.ctrlKey && !e.shiftKey && k === "u")) zoar("F12, é? Boa tentativa kkkkk");
+    const k = e.code || "", ctrl = e.ctrlKey || e.metaKey;
+    if (e.key === "F12") zoar(fraseF12());
+    else if ((ctrl && (e.shiftKey || (e.metaKey && e.altKey)) && /^Key[IJCKEM]$/.test(k)) || (ctrl && !e.shiftKey && !e.altKey && k === "KeyU") || (e.metaKey && e.altKey && k === "KeyU")) zoar(fraseInspecao());
+  });
+  // botão direito > Inspecionar: o navegador não conta qual opção foi escolhida. Mas se logo depois
+  // a página encolhe sem a janela mudar de tamanho nem de zoom, foi o painel que abriu
+  let direito = 0, medida = null;
+  const medir = () => ({ l: innerWidth, a: innerHeight, fora: outerWidth + "x" + outerHeight, zoom: devicePixelRatio });
+  addEventListener("contextmenu", () => { direito = Date.now(); medida = medir(); }, true);
+  addEventListener("resize", () => {
+    if (!medida || Date.now() - direito > 10000) return;
+    const m = medir();
+    if (m.fora !== medida.fora || m.zoom !== medida.zoom) return;
+    if (medida.l - m.l > 150 || medida.a - m.a > 110) { medida = null; zoar(fraseInspecao()); }
   });
   // texto com cara de ataque nos campos ou no endereço
   const ATAQUE = /<\s*(script|img|svg|iframe)\b|\bon(error|load|click)\s*=|javascript:|['"]\s*(or|and)\s+['"\d][^=]*=|union\s+select|drop\s+table|;\s*--/i;
